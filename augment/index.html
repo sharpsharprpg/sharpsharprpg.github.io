@@ -332,7 +332,7 @@ function block(cls, title, list, badgeFn){
   return `<div class="tier-block"><div class="tier-summary ${cls}">${esc(title)}<span class="count">${list.length}</span></div><div class="tier-slide"><div>${list.sort(byName).map(a=>navItem(a,badgeFn(a))).join('')}</div></div></div>`;
 }
 function renderSide(){
-  let h = `<div class="brand" data-go=""><div class="kicker">SharpSharp RPG · Augments</div><h1 class="disp">증강 위키</h1><div class="sub">증강 ${AUGS.length}종 · U 키로 고르는 3장 카드</div><a class="hub-link" href="https://sharpsharprpg.github.io/hub/" target="_blank" rel="noopener">위키 모음으로 가기 ↗</a></div>`;
+  let h = `<div class="brand" data-go=""><div class="kicker">SharpSharp RPG · Augments</div><h1 class="disp">증강 위키</h1><div class="sub">증강 ${AUGS.length}종 · N 키로 고르는 3장 카드</div><a class="hub-link" href="https://sharpsharprpg.github.io/hub/" target="_blank" rel="noopener">위키 모음으로 가기 ↗</a></div>`;
   h += `<div class="search-wrap"><input class="search-input" id="q" type="search" placeholder="증강 이름이나 효과로 찾기" autocomplete="off" aria-label="증강 검색"><div class="search-results" id="qr"></div></div>`;
   h += `<div class="nav-section"><div class="nav-head"><span class="disp">등급별</span><span class="count">${AUGS.length}</span></div>`;
   RORDER.forEach(r=>{ h += block(r, `${RAR[r][0]} ${RAR[r][1]}`, AUGS.filter(a=>a.rarity===r), a=>FAM[a.fam].ko); });
@@ -382,7 +382,7 @@ function viewHome(){
   const cnt = r=>AUGS.filter(a=>a.rarity===r).length;
   const P = D.tactics;
   let h = `<div class="landing"><div class="kick">SharpSharp RPG · Roguelike Augments</div><h1 class="disp big">증강 위키</h1><a class="hub-link" href="https://sharpsharprpg.github.io/hub/" target="_blank" rel="noopener">위키 모음으로 가기 ↗</a>
-  ${ed('home.intro', `몬스터를 사냥하여 진행도를 올리면 선택권을 얻고, [U] 키를 눌러 카드 3장 중 하나를 고릅니다. 고른 증강은 그 월드에서 계속 유지되고, 같은 증강을 다시 고르면 중첩됩니다.`, 'p')}
+  ${ed('home.intro', `몬스터를 사냥하여 진행도를 올리면 선택권을 얻고, [N] 키를 눌러 카드 3장 중 하나를 고릅니다. 고른 증강은 그 월드에서 계속 유지되고, 같은 증강을 다시 고르면 중첩됩니다.`, 'p')}
   <div class="count-row">
     <button class="cell" type="button" data-filter="all"><div class="lbl">전체</div><div class="val">${AUGS.length}</div></button>
     ${RORDER.map(r=>`<button class="cell" type="button" data-filter="${r}"><div class="lbl">${esc(RAR[r][0])}</div><div class="val ${r}">${cnt(r)}</div></button>`).join('')}
@@ -391,7 +391,7 @@ function viewHome(){
   h += `<section class="block">${blockH('증강을 얻는 순서')}<div class="steps">
     ${[['몬스터 사냥', '몬스터를 사냥하여 진행도를 올릴 수 있습니다.'],
        ['선택권 얻기', '처음 접속할 때 3회를 받고, 그 뒤로는 진행도가 오를 때마다 선택권을 얻습니다.'],
-       ['[U] 키로 열기', '증강 화면에서 카드 3장이 나옵니다. 카드를 누르거나 [1] [2] [3] 키로 고릅니다.'],
+       ['[N] 키로 열기', '증강 화면에서 카드 3장이 나옵니다. 카드를 누르거나 [1] [2] [3] 키로 고릅니다.'],
        ['마음에 안 들면 리롤', '칸마다 한 번씩 다시 뽑을 수 있습니다. 다시 뽑아도 같은 등급 안에서만 바뀝니다.']]
       .map((x,i)=>`<div class="step"><div class="sn">${i+1}</div>${ed('home.step'+(i+1)+'.title', x[0], 'div', 'st')}${ed('home.step'+(i+1)+'.body', x[1], 'div', 'sb')}</div>`).join('')}
   </div></section>`;
