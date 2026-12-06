@@ -1,0 +1,130 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SHARPSHARP RPG 2.0 BETA 패치노트</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><style>
+:root{color-scheme:dark;--ink:#15170f;--panel:#1d2016;--panel-2:#262a1c;--line:#3a3f2c;--line-soft:#282c1c;
+--paper:#ece7d6;--paper-dim:#a29c81;--paper-faint:#6f6a53;--brass:#c7a233;--brass-dim:#8a6f22;--stamp:#c9622a;
+--font:'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif}
+*{box-sizing:border-box}html,body{background:var(--ink);margin:0}html body *{font-family:var(--font)}
+body{color:var(--paper);font-size:15px;line-height:1.7;font-variant-numeric:tabular-nums}
+.wrap{max-width:860px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-left,0px)) 64px max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.top a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--brass-dim);background:var(--panel);
+color:var(--brass);text-decoration:none;font-weight:600}
+.top a:hover{border-color:var(--stamp)}
+h1{font-size:26px;line-height:1.3;margin:0 0 6px}
+.meta{color:var(--paper-faint);font-size:13px;margin-bottom:18px}
+.lead{border-left:3px solid var(--brass);padding:8px 14px;background:var(--panel);margin:0 0 22px}
+h2{font-size:18px;color:var(--brass);margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:15px;color:var(--paper);margin:18px 0 6px}
+ul{margin:0;padding-left:20px}li{margin:4px 0}li::marker{color:var(--brass-dim)}
+p{margin:0 0 12px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+nav.toc a{font-size:13px;color:var(--paper-dim);text-decoration:none;border:1px solid var(--line);padding:4px 10px;white-space:nowrap}
+nav.toc a:hover{color:var(--paper);border-color:var(--brass-dim)}
+.list{display:flex;flex-direction:column;gap:10px}
+a.item{display:block;border:1px solid var(--line);background:var(--panel);padding:14px 16px;text-decoration:none;color:inherit}
+a.item:hover{border-color:var(--stamp);background:var(--panel-2)}
+a.item b{font-size:17px;display:block}a.item span{color:var(--paper-faint);font-size:13px}
+a.item i{font-style:normal;display:block;color:var(--paper-dim);font-size:14px;margin-top:4px}
+</style></head><body><div class="wrap"><div class="top"><a href="../">← 패치노트 목록</a><a href="https://sharpsharprpg.github.io/hub/">위키 모음</a></div><h1>SHARPSHARP RPG 2.0 BETA 패치노트</h1><div class="meta">12-06 ~ 12-07</div><p class="lead">이번 업데이트에서는 하늘 구름을 새로 그리고, 싯딤의 상자에 '최적화' 메뉴와 오른쪽 설명 칸이 생겼습니다. 여러 총의 반동을 다듬었고, 메모리를 덜 쓰도록 정리하는 작업도 많이 들어갔습니다.</p><nav class="toc"><a href="#s1">하늘·구름</a><a href="#s2">싯딤의 상자</a><a href="#s3">총기</a><a href="#s4">몬스터</a><a href="#s5">비행선</a><a href="#s6">Luxium</a><a href="#s7">탑 뷰</a><a href="#s8">마법</a><a href="#s9">성능·메모리</a><a href="#s10">버그 수정</a><a href="#s11">선택 모드</a></nav><h2 id="s1">하늘·구름</h2>
+<ul>
+<li>하늘 구름을 새로 그립니다. 낮은 뭉게구름, 높은 구름 판, 가장 위의 새털구름 세 층이 있습니다.</li>
+<li>낮은 뭉게구름은 높이 240~320 사이에 덩이로 나뉘어 떠 있습니다. 덩이마다 두께와 높이가 조금씩 다르고, 가장자리는 부드럽게 흐려집니다.</li>
+<li>아침·한낮·해 질 녘·밤에 따라 구름 색이 바뀝니다. 해 질 녘에는 복숭아색으로 물들고, 밤에는 달 쪽 구름만 은은하게 빛납니다. 새벽과 노을 하늘도 자연스럽게 이어집니다.</li>
+<li>날씨가 바뀌면 구름이 1분~1분 30초에 걸쳐 천천히 덮이고 걷힙니다. 비가 오면 구름이 두꺼워지고, 비구름은 그 지역 안개색을 띱니다.</li>
+<li>천둥이 칠 때 구름 속과 밖에서 번개가 번쩍입니다. 실제로 떨어지는 낙뢰는 하늘색 전기 줄기로 보입니다(피해·불·소리는 그대로).</li>
+<li>층마다 구름이 흘러가는 속도가 다릅니다.</li>
+<li>스코프로 확대해 볼 때도 렌즈 안에 구름이 보입니다.</li>
+<li>Luxium을 켜면 해·달·빛줄기가 구름 뒤로 가려집니다.</li>
+<li>그래픽 카드가 버거우면 구름 품질을 스스로 낮춥니다. 셰이더팩을 켜면 원래 구름으로 돌아갑니다.</li>
+<li>싯딤의 상자 '구름 세부 조절'에서 구름을 실시간으로 조절할 수 있습니다.</li>
+<li>하늘섬 아래처럼 막히지 않은 곳에서 하늘이 검게 변하던 현상을 줄였습니다.</li>
+<li>예전 구름 리소스팩은 꺼졌습니다.</li>
+</ul>
+<h2 id="s2">싯딤의 상자</h2>
+<ul>
+<li>메뉴에 '최적화'가 추가되었습니다. 내 PC에 맞는 추천 실행 설정을 보여 주고 복사할 수 있으며, 최적화 기능을 켜고 끌 수 있습니다.</li>
+<li>'최적화 프리셋'(전 이름: 에셋 퀄리티)에서 구름 양, 높은 구름, 렉을 줄이는 옵션 8개, 몹 애니메이션을 하·중·상으로 바로 바꿀 수 있습니다. '상'은 원래 설정입니다.</li>
+<li>처음 실행할 때 나오는 안내 창이 새 모양으로 바뀌었습니다.</li>
+<li>메뉴 오른쪽에 설명 칸이 생겼습니다. 창에 붙어 나오고, 프라나와 아로나가 번갈아 나와 설명해 줍니다. 대화가 길면 스크롤됩니다.</li>
+<li>항목 옆 "?" 칸을 없앴습니다. 대신 항목에 마우스를 올리면 설명이 나옵니다. 화면이 좁으면 말풍선으로 나옵니다.</li>
+</ul>
+<h2 id="s3">총기</h2>
+<h3>반동</h3>
+<ul>
+<li>AKM: 수평 반동 80% 감소.</li>
+<li>AK308: 수평 반동 50% 감소.</li>
+<li>마개조한 AK: 수직 반동 약 17% 감소.</li>
+<li>갈릴 ACE-32: 수평 반동 40% 감소.</li>
+<li>PKM: 수직 반동 50% 감소.</li>
+<li>ACR, DSA SA58, FN FAL: 수직 반동 40% 감소.</li>
+<li>FN FAL: 반동이 끝난 뒤 조준점이 원래 자리보다 살짝 위에 멈춥니다(중간에 아래로 꺼지던 것 없앰).</li>
+<li>HK417, HK G28: 반동 모양이 MK12와 같아졌습니다(수직 반동은 MK12의 1.2배).</li>
+<li>MK556: 수평 반동 40% 감소.</li>
+<li>HK416 계열·G95A1·MCX Spear LT·SIG MCX 스피어: 연사 속도에 맞춰 수직 반동을 맞췄습니다. 1초 동안 올라가는 반동이 HK416과 같습니다.</li>
+<li>5.56mm·300 블랙아웃 연사 총 12정(AUG·FAMAS·M249 등): 수직 반동 최고점을 낮췄습니다.</li>
+<li>트릭 오어 트릭: 수직 반동 최고점을 낮췄습니다.</li>
+<li>MK12, SPR-15: 수직 반동이 조금 더 천천히 올라가고, 발사 때 총이 튀는 동작이 30% 줄었습니다.</li>
+<li>MK14, M39 EMR, M14 MCS 섀시: 발사 때 총이 튀는 동작이 30% 줄었습니다. 반동 뒤 조준점이 아래로 꺼지지 않고 살짝 위에 멈추며, 더 천천히 부드럽게 내려옵니다.</li>
+<li>미니14: 수직 반동 15%·수평 반동 20% 감소, 발사 때 총이 튀는 동작 20% 감소, 반동 회복 20% 빠르게. 반동 중간에 아래로 꺼지던 것도 없앴습니다.</li>
+</ul>
+<h3>사격감·소리</h3>
+<ul>
+<li>연사 첫 발의 반동이 돌아오는 양이 다른 발과 같아졌습니다.</li>
+<li>첫 발 반동 강화가 부착물과 상관없이 똑같이 적용됩니다.</li>
+<li>수직 반동과 총구 흔들림이 물결치듯 자연스럽게 움직입니다.</li>
+<li>탄약에 따라 총구 흔들림이 다릅니다: 7.62×39mm·5.45×39mm는 1.2배, .308·7.62×54mm는 1.5배.</li>
+<li>3배율을 넘는 조준경으로 연사하면 8발째에 흔들림이 가장 커집니다.</li>
+<li>소음기를 달았거나 소음기가 기본으로 달린 총은 먼 거리 총성이 들리지 않습니다.</li>
+<li>일부 탄약(5.45×39mm·300 블랙아웃·9×39mm·12.7×55mm)도 알맞은 먼 거리 총성이 납니다.</li>
+<li>조정간을 바꾸는 소리가 주변 16칸 안의 다른 플레이어에게도 들립니다.</li>
+<li>벽 너머 발소리가 더 작게 들립니다.</li>
+<li>조작 설정 화면에 조준 방식(누르면 전환 / 누르는 동안 유지) 버튼이 생겼습니다.</li>
+<li>손전등 빛이 스코프 렌즈 안에서도 보입니다.</li>
+<li>사격감 설정 항목이 시각·소리·게임 플레이·밸런스·최적화 5묶음으로 정리되었습니다. 기존 설정값은 그대로 옮겨졌습니다.</li>
+</ul>
+<h3>그 밖</h3>
+<ul>
+<li>총알이 카펫(양모 카펫·이끼 카펫·모드 카펫)을 뚫고 지나갑니다.</li>
+</ul>
+<h2 id="s4">몬스터</h2>
+<ul>
+<li>트와일라잇 포레스트의 가스트류(카미나이트 가스트·경비병·우르 가스트)를 잡아도 가스트 폭발이 떨어지지 않습니다. 바닐라 가스트만 떨어뜨립니다.</li>
+</ul>
+<h2 id="s5">비행선</h2>
+<ul>
+<li>기압이 실제 대기처럼 높이에 따라 천천히 줄어듭니다. 게임에서 올라갈 수 있는 높이 안에서는 사실상 고도 제한이 없습니다. 낮은 고도의 양력은 예전보다 약간 줄었습니다.</li>
+</ul>
+<h2 id="s6">Luxium</h2>
+<ul>
+<li>Luxium 2.8.6에 맞췄습니다. 손 그림자를 켜면 게임이 꺼지던 문제를 고쳤고, 블랙홀·하늘 효과가 업데이트 전처럼 보입니다.</li>
+<li>Luxium 옵션 화면에 비행선 그림자 켜기/끄기가 생겼습니다(기본 꺼짐).</li>
+</ul>
+<h2 id="s7">탑 뷰</h2>
+<ul>
+<li>실내에서 커서 방향 앞쪽 복도의 천장이 트여 보입니다(앞으로 12칸, 계단은 커서 높이를 따라감).</li>
+</ul>
+<h2 id="s8">마법</h2>
+<ul>
+<li>체인 라이트닝이 하늘색 갈래 번개 모양으로 새로 그려졌습니다.</li>
+</ul>
+<h2 id="s9">성능·메모리</h2>
+<ul>
+<li>다 쓰고 버린 데이터를 계속 붙잡던 곳을 여러 군데 정리해 메모리를 덜 씁니다. 보이는 모습은 같습니다.</li>
+<li>숫돌·모루 인챈트 레시피는 JEI에서 볼 때 만들어 메모리를 아낍니다.</li>
+<li>몹 애니메이션 데이터 중복을 줄이고, 로딩·입장 뒤 쓰지 않는 메모리를 돌려줍니다.</li>
+<li>RAM이 빠듯한 PC에서는 쓰지 않는 메모리를 운영체제에 돌려줍니다(약 2~3GB).</li>
+<li>오래 쓰지 않은 구조물 설계도는 10분 뒤 메모리에서 비웁니다.</li>
+<li>지도 화면이 붙잡는 메모리 양을 렌더 거리에 맞춰 줄였습니다.</li>
+<li>큰 그림(아크릴 스탠디, 일부 보스·하늘 배경, 효과 그림 등)의 해상도를 낮추고, 총기 작업대 그림 사본을 빼서 그래픽 메모리를 아낍니다.</li>
+<li>Create: Food Filling 모드를 뺐습니다.</li>
+</ul>
+<h2 id="s10">버그 수정</h2>
+<ul>
+<li>추억 추출 인장으로 총 말고 다른 장비(근접 무기·활·방어구 등)의 경험치를 뽑을 수 없던 문제를 고쳤습니다.</li>
+<li>액자가 분홍·검붉은색으로 보이던 문제를 고쳤습니다.</li>
+<li>서버 팩으로 연 서버에 접속하면 튕기던 문제를 고쳤습니다(빠져 있던 모드 2개를 다시 넣음).</li>
+<li>Blue Archive Halo 일부 화면이 번역되지 않던 문제를 고쳤습니다.</li>
+</ul>
+<h2 id="s11">선택 모드</h2>
+<ul>
+<li>먼 거리 지형(Distant Horizons)은 기본으로 꺼진 선택 모드가 되었습니다. 켜면 먼 산이 해·달 빛을 가리고, 먼 바다·호수에도 Luxium 물 반사가 보이며, 멀리 있는 비행선이 사라지지 않습니다.</li>
+</ul></div></body></html>
