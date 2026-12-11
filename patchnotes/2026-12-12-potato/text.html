@@ -1,0 +1,78 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SHARPSHARP RPG 2.0 BETA POTATO 패치노트</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><style>
+:root{color-scheme:dark;--ink:#15170f;--panel:#1d2016;--panel-2:#262a1c;--line:#3a3f2c;--line-soft:#282c1c;
+--paper:#ece7d6;--paper-dim:#a29c81;--paper-faint:#6f6a53;--brass:#c7a233;--brass-dim:#8a6f22;--stamp:#c9622a;
+--font:'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif}
+*{box-sizing:border-box}html,body{background:var(--ink);margin:0}html body *{font-family:var(--font)}
+body{color:var(--paper);font-size:15px;line-height:1.7;font-variant-numeric:tabular-nums}
+.wrap{max-width:860px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-left,0px)) 64px max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.top a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--brass-dim);background:var(--panel);
+color:var(--brass);text-decoration:none;font-weight:600}
+.top a:hover{border-color:var(--stamp)}
+h1{font-size:26px;line-height:1.3;margin:0 0 6px}
+.meta{color:var(--paper-faint);font-size:13px;margin-bottom:18px}
+.lead{border-left:3px solid var(--brass);padding:8px 14px;background:var(--panel);margin:0 0 22px}
+h2{font-size:18px;color:var(--brass);margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:15px;color:var(--paper);margin:18px 0 6px}
+ul{margin:0;padding-left:20px}li{margin:4px 0}li::marker{color:var(--brass-dim)}
+p{margin:0 0 12px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+nav.toc a{font-size:13px;color:var(--paper-dim);text-decoration:none;border:1px solid var(--line);padding:4px 10px;white-space:nowrap}
+nav.toc a:hover{color:var(--paper);border-color:var(--brass-dim)}
+.list{display:flex;flex-direction:column;gap:10px}
+a.item{display:block;border:1px solid var(--line);background:var(--panel);padding:14px 16px;text-decoration:none;color:inherit}
+a.item:hover{border-color:var(--stamp);background:var(--panel-2)}
+a.item b{font-size:17px;display:block}a.item span{color:var(--paper-faint);font-size:13px}
+a.item i{font-style:normal;display:block;color:var(--paper-dim);font-size:14px;margin-top:4px}
+
+.pn-search{display:flex;align-items:center;gap:10px;margin:0 0 18px}
+.pn-search input{flex:1;min-width:0;min-height:44px;padding:0 14px;background:var(--panel);border:1px solid var(--line);color:var(--paper);font-size:15px}
+.pn-search input:focus{outline:none;border-color:var(--brass-dim)}
+#pnqn{color:var(--paper-faint);font-size:13px;white-space:nowrap}
+#pnres:empty{display:none}#pnres{border:1px solid var(--line);background:var(--panel);padding:8px 14px;margin:-8px 0 18px}
+#pnres a{display:block;color:var(--paper);text-decoration:none;padding:6px 0;border-bottom:1px solid var(--line-soft)}
+#pnres a:last-child{border-bottom:0}#pnres a span{color:var(--brass);font-size:13px;margin-right:8px;white-space:nowrap}
+#pntoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--brass);
+color:var(--brass);padding:10px 18px;font-weight:600;z-index:9}
+li:last-of-type{border-bottom:0}
+.pn-hide{display:none!important}
+</style></head><body><div class="wrap"><div class="top"><a href="../">← 패치노트 목록</a><a href="https://sharpsharprpg.github.io/hub/">위키 모음</a></div><div class="pn-search"><input type="search" id="pnq" placeholder="패치노트 검색" autocomplete="off" aria-label="패치노트 검색"><span id="pnqn"></span></div><div id="pnres"></div><div id="pntoast" hidden></div><h1>SHARPSHARP RPG 2.0 BETA POTATO 패치노트</h1><div class="meta">저사양 판 안내</div><nav class="toc"><a href="#s1">포테이토 판이란</a><a href="#s2">빠진 것</a><a href="#s3">낮춘 기본 설정</a><a href="#s4">이럴 때 쓰세요</a></nav><div class="pn-body"><section><h2 id="s1">포테이토 판이란</h2><div class="sub"><ul><li>사양이 낮은 PC를 위한 가벼운 판입니다. 이름은 <b>SHARPSHARP RPG 2.0 BETA POTATO</b> 입니다.</li><li>일반 판과 같은 서버에 접속하는 것을 목표로 만들었습니다. 아이템·몬스터·퀘스트·스킬 같은 게임 내용은 같고, 눈과 귀로 즐기는 부가 효과만 덜어 냈습니다.</li><li>같은 서버에 들어가려면 양쪽 모드가 맞아야 하므로, 서버에 등록된 아이템·소리·입자를 가진 모드는 빼지 않았습니다.</li></ul></div></section>
+<section><h2 id="s2">빠진 것</h2><div class="sub"><ul><li>빛 연출: Luxium 빛 효과와, 손에 든 횃불·랜턴이 주변을 비추는 동적 조명이 없습니다.</li><li>몹 꾸미기: 몹의 움직이는 텍스처·모델 꾸미기(Entity Texture/Model Features)와 이를 쓰는 리소스팩이 빠져 몹이 기본 모습으로 보입니다.</li><li>떨어진 아이템: 아이템 빛기둥과 굴러가는 물리 연출이 없습니다.</li><li>타격·동작: 타격 흔들림(Impactful), 1인칭·3인칭 팔 동작(Punchy), 작업대·화로 1인칭 연출, 부활 연출이 없습니다.</li><li>소리: 환경음, 발소리, 소리 울림 계산(Sound Physics), 물방울·클릭 소리가 없습니다.</li><li>화면: UI 애니메이션, 꾸민 툴팁, 아이템 획득 알림, 바이옴 진입 제목, 꾸민 메인 메뉴, 머리 위 광환 장식이 없습니다.</li><li>구름과 문: 구름 모드와 문 여닫이 애니메이션이 없습니다.</li><li>리소스팩: 꾸미기용 리소스팩 36개를 뺐습니다. 한국어 번역과 모드 호환에 필요한 팩은 그대로 둡니다.</li></ul></div></section>
+<section><h2 id="s3">낮춘 기본 설정</h2><div class="sub"><ul><li>렌더 거리 4, 시뮬레이션 거리 5, 그래픽 '빠르게', 입자 '최소', 부드러운 조명 끔, 바이옴 색 혼합 끔, 구름 끔, 최대 FPS 60으로 시작합니다.</li><li>나뭇잎·날씨 품질을 낮추고, 먼 엔티티는 더 가까운 거리부터 그리지 않습니다.</li><li>모두 게임 안 비디오 설정에서 다시 올릴 수 있습니다. PC가 버틴다면 렌더 거리부터 올려 보세요.</li></ul></div></section>
+<section><h2 id="s4">이럴 때 쓰세요</h2><div class="sub"><ul><li>일반 판에서 프레임이 자주 끊기거나 게임이 무거울 때 써 보세요. 일반 판과 한 인스턴스에 섞어 설치하지는 마세요.</li></ul></div></section></div></div><script>
+(()=>{const H='f3c2010ea75a0e8f2cc50fedb6e51800c6b6f2574d1e87caf455d0fbbc5cbaca',SALT='jbQj3pliKm+NJyNHyQhajQ==',IT=250000,LS='pn_admin_key',TS='pn_toast';
+const q=document.getElementById('pnq'),qn=document.getElementById('pnqn'),res=document.getElementById('pnres'),toast=document.getElementById('pntoast');
+const enc=new TextEncoder(),b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const say=t=>{toast.textContent=t;toast.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>toast.hidden=true,1600)};
+async function sha(t){const d=await crypto.subtle.digest('SHA-256',enc.encode(t));return Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,'0')).join('')}
+async function derive(code){const k=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64(SALT),iterations:IT},k,256);
+ return btoa(String.fromCharCode(...new Uint8Array(bits)))}
+async function reveal(raw){let key;try{key=await crypto.subtle.importKey('raw',b64(raw),'AES-GCM',false,['decrypt'])}catch(e){return false}
+ let ok=0,bad=0;
+ for(const el of document.querySelectorAll('[data-ct]')){try{
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(el.dataset.iv)},key,b64(el.dataset.ct));const h=new TextDecoder().decode(pt);
+  if(el.classList.contains('pn-xi')){el.dataset.text=h}else{const t=document.createElement('template');t.innerHTML=h;el.replaceWith(t.content)}ok++
+ }catch(e){bad++}}
+ document.body.classList.add('pn-admin');return bad===0}
+let busy=false;
+async function check(){const v=q.value.trim().normalize('NFC').toLowerCase();if(!v||busy)return false;
+ if(await sha(v)!==H)return false;busy=true;q.value='';filter('');
+ try{if(localStorage.getItem(LS)){localStorage.removeItem(LS);sessionStorage.setItem(TS,'일반 모드');location.reload();return true}
+  const raw=await derive(v);try{localStorage.setItem(LS,raw)}catch(e){say('이 브라우저는 모드를 기억할 수 없습니다')}await reveal(raw);say('관리자 모드');filter('')}finally{busy=false}return true}
+function norm(s){return (s||'').toLowerCase()}
+function filter(v){v=norm(v.trim());
+ if(window.PN_INDEX){res.innerHTML='';qn.textContent='';if(!v)return;
+  const rows=PN_INDEX.slice();const adm=document.body.classList.contains('pn-admin');if(adm)rows.splice(0,rows.length,...rows.filter(r=>!r[3]));document.querySelectorAll('.pn-xi[data-text]').forEach(e=>rows.push([e.dataset.r,e.dataset.l,e.dataset.text]));
+  const hit=rows.filter(r=>norm(r[2]).includes(v));qn.textContent=hit.length+'건';
+  for(const r of hit.slice(0,80)){const a=document.createElement('a');a.href=r[0]+'/';const s=document.createElement('span');s.textContent=r[1];a.append(s,r[2]);res.append(a)}
+  return}
+ let n=0;document.querySelectorAll('main li, .pn-body li').forEach(li=>{const m=!v||norm(li.textContent).includes(v);li.classList.toggle('pn-hide',!m);if(m&&v)n++});
+ document.querySelectorAll('.pn-body .sub, .pn-body section').forEach(b=>{const any=b.querySelector('li:not(.pn-hide)')||(!v&&!b.querySelector('li'));b.classList.toggle('pn-hide',!any)});
+ qn.textContent=v?n+'건':''}
+q.addEventListener('input',async()=>{if(!(await check()))filter(q.value)});
+q.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+const t0=sessionStorage.getItem(TS);if(t0){sessionStorage.removeItem(TS);say(t0)}
+const raw=localStorage.getItem(LS);if(raw)reveal(raw).then(ok=>{if(!ok)localStorage.removeItem(LS)});
+})();
+</script></body></html>
