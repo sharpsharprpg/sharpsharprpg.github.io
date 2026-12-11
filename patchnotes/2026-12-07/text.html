@@ -24,108 +24,62 @@ a.item{display:block;border:1px solid var(--line);background:var(--panel);paddin
 a.item:hover{border-color:var(--stamp);background:var(--panel-2)}
 a.item b{font-size:17px;display:block}a.item span{color:var(--paper-faint);font-size:13px}
 a.item i{font-style:normal;display:block;color:var(--paper-dim);font-size:14px;margin-top:4px}
-</style></head><body><div class="wrap"><div class="top"><a href="../">← 패치노트 목록</a><a href="https://sharpsharprpg.github.io/hub/">위키 모음</a></div><h1>SHARPSHARP RPG 2.0 BETA 패치노트</h1><div class="meta">12-06 ~ 12-07</div><p class="lead">이번 업데이트에서는 하늘 구름을 새로 그리고, 싯딤의 상자에 '최적화' 메뉴와 오른쪽 설명 칸이 생겼습니다. 여러 총의 반동을 다듬었고, 메모리를 덜 쓰도록 정리하는 작업도 많이 들어갔습니다.</p><nav class="toc"><a href="#s1">하늘·구름</a><a href="#s2">싯딤의 상자</a><a href="#s3">총기</a><a href="#s4">몬스터</a><a href="#s5">비행선</a><a href="#s6">Luxium</a><a href="#s7">탑 뷰</a><a href="#s8">마법</a><a href="#s9">성능·메모리</a><a href="#s10">버그 수정</a><a href="#s11">선택 모드</a></nav><h2 id="s1">하늘·구름</h2>
-<ul>
-<li>하늘 구름을 새로 그립니다. 낮은 뭉게구름, 높은 구름 판, 가장 위의 새털구름 세 층이 있습니다.</li>
-<li>낮은 뭉게구름은 높이 240~320 사이에 덩이로 나뉘어 떠 있습니다. 덩이마다 두께와 높이가 조금씩 다르고, 가장자리는 부드럽게 흐려집니다.</li>
-<li>아침·한낮·해 질 녘·밤에 따라 구름 색이 바뀝니다. 해 질 녘에는 복숭아색으로 물들고, 밤에는 달 쪽 구름만 은은하게 빛납니다. 새벽과 노을 하늘도 자연스럽게 이어집니다.</li>
-<li>날씨가 바뀌면 구름이 1분~1분 30초에 걸쳐 천천히 덮이고 걷힙니다. 비가 오면 구름이 두꺼워지고, 비구름은 그 지역 안개색을 띱니다.</li>
-<li>천둥이 칠 때 구름 속과 밖에서 번개가 번쩍입니다. 실제로 떨어지는 낙뢰는 하늘색 전기 줄기로 보입니다(피해·불·소리는 그대로).</li>
-<li>층마다 구름이 흘러가는 속도가 다릅니다.</li>
-<li>스코프로 확대해 볼 때도 렌즈 안에 구름이 보입니다.</li>
-<li>Luxium을 켜면 해·달·빛줄기가 구름 뒤로 가려집니다.</li>
-<li>그래픽 카드가 버거우면 구름 품질을 스스로 낮춥니다. 셰이더팩을 켜면 원래 구름으로 돌아갑니다.</li>
-<li>싯딤의 상자 '구름 세부 조절'에서 구름을 실시간으로 조절할 수 있습니다.</li>
-<li>하늘섬 아래처럼 막히지 않은 곳에서 하늘이 검게 변하던 현상을 줄였습니다.</li>
-<li>예전 구름 리소스팩은 꺼졌습니다.</li>
-</ul>
-<h2 id="s2">싯딤의 상자</h2>
-<ul>
-<li>메뉴에 '최적화'가 추가되었습니다. 내 PC에 맞는 추천 실행 설정을 보여 주고 복사할 수 있으며, 최적화 기능을 켜고 끌 수 있습니다.</li>
-<li>'최적화 프리셋'(전 이름: 에셋 퀄리티)에서 구름 양, 높은 구름, 렉을 줄이는 옵션 8개, 몹 애니메이션을 하·중·상으로 바로 바꿀 수 있습니다. '상'은 원래 설정입니다.</li>
-<li>처음 실행할 때 나오는 안내 창이 새 모양으로 바뀌었습니다.</li>
-<li>메뉴 오른쪽에 설명 칸이 생겼습니다. 창에 붙어 나오고, 프라나와 아로나가 번갈아 나와 설명해 줍니다. 대화가 길면 스크롤됩니다.</li>
-<li>항목 옆 "?" 칸을 없앴습니다. 대신 항목에 마우스를 올리면 설명이 나옵니다. 화면이 좁으면 말풍선으로 나옵니다.</li>
-</ul>
-<h2 id="s3">총기</h2>
-<h3>반동</h3>
-<ul>
-<li>AKM: 수평 반동 80% 감소.</li>
-<li>AK308: 수평 반동 50% 감소.</li>
-<li>마개조한 AK: 수직 반동 약 17% 감소.</li>
-<li>갈릴 ACE-32: 수평 반동 40% 감소.</li>
-<li>PKM: 수직 반동 50% 감소.</li>
-<li>ACR, DSA SA58, FN FAL: 수직 반동 40% 감소.</li>
-<li>FN FAL: 반동이 끝난 뒤 조준점이 원래 자리보다 살짝 위에 멈춥니다(중간에 아래로 꺼지던 것 없앰).</li>
-<li>HK417, HK G28: 반동 모양이 MK12와 같아졌습니다(수직 반동은 MK12의 1.2배).</li>
-<li>MK556: 수평 반동 40% 감소.</li>
-<li>HK416 계열·G95A1·MCX Spear LT·SIG MCX 스피어: 연사 속도에 맞춰 수직 반동을 맞췄습니다. 1초 동안 올라가는 반동이 HK416과 같습니다.</li>
-<li>5.56mm·300 블랙아웃 연사 총 12정(AUG·FAMAS·M249 등): 수직 반동 최고점을 낮췄습니다.</li>
-<li>트릭 오어 트릭: 수직 반동 최고점을 낮췄습니다.</li>
-<li>MK12, SPR-15: 수직 반동이 조금 더 천천히 올라가고, 발사 때 총이 튀는 동작이 30% 줄었습니다.</li>
-<li>MK14, M39 EMR, M14 MCS 섀시: 발사 때 총이 튀는 동작이 30% 줄었습니다. 반동 뒤 조준점이 아래로 꺼지지 않고 살짝 위에 멈추며, 더 천천히 부드럽게 내려옵니다.</li>
-<li>미니14: 수직 반동 15%·수평 반동 20% 감소, 발사 때 총이 튀는 동작 20% 감소, 반동 회복 20% 빠르게. 반동 중간에 아래로 꺼지던 것도 없앴습니다.</li>
-</ul>
-<h3>사격감·소리</h3>
-<ul>
-<li>연사 첫 발의 반동이 돌아오는 양이 다른 발과 같아졌습니다.</li>
-<li>첫 발 반동 강화가 부착물과 상관없이 똑같이 적용됩니다.</li>
-<li>수직 반동과 총구 흔들림이 물결치듯 자연스럽게 움직입니다.</li>
-<li>탄약에 따라 총구 흔들림이 다릅니다: 7.62×39mm·5.45×39mm는 1.2배, .308·7.62×54mm는 1.5배.</li>
-<li>3배율을 넘는 조준경으로 연사하면 8발째에 흔들림이 가장 커집니다.</li>
-<li>소음기를 달았거나 소음기가 기본으로 달린 총은 먼 거리 총성이 들리지 않습니다.</li>
-<li>일부 탄약(5.45×39mm·300 블랙아웃·9×39mm·12.7×55mm)도 알맞은 먼 거리 총성이 납니다.</li>
-<li>조정간을 바꾸는 소리가 주변 16칸 안의 다른 플레이어에게도 들립니다.</li>
-<li>벽 너머 발소리가 더 작게 들립니다.</li>
-<li>조작 설정 화면에 조준 방식(누르면 전환 / 누르는 동안 유지) 버튼이 생겼습니다.</li>
-<li>손전등 빛이 스코프 렌즈 안에서도 보입니다.</li>
-<li>사격감 설정 항목이 시각·소리·게임 플레이·밸런스·최적화 5묶음으로 정리되었습니다. 기존 설정값은 그대로 옮겨졌습니다.</li>
-</ul>
-<h3>그 밖</h3>
-<ul>
-<li>총알이 카펫(양모 카펫·이끼 카펫·모드 카펫)을 뚫고 지나갑니다.</li>
-</ul>
-<h2 id="s4">몬스터</h2>
-<ul>
-<li>트와일라잇 포레스트의 가스트류(카미나이트 가스트·경비병·우르 가스트)를 잡아도 가스트 폭발이 떨어지지 않습니다. 바닐라 가스트만 떨어뜨립니다.</li>
-</ul>
-<h2 id="s5">비행선</h2>
-<ul>
-<li>기압이 실제 대기처럼 높이에 따라 천천히 줄어듭니다. 게임에서 올라갈 수 있는 높이 안에서는 사실상 고도 제한이 없습니다. 낮은 고도의 양력은 예전보다 약간 줄었습니다.</li>
-</ul>
-<h2 id="s6">Luxium</h2>
-<ul>
-<li>Luxium 2.8.6에 맞췄습니다. 손 그림자를 켜면 게임이 꺼지던 문제를 고쳤고, 블랙홀·하늘 효과가 업데이트 전처럼 보입니다.</li>
-<li>Luxium 옵션 화면에 비행선 그림자 켜기/끄기가 생겼습니다(기본 꺼짐).</li>
-</ul>
-<h2 id="s7">탑 뷰</h2>
-<ul>
-<li>실내에서 커서 방향 앞쪽 복도의 천장이 트여 보입니다(앞으로 12칸, 계단은 커서 높이를 따라감).</li>
-</ul>
-<h2 id="s8">마법</h2>
-<ul>
-<li>체인 라이트닝이 하늘색 갈래 번개 모양으로 새로 그려졌습니다.</li>
-<li>감전 주문의 빔이 체인 라이트닝과 같은 번개 모양(흰 심지와 하늘색 번개 가지)으로 나옵니다. 바뀐 것은 모양뿐이고 판정·피해·소리는 그대로이며, 셰이더팩을 쓰면 원래 모양이 나옵니다.</li>
-</ul>
-<h2 id="s9">성능·메모리</h2>
-<ul>
-<li>다 쓰고 버린 데이터를 계속 붙잡던 곳을 여러 군데 정리해 메모리를 덜 씁니다. 보이는 모습은 같습니다.</li>
-<li>숫돌·모루 인챈트 레시피는 JEI에서 볼 때 만들어 메모리를 아낍니다.</li>
-<li>몹 애니메이션 데이터 중복을 줄이고, 로딩·입장 뒤 쓰지 않는 메모리를 돌려줍니다.</li>
-<li>RAM이 빠듯한 PC에서는 쓰지 않는 메모리를 운영체제에 돌려줍니다(약 2~3GB).</li>
-<li>오래 쓰지 않은 구조물 설계도는 10분 뒤 메모리에서 비웁니다.</li>
-<li>지도 화면이 붙잡는 메모리 양을 렌더 거리에 맞춰 줄였습니다.</li>
-<li>큰 그림(아크릴 스탠디, 일부 보스·하늘 배경, 효과 그림 등)의 해상도를 낮추고, 총기 작업대 그림 사본을 빼서 그래픽 메모리를 아낍니다.</li>
-<li>Food Filling(Create 애드온) 모드를 뺐습니다.</li>
-</ul>
-<h2 id="s10">버그 수정</h2>
-<ul>
-<li>추억 추출 인장으로 총 말고 다른 장비(근접 무기·활·방어구 등)의 경험치를 뽑을 수 없던 문제를 고쳤습니다.</li>
-<li>액자가 분홍·검붉은색으로 보이던 문제를 고쳤습니다.</li>
-<li>서버 팩으로 연 서버에 접속하면 튕기던 문제를 고쳤습니다(빠져 있던 모드 2개를 다시 넣음).</li>
-<li>Blue Archive Halo 일부 화면이 번역되지 않던 문제를 고쳤습니다.</li>
-</ul>
-<h2 id="s11">선택 모드</h2>
-<ul>
-<li>먼 거리 지형(Distant Horizons)은 기본으로 꺼진 선택 모드가 되었습니다. 켜면 먼 산이 해·달 빛을 가리고, 먼 바다·호수에도 Luxium 물 반사가 보이며, 멀리 있는 비행선이 사라지지 않습니다.</li>
-</ul></div></body></html>
+
+.pn-search{display:flex;align-items:center;gap:10px;margin:0 0 18px}
+.pn-search input{flex:1;min-width:0;min-height:44px;padding:0 14px;background:var(--panel);border:1px solid var(--line);color:var(--paper);font-size:15px}
+.pn-search input:focus{outline:none;border-color:var(--brass-dim)}
+#pnqn{color:var(--paper-faint);font-size:13px;white-space:nowrap}
+#pnres:empty{display:none}#pnres{border:1px solid var(--line);background:var(--panel);padding:8px 14px;margin:-8px 0 18px}
+#pnres a{display:block;color:var(--paper);text-decoration:none;padding:6px 0;border-bottom:1px solid var(--line-soft)}
+#pnres a:last-child{border-bottom:0}#pnres a span{color:var(--brass);font-size:13px;margin-right:8px;white-space:nowrap}
+#pntoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--brass);
+color:var(--brass);padding:10px 18px;font-weight:600;z-index:9}
+li:last-of-type{border-bottom:0}
+.pn-hide{display:none!important}
+</style></head><body><div class="wrap"><div class="top"><a href="../">← 패치노트 목록</a><a href="https://sharpsharprpg.github.io/hub/">위키 모음</a></div><div class="pn-search"><input type="search" id="pnq" placeholder="패치노트 검색" autocomplete="off" aria-label="패치노트 검색"><span id="pnqn"></span></div><div id="pnres"></div><div id="pntoast" hidden></div><h1>SHARPSHARP RPG 2.0 BETA 패치노트</h1><div class="meta">12-06 ~ 12-07</div><p class="lead">이번 업데이트에서는 하늘 구름을 새로 그리고, 싯딤의 상자에 '최적화' 메뉴와 오른쪽 설명 칸이 생겼습니다. 여러 총의 반동을 다듬었고, 메모리를 덜 쓰도록 정리하는 작업도 많이 들어갔습니다.</p><nav class="toc"><a href="#s1">하늘·구름</a><a href="#s2">싯딤의 상자</a><a href="#s3">총기</a><a href="#s4">몬스터</a><template class="pn-x" data-iv="Xxvgm+M/TQX0BbkI" data-ct="ClbnwPxs287ceVqJEF99jLpa0vSKJok84j8hhxntqx0Ht/yVZ232AI4Ajw=="></template><a href="#s5">Luxium</a><a href="#s6">탑 뷰</a><a href="#s7">마법</a><a href="#s8">성능·메모리</a><a href="#s9">버그 수정</a><a href="#s10">선택 모드</a></nav><div class="pn-body"><section><h2 id="s1">하늘·구름</h2><div class="sub"><ul><li>하늘 구름을 새로 그립니다. 낮은 뭉게구름, 높은 구름 판, 가장 위의 새털구름 세 층이 있습니다.</li><li>낮은 뭉게구름은 높이 240~320 사이에 덩이로 나뉘어 떠 있습니다. 덩이마다 두께와 높이가 조금씩 다르고, 가장자리는 부드럽게 흐려집니다.</li><li>아침·한낮·해 질 녘·밤에 따라 구름 색이 바뀝니다. 해 질 녘에는 복숭아색으로 물들고, 밤에는 달 쪽 구름만 은은하게 빛납니다. 새벽과 노을 하늘도 자연스럽게 이어집니다.</li><li>날씨가 바뀌면 구름이 1분~1분 30초에 걸쳐 천천히 덮이고 걷힙니다. 비가 오면 구름이 두꺼워지고, 비구름은 그 지역 안개색을 띱니다.</li><li>천둥이 칠 때 구름 속과 밖에서 번개가 번쩍입니다. 실제로 떨어지는 낙뢰는 하늘색 전기 줄기로 보입니다(피해·불·소리는 그대로).</li><li>층마다 구름이 흘러가는 속도가 다릅니다.</li><li>스코프로 확대해 볼 때도 렌즈 안에 구름이 보입니다.</li><li>Luxium을 켜면 해·달·빛줄기가 구름 뒤로 가려집니다.</li><li>그래픽 카드가 버거우면 구름 품질을 스스로 낮춥니다. 셰이더팩을 켜면 원래 구름으로 돌아갑니다.</li><li>싯딤의 상자 '구름 세부 조절'에서 구름을 실시간으로 조절할 수 있습니다.</li><li>하늘섬 아래처럼 막히지 않은 곳에서 하늘이 검게 변하던 현상을 줄였습니다.</li><li>예전 구름 리소스팩은 꺼졌습니다.</li></ul></div></section>
+<section><h2 id="s2">싯딤의 상자</h2><div class="sub"><ul><li>메뉴에 '최적화'가 추가되었습니다. 내 PC에 맞는 추천 실행 설정을 보여 주고 복사할 수 있으며, 최적화 기능을 켜고 끌 수 있습니다.</li><li>'최적화 프리셋'(전 이름: 에셋 퀄리티)에서 구름 양, 높은 구름, 렉을 줄이는 옵션 8개, 몹 애니메이션을 하·중·상으로 바로 바꿀 수 있습니다. '상'은 원래 설정입니다.</li><li>처음 실행할 때 나오는 안내 창이 새 모양으로 바뀌었습니다.</li><li>메뉴 오른쪽에 설명 칸이 생겼습니다. 창에 붙어 나오고, 프라나와 아로나가 번갈아 나와 설명해 줍니다. 대화가 길면 스크롤됩니다.</li><li>항목 옆 "?" 칸을 없앴습니다. 대신 항목에 마우스를 올리면 설명이 나옵니다. 화면이 좁으면 말풍선으로 나옵니다.</li></ul></div></section>
+<section><h2 id="s3">총기</h2><div class="sub"><h3>반동</h3><ul><li>AKM: 수평 반동 80% 감소.</li><li>AK308: 수평 반동 50% 감소.</li><li>마개조한 AK: 수직 반동 약 17% 감소.</li><li>갈릴 ACE-32: 수평 반동 40% 감소.</li><li>PKM: 수직 반동 50% 감소.</li><li>ACR, DSA SA58, FN FAL: 수직 반동 40% 감소.</li><li>FN FAL: 반동이 끝난 뒤 조준점이 원래 자리보다 살짝 위에 멈춥니다(중간에 아래로 꺼지던 것 없앰).</li><li>HK417, HK G28: 반동 모양이 MK12와 같아졌습니다(수직 반동은 MK12의 1.2배).</li><li>MK556: 수평 반동 40% 감소.</li><li>HK416 계열·G95A1·MCX Spear LT·SIG MCX 스피어: 연사 속도에 맞춰 수직 반동을 맞췄습니다. 1초 동안 올라가는 반동이 HK416과 같습니다.</li><li>5.56mm·300 블랙아웃 연사 총 12정(AUG·FAMAS·M249 등): 수직 반동 최고점을 낮췄습니다.</li><li>트릭 오어 트릭: 수직 반동 최고점을 낮췄습니다.</li><li>MK12, SPR-15: 수직 반동이 조금 더 천천히 올라가고, 발사 때 총이 튀는 동작이 30% 줄었습니다.</li><li>MK14, M39 EMR, M14 MCS 섀시: 발사 때 총이 튀는 동작이 30% 줄었습니다. 반동 뒤 조준점이 아래로 꺼지지 않고 살짝 위에 멈추며, 더 천천히 부드럽게 내려옵니다.</li><li>미니14: 수직 반동 15%·수평 반동 20% 감소, 발사 때 총이 튀는 동작 20% 감소, 반동 회복 20% 빠르게. 반동 중간에 아래로 꺼지던 것도 없앴습니다.</li></ul></div><div class="sub"><h3>사격감·소리</h3><ul><li>연사 첫 발의 반동이 돌아오는 양이 다른 발과 같아졌습니다.</li><li>첫 발 반동 강화가 부착물과 상관없이 똑같이 적용됩니다.</li><li>수직 반동과 총구 흔들림이 물결치듯 자연스럽게 움직입니다.</li><li>탄약에 따라 총구 흔들림이 다릅니다: 7.62×39mm·5.45×39mm는 1.2배, .308·7.62×54mm는 1.5배.</li><li>3배율을 넘는 조준경으로 연사하면 8발째에 흔들림이 가장 커집니다.</li><li>소음기를 달았거나 소음기가 기본으로 달린 총은 먼 거리 총성이 들리지 않습니다.</li><li>일부 탄약(5.45×39mm·300 블랙아웃·9×39mm·12.7×55mm)도 알맞은 먼 거리 총성이 납니다.</li><li>조정간을 바꾸는 소리가 주변 16칸 안의 다른 플레이어에게도 들립니다.</li><li>벽 너머 발소리가 더 작게 들립니다.</li><li>조작 설정 화면에 조준 방식(누르면 전환 / 누르는 동안 유지) 버튼이 생겼습니다.</li><li>손전등 빛이 스코프 렌즈 안에서도 보입니다.</li><li>사격감 설정 항목이 시각·소리·게임 플레이·밸런스·최적화 5묶음으로 정리되었습니다. 기존 설정값은 그대로 옮겨졌습니다.</li></ul></div><div class="sub"><h3>그 밖</h3><ul><li>총알이 카펫(양모 카펫·이끼 카펫·모드 카펫)을 뚫고 지나갑니다.</li></ul></div></section>
+<section><h2 id="s4">몬스터</h2><div class="sub"><ul><li>트와일라잇 포레스트의 가스트류(카미나이트 가스트·경비병·우르 가스트)를 잡아도 가스트 폭발이 떨어지지 않습니다. 바닐라 가스트만 떨어뜨립니다.</li></ul></div></section>
+<template class="pn-x" data-iv="t4bmLE53qeduW+p8" data-ct="W4pNN7e6I2RsFGX96+jPgRq7XEiIXBIG2+4fVMqmiM6Hhr9UFKGLDKQWyab3Be0MMt3flVqB4QN9V1AR542PuBaB7AJehI/Jy66VVu6w+2ALheYI1FJjJPHWHFCjeITNxPet94cMWt3cRQZC/3fgu1dmtCh7iVTxM+KgAxu0E/RFi1TvmseTuT/RMf0T/8XIz3WZaeGg8DqJnnLW+FFr5hCohB1HYN8NjQv6CY6aKaHXGk3lEwTgbqMaByM7PPNxHyJAgdmNdvAqwtgXdVUKgmKFdkenuK8n5qDA2NFfEreNrJC05c+lS/L1vYNGWaVI1GFZVJSuYSxfI1o2OC8HFj9VcDbx1qAm/xfd0seb4sfgGQZG7ldwagIKLty6ozvVvCv5GtICrKCPY2d2g446s52yDIIkDDIYNOoidteVcuAHbP+UT+T/HLLG7n1puQ=="></template>
+<section><h2 id="s5">Luxium</h2><div class="sub"><ul><li>Luxium 2.8.6에 맞췄습니다. 손 그림자를 켜면 게임이 꺼지던 문제를 고쳤고, 블랙홀·하늘 효과가 업데이트 전처럼 보입니다.</li><template class="pn-x" data-iv="a0XoYx+SA9lrQrXR" data-ct="4CGmoUMCHB1bNz5CeOcu6uJnSKfvTqe3GEE49iit8WXSCGiGwdVXS20Ni8OvIcOqqGNMesQfYnlw6Z1JXi7Sd6lZAT/8bWFhjNJON39rUpyYLTvK1SCGmiJjcJdA6FRy0q+r3f0xyTqIMe6jyPeX9MPqYOUW"></template></ul></div></section>
+<section><h2 id="s6">탑 뷰</h2><div class="sub"><ul><li>실내에서 커서 방향 앞쪽 복도의 천장이 트여 보입니다(앞으로 12칸, 계단은 커서 높이를 따라감).</li></ul></div></section>
+<section><h2 id="s7">마법</h2><div class="sub"><ul><li>체인 라이트닝이 하늘색 갈래 번개 모양으로 새로 그려졌습니다.</li><li>감전 주문의 빔이 체인 라이트닝과 같은 번개 모양(흰 심지와 하늘색 번개 가지)으로 나옵니다. 바뀐 것은 모양뿐이고 판정·피해·소리는 그대로이며, 셰이더팩을 쓰면 원래 모양이 나옵니다.</li></ul></div></section>
+<section><h2 id="s8">성능·메모리</h2><div class="sub"><ul><li>다 쓰고 버린 데이터를 계속 붙잡던 곳을 여러 군데 정리해 메모리를 덜 씁니다. 보이는 모습은 같습니다.</li><li>숫돌·모루 인챈트 레시피는 JEI에서 볼 때 만들어 메모리를 아낍니다.</li><li>몹 애니메이션 데이터 중복을 줄이고, 로딩·입장 뒤 쓰지 않는 메모리를 돌려줍니다.</li><li>RAM이 빠듯한 PC에서는 쓰지 않는 메모리를 운영체제에 돌려줍니다(약 2~3GB).</li><li>오래 쓰지 않은 구조물 설계도는 10분 뒤 메모리에서 비웁니다.</li><li>지도 화면이 붙잡는 메모리 양을 렌더 거리에 맞춰 줄였습니다.</li><li>큰 그림(아크릴 스탠디, 일부 보스·하늘 배경, 효과 그림 등)의 해상도를 낮추고, 총기 작업대 그림 사본을 빼서 그래픽 메모리를 아낍니다.</li><li>Food Filling(Create 애드온) 모드를 뺐습니다.</li></ul></div></section>
+<section><h2 id="s9">버그 수정</h2><div class="sub"><ul><li>추억 추출 인장으로 총 말고 다른 장비(근접 무기·활·방어구 등)의 경험치를 뽑을 수 없던 문제를 고쳤습니다.</li><li>액자가 분홍·검붉은색으로 보이던 문제를 고쳤습니다.</li><li>서버 팩으로 연 서버에 접속하면 튕기던 문제를 고쳤습니다(빠져 있던 모드 2개를 다시 넣음).</li><li>Blue Archive Halo 일부 화면이 번역되지 않던 문제를 고쳤습니다.</li></ul></div></section>
+<section><h2 id="s10">선택 모드</h2><div class="sub"><ul><li class="pn-m" data-iv="kDjFUZY7YL7aZX5g" data-ct="W2RU9tmEX3sfeVbhJH7Cbd3SdTbBCSsjruDZ7tG8x2GdYkOgdiFzW949TZeP+3RzUM1MRsgROG+0km9aD2GD3nGQwIUGLm7E0BflVWmkmndulqF6dod7uP4yzhVe90GYZHSGVTxZ+GUfIrmRiS9tl0fp59WgYEcAwTCFWuNP99k8oSlvdz36Vm8ND4vqfkeLGlPCmW/jBBByDQSm27m2K6E/gJjYniNzRT3LICSK44lEAo/Mqfv3JbBlW+uH6toih8QzgczmoDFy5oFFDz5MZX7tah6hgm6M8cXvw3+5iWrIJMkXObjYXBPpvx/gFIfhtzsBsisw2ohBxhksNJiVup0Xdyvvs3Q0kMwefdMqVPEx">먼 거리 지형(Distant Horizons)은 기본으로 꺼진 선택 모드가 되었습니다. 켜면 먼 산이 해·달 빛을 가리고, 먼 바다·호수에도 Luxium 물 반사가 보입니다.</li></ul></div></section></div></div><script>
+(()=>{const H='f3c2010ea75a0e8f2cc50fedb6e51800c6b6f2574d1e87caf455d0fbbc5cbaca',SALT='jbQj3pliKm+NJyNHyQhajQ==',IT=250000,LS='pn_admin_key',TS='pn_toast';
+const q=document.getElementById('pnq'),qn=document.getElementById('pnqn'),res=document.getElementById('pnres'),toast=document.getElementById('pntoast');
+const enc=new TextEncoder(),b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const say=t=>{toast.textContent=t;toast.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>toast.hidden=true,1600)};
+async function sha(t){const d=await crypto.subtle.digest('SHA-256',enc.encode(t));return Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,'0')).join('')}
+async function derive(code){const k=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64(SALT),iterations:IT},k,256);
+ return btoa(String.fromCharCode(...new Uint8Array(bits)))}
+async function reveal(raw){let key;try{key=await crypto.subtle.importKey('raw',b64(raw),'AES-GCM',false,['decrypt'])}catch(e){return false}
+ let ok=0,bad=0;
+ for(const el of document.querySelectorAll('[data-ct]')){try{
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(el.dataset.iv)},key,b64(el.dataset.ct));const h=new TextDecoder().decode(pt);
+  if(el.classList.contains('pn-xi')){el.dataset.text=h}else{const t=document.createElement('template');t.innerHTML=h;el.replaceWith(t.content)}ok++
+ }catch(e){bad++}}
+ document.body.classList.add('pn-admin');return bad===0}
+let busy=false;
+async function check(){const v=q.value.trim().normalize('NFC').toLowerCase();if(!v||busy)return false;
+ if(await sha(v)!==H)return false;busy=true;q.value='';filter('');
+ try{if(localStorage.getItem(LS)){localStorage.removeItem(LS);sessionStorage.setItem(TS,'일반 모드');location.reload();return true}
+  const raw=await derive(v);try{localStorage.setItem(LS,raw)}catch(e){say('이 브라우저는 모드를 기억할 수 없습니다')}await reveal(raw);say('관리자 모드');filter('')}finally{busy=false}return true}
+function norm(s){return (s||'').toLowerCase()}
+function filter(v){v=norm(v.trim());
+ if(window.PN_INDEX){res.innerHTML='';qn.textContent='';if(!v)return;
+  const rows=PN_INDEX.slice();const adm=document.body.classList.contains('pn-admin');if(adm)rows.splice(0,rows.length,...rows.filter(r=>!r[3]));document.querySelectorAll('.pn-xi[data-text]').forEach(e=>rows.push([e.dataset.r,e.dataset.l,e.dataset.text]));
+  const hit=rows.filter(r=>norm(r[2]).includes(v));qn.textContent=hit.length+'건';
+  for(const r of hit.slice(0,80)){const a=document.createElement('a');a.href=r[0]+'/';const s=document.createElement('span');s.textContent=r[1];a.append(s,r[2]);res.append(a)}
+  return}
+ let n=0;document.querySelectorAll('main li, .pn-body li').forEach(li=>{const m=!v||norm(li.textContent).includes(v);li.classList.toggle('pn-hide',!m);if(m&&v)n++});
+ document.querySelectorAll('.pn-body .sub, .pn-body section').forEach(b=>{const any=b.querySelector('li:not(.pn-hide)')||(!v&&!b.querySelector('li'));b.classList.toggle('pn-hide',!any)});
+ qn.textContent=v?n+'건':''}
+q.addEventListener('input',async()=>{if(!(await check()))filter(q.value)});
+q.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+const t0=sessionStorage.getItem(TS);if(t0){sessionStorage.removeItem(TS);say(t0)}
+const raw=localStorage.getItem(LS);if(raw)reveal(raw).then(ok=>{if(!ok)localStorage.removeItem(LS)});
+})();
+</script></body></html>
