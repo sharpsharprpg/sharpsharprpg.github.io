@@ -484,7 +484,7 @@ html body *{font-variant-numeric:tabular-nums; letter-spacing:normal !important;
 .g3d-head button,.g3d-tools button,.g3d-open{font-size:15px !important;min-height:44px;}
 .g3d-open{max-width:100%;box-sizing:border-box;white-space:normal !important;padding:8px 4px !important;line-height:1.3;}
 }</style>
-<style id="kind-style">.wiki-kind{display:inline-block;font-weight:700;font-size:15px;letter-spacing:0;color:var(--stamp);border:1px solid var(--stamp-dim);padding:3px 10px;margin:0 0 10px;white-space:nowrap}.landing .wiki-kind{font-size:18px;padding:5px 14px;margin-bottom:14px}</style><style id="hubfab-style">.hub-fab{display:none;text-decoration:none;color:var(--paper)}.hub-fab:visited{color:var(--paper)}@media (max-width:1100px){.hub-fab{display:inline-flex}}</style><style id="hear-style">.stat .hear-val{font-size:17px;line-height:1.35;font-variant-numeric:tabular-nums}.stat .hear-val span{display:inline-block;white-space:nowrap;margin-right:6px}.stat .hear-note{font-size:11px;color:var(--paper-faint);margin-top:4px;line-height:1.3;font-weight:400}</style>
+<style id="kind-style">.wiki-kind{display:inline-block;font-weight:700;font-size:15px;letter-spacing:0;color:var(--stamp);border:1px solid var(--stamp-dim);padding:3px 10px;margin:0 0 10px;white-space:nowrap}.landing .wiki-kind{font-size:18px;padding:5px 14px;margin-bottom:14px}</style><style id="hubfab-style">.hub-fab{display:none;text-decoration:none;color:var(--paper)}.hub-fab:visited{color:var(--paper)}@media (max-width:1100px){.hub-fab{display:inline-flex}}</style><style id="hear-style">.stat .hear-val{font-variant-numeric:tabular-nums;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}.stat .hear-val span{white-space:nowrap}.stat .hear-val .hear-sm{font-size:13px;font-weight:500;color:var(--paper-faint)}</style>
 <style id="g3d-style">
 /* 2026-11-13 3D 미리보기 (wk_20261113_3d.py): 총 화면의 "3D 미리보기" 버튼 → 위키를 덮는 전체 화면, 3D 총 + 그 총의 부착물만 */
 .g3d-open{align-self:flex-start; white-space:nowrap; font:600 13px 'IBM Plex Sans KR','IBM Plex Sans',sans-serif; background:var(--panel-3); color:var(--paper); border:1px solid var(--stamp); padding:7px 14px; cursor:pointer;}
@@ -1477,16 +1477,15 @@ function variantBarHtml(g, idx){
   return `<div class="variant-bar" role="group" aria-label="탄환 선택"><span class="vlbl disp">탄환 선택</span>${btns}</div><p class="variant-note" id="variant-note">${esc(dv.desc)}</p>`;
 }
 function statTileHtml(lbl,val,unit){ return `<div class="stat"><div class="lbl">${esc(lbl)}</div><div class="val brass">${esc(val)}${unit?`<span class="unit">${esc(unit)}</span>`:''}</div></div>`; }
-// 12-18 가청 범위(hear:{E,supE,integral,can_sup}) — 일반 모드에서도 표시
+// 12-18 가청 범위(hear:{E,supE,integral,can_sup}) — 일반 모드에서도 표시. 사용자 지정 표기: "500m (소음 222m)" / 내장 "133m (소음)" / 장착 불가 "500m" / 없음 "정보 없음". 설명 문구 없음
 function hearTileHtml(g){
   const h = g.hear;
-  const note = '이 거리 밖에서는 총소리가 들리지 않습니다. 거리가 멀수록 작고 둔하게 들립니다.';
   const m = n => Math.round(n)+'m';
-  let body;
-  if(!h) body = '<span>정보 없음</span>';
-  else if(h.integral) body = '<span>소음기 내장 '+m(h.supE)+'</span>';
-  else body = '<span>일반 '+m(h.E)+'</span>' + (h.can_sup ? ' <span>· 소음기 '+m(h.supE)+'</span>' : ' <span>· 소음기 장착 불가</span>');
-  return '<div class="stat" title="'+note+'"><div class="lbl">가청 범위</div><div class="val hear-val">'+body+'</div><div class="hear-note">'+note+'</div></div>';
+  let v;
+  if(!h) v = '정보 없음';
+  else if(h.integral) v = '<span>'+m(h.supE)+'</span>';
+  else v = '<span>'+m(h.E)+'</span>' + (h.can_sup ? ' <span class="hear-sm">(소음 '+m(h.supE)+')</span>' : '');
+  return '<div class="stat"><div class="lbl">가청 범위</div><div class="val hear-val">'+v+'</div></div>';
 }
 function gunStatStripHtml(g, v){
   const armorPct = Math.round((v.armorIgnore||0)*100);
