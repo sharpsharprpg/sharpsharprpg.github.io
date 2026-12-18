@@ -118,6 +118,7 @@ function tabAt(tb, x) {
 const arr3 = (a, n) => { const r = new Array(n).fill(0); if (Array.isArray(a)) for (let i = 0; i < n && i < a.length; i++) r[i] = a[i]; return r; };
 const nz = (o, k, d) => (o[k] !== undefined && o[k] !== null ? o[k] : d);
 const ZED_K = 0.022 / 0.016; // 제드 배율(게임 VfxDef.ZED_K 와 같음)
+const ECL_SHELL_K = 2.4, ECL_RING = new Set(['ShieldRing', 'DarkRing1', 'VoidOrbGlow1']); // 12-19 동그란 막(게임 VfxDef 와 같음)
 const ABS_SCALE = new Set(['e_cas', 'e_tar']);
 const NAME_SCALE = { e_cas: 6.4 / 4.64, e_tar: 6.4 / 4.64, r_target_tell: 2.5 / ZED_K, r_tar_targetmarker: 1.3 };
 const Y_KEEP = {};
@@ -145,11 +146,12 @@ function parseEmitter(e, effName, ctx) {
   m.add = e.blend === 'add';
   m.ground = !!e.ground; m.dirOriented = !!e.dirOriented; m.uniform = !!e.uniform; m.square = !!e.square;
   m.facingQuad = RES.facing.has(effName + '|' + (e.name || ''));
-  m.follow = nz(e, 'bind', 1) >= 0.5 || /(^|_)e_cas$/.test(String(effName || '').toLowerCase()); // 12-18 사용자: E 효과는 제드를 따라감(게임 VfxDef.followEff 와 같음)
+  m.follow = nz(e, 'bind', 1) >= 0.5 || /(^|_)e_cas$/.test(String(effName || '').toLowerCase()) || (/^item_/.test(String(effName || '').toLowerCase()) && !/trail/.test(String(effName || '').toLowerCase())); // 12-19 아이템 표지·버프는 대상 따라감(게임 VfxDef.followEff 와 같음) // 12-18 사용자: E 효과는 제드를 따라감(게임 VfxDef.followEff 와 같음)
   m.order = e.order || 0;
   m.vertexColor = (e.features || []).includes('USE_VERTEX_COLORS');
   m.at = (e.features || []).includes('ALPHA_TEST');   // 12-18 알파 컷(추정 규칙 AT_REF/AT_W, 셰이더 atf)
   m.lutRef = e.lut && typeof e.lut === 'object' && e.lut.file ? texRef(e.lut, true) : null; m.lutTab = undefined;   // 12-18 particleColorTexture(LUT): 수명 비율 u -> 색 곱(lutMul)
+  m.burst = e.burst | 0; // 12-19 시작에 한꺼번에 burst 개(E 고리 동시에)
   m.emitterLife = e.emitterLife !== undefined && e.emitterLife !== null ? e.emitterLife : -1;
   m.rate = e.rate !== undefined && e.rate !== null ? e.rate : 0;
   m.rateCurve = mkCurve(e.rateCurve);
@@ -262,6 +264,7 @@ async function loadDef(file) {
   const nm = file === 'e_cas_orig' ? 'e_cas' : file;
   const k = NAME_SCALE[nm];
   if (ABS_SCALE.has(nm)) { if (k) out.forEach(m => scaleEm(m, k)); } else { const kk = ZED_K * (k || 1); out.forEach(m => scaleAll(m, kk)); const yk = Y_KEEP[nm]; if (yk) out.forEach(m => { m.pos[1] *= yk / kk; m.spV[1] *= yk / kk; }); }
+  if (nm === 'item_6692_shield') out.forEach(m => { if (m.mesh || ECL_RING.has(m.name)) for (let i = 0; i < 3; i++) { m.size[i] *= ECL_SHELL_K; m.spSize[i] *= ECL_SHELL_K; } }); // 12-19 월식 껍질(구 메시)만 보스 몸을 감싸게(게임 VfxDef 와 같음)
   if (nm === 'r_buf_tell') out.forEach(m => { if (BUF_SHURI.has(m.name)) for (let i = 0; i < 3; i++) { m.size[i] *= BUF_SHURI_K; m.spSize[i] *= BUF_SHURI_K; } });
   const def = { name: file, duration: nz(root, 'duration', 4), ems: out, gen: ctx.gen, skipped: ctx.skipped, flight: root.flight || null };
   // 잘라 쓰는 그림 미리 만들기
@@ -323,7 +326,8 @@ class Fx {
         let nEmit = 0;
         if (e.kind === 2) {
           if (t - r.lastPt >= 1 / 60 - 1e-4) { r.lastPt = t; this.addTrailPoint(r); }
-        } else if (e.rate <= 0) { if (!r.done) nEmit = 1; }
+        } else if (e.burst > 0) { if (!r.done) nEmit = e.burst; }
+        else if (e.rate <= 0) { if (!r.done) nEmit = 1; }
         else {
           let rate = e.rate;
           if (e.rateCurve && e.emitterLife > 0) { curveEval(e.rateCurve, tl / e.emitterLife, this.tmp1, 1); rate = this.tmp1[0]; }

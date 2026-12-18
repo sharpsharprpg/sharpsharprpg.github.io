@@ -2,12 +2,11 @@
 // 게임 규칙: 소리 이름마다 파일 중 무작위 하나(피치 1.0 고정), 음량은 호출마다(1 초과는 마인크래프트가 1로 자름), 대사는 같은 대사 연속 금지.
 (function () {
   'use strict';
-  const FILES = {
-    attack: 6, crit: 3, passive: 4, combo: 1, e: 5, q_cast: 4, q_fly: 4, q_hit: 4, w: 6, r_cast: 3, r_dash: 3, r_hit: 3,
-    r_mark_appear: 'r_mark_appear', r_heartbeat: 'r_heartbeat', r_pop_burst: 'r_pop_burst',
-    item_eclipse_ready: 1, item_eclipse_proc: 2, item_eclipse_end: 1, item_cleaver_max: 3, item_collector: 1, item_voltaic_ready: 3, item_voltaic_proc: 3 // 12-19 아이템 소리(items.js 가 SND.play 로 부름)
+  const FILES = { // 12-19 원본 소리(롤 skin13 이벤트, ref_lol_sounds/tools/apply_orig.py 가 만든 개수)
+    attack: 4, attack_hit: 16, crit: 2, crit_hit: 3, passive: 3, q_cast: 4, q_cast_shadow: 4, q_fly: 3, q_fly_cast: 3, q_hit: 4, q_hit2: 3, w: 3, w_fly: 3, w_shadow: 2, w_swap: 3, e: 4, e_cast: 3, e_hit: 4, r_cast: 1, r_hit: 1, r_mark_appear: 3, r_mark: 1, r_marker: 1, r_pop_burst: 1, r_pop2: 1, r_swap: 2, recall: 1, death: 1, voice_q: 3, voice_w: 9, voice_w2: 2, voice_e: 4, voice_r: 5, voice_aa: 10, voice_crit: 5, voice_kill: 8, voice_move: 46, voice_taunt: 3, voice_laugh: 4, voice_joke: 3, voice_death: 5, voice_first: 5, we: 'e_5',
+    item_eclipse_proc: 1, item_eclipse_shield: 1, item_youmuu: 1 /* 12-19 롤 게임 파일(Common.wad)에서 꺼낸 소리로: 월식 발동=6692_hit+buffactivate, 유령검=YoumusBlade_OnCast */, item_cleaver_max: 3, item_collector: 1, item_voltaic_ready: 3, item_voltaic_proc: 3 // 12-19 아이템 소리(items.js 가 SND.play 로 부름)
   };
-  const VOICE = { voice_laugh: ['laugh_1'], voice_taunt: ['taunt_1', 'taunt_2'] };
+  const VOICE = {}; // 12-19 대사도 FILES(voice_*_N)로
   const pick = n => { if (VOICE[n]) return VOICE[n]; const f = FILES[n]; if (typeof f === 'string') return [f]; const a = []; for (let i = 1; i <= f; i++) a.push(n + '_' + i); return a; };
   const KEY_ON = 'zedRoomSound', KEY_VOL = 'zedRoomVol';
   const S = { on: true, vol: 60, ctx: null, master: null, buf: {}, act: new Set(), lastVoice: '' };
@@ -25,7 +24,7 @@
   function load(f) {
     if (S.buf[f]) return S.buf[f];
     const c = ctx(); if (!c) return Promise.resolve(null);
-    return S.buf[f] = fetch('data/sound/' + f + '.ogg').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).catch(e => { (typeof ERRS !== 'undefined' ? ERRS : []).push('sound ' + f + ' ' + e); return null; });
+    return S.buf[f] = fetch('data/sound/' + f + '.ogg').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).catch(e => { (typeof ERRS !== 'undefined' ? ERRS : []).push('sound ' + f + ' ' + e); delete S.buf[f]; return null; }); // 12-19 동시 미리 받기 중 연결 끊김(Failed to fetch) → 다음 재생 때 다시 받음
   }
   function stopAll() { for (const s of S.act) { try { s.stop(); } catch (e) { } } S.act.clear(); }
   // 12-18 사용자 "궁 터질 때 비명? 같은 소리 어케 못 없애나": 터짐 소리(r_pop_burst, 원작 영상 195.23~195.68초 잘라낸 것) 끔
@@ -63,28 +62,27 @@
 
   // ---- 플레이 탭: 게임 Acts 와 같은 시점
   // 모든 기술 시작 때 ZedBoss.startRunner 가 combo 소리(평타 aa* 제외)
-  wrap('plQ', () => { play('combo', 1); play('q_cast', 1); for (let i = 0; i < plLiveSh().length; i++) play('q_cast', 0.7); }); // QAct local 0
-  wrap('plFire', (r, a) => play('q_fly', a[3] ? 1 : 0.7)); // 판정 틱 fire(): 본체 1.0, 그림자 0.7
-  wrap('plSpawnShadow', (s, a) => { if (a[3] === 'W') play('w', 1); }); // WAct 판정 틱 그림자 생성
-  wrap('plW', () => play('combo', 1));
-  wrap('plSwap', () => play('combo', 1)); // 교환 자체는 게임도 바닐라 순간이동음뿐(룸엔 없음)
+  const CV = { next: 0 }; function castVoice(n) { if (PL.t < CV.next || Math.random() >= 0.3) return; CV.next = PL.t + 4; voice(n, 1); } // 게임 ZedSounds.castVoice 와 같음
+  wrap('plQ', () => { play('q_cast', 1); castVoice('voice_q'); for (let i = 0; i < plLiveSh().length; i++) play('q_cast_shadow', 0.7); }); // QAct local 0
+  wrap('plFire', (r, a) => { play('q_fly', a[3] ? 1 : 0.7); play('q_fly_cast', a[3] ? 1 : 0.7); }); // 판정 틱 fire(): 본체 1.0, 그림자 0.7
+  wrap('plSpawnShadow', (s, a) => { if (a[3] === 'W') { play('w', 1); play('w_fly', 1); play('w_shadow', 0.8); castVoice('voice_w'); } }); // WAct 판정 틱 그림자 생성
+  wrap('plSwap', (r, a) => { const sh = a[0]; if (sh && sh.kind === 'R') play('r_swap', 1); else { play('w_swap', 1); castVoice('voice_w2'); } });
   wrap('plE', () => { // EAct 판정 틱: 본체 1.2 + 그림자마다 0.8
-    play('combo', 1);
-    at(PL.t + TK(tmJudge('slash', 4)), () => { play('e', 1.2); for (let i = 0; i < plLiveSh().length; i++) play('e', 0.8); });
+    at(PL.t + TK(tmJudge('slash', 4)), () => { play(PL.shadows.some(s => s.kind === 'W' && !s.fade && PL.t - s.born < 1.0) ? 'we' : 'e', 1.2); play('e_cast', 1); castVoice('voice_e'); /* 12-19 W 던진 뒤 1초 안 E = WE 소리(e_5) */ for (let i = 0; i < plLiveSh().length; i++) play('e_cast', 0.8); });
   });
   wrap('plFx', (r, a) => { // 평타 BA_cas = ComboAct 판정 틱 attack, 표창 적중 q_tar = RazorShuriken q_hit
     const n = a[0], m = a[1];
-    if (m === 'on' && /^ba_cas_/.test(n)) play('attack', 1);
+    if (m === 'on' && /^ba_cas_/.test(n)) play('attack', 0.6); // 12-19 원본 평타 소리가 커서 월식 등 아이템 소리를 가림 → 0.6
     else if (m === 'hit' && (n === 'q_tar' || n === 'q_tar_double')) play('q_hit', 1);
+    else if (m === 'hit' && n === 'e_tar') play('e_hit', 1);
+    else if (m === 'hit' && n === 'ba_tar') play('attack_hit', 0.6);
   });
   wrap('plR', () => {
     const m = PL.me.act; if (!m || m.type !== 'R' || m.t0 !== PL.t) return; // 시작 안 됐으면(쿨·사거리) 건너뜀
     const now = PL.t, RJ = tmJudge('mark_vanish', 19), t0 = now + TK(RJ);
-    play('combo', 1); play('r_cast', 1.2); play('voice_laugh', 1.3); // RAct local 0: r_cast + 웃음(대사 연속 검사 없이 직접)
-    at(now + TK(5), () => play('r_dash', 1.1)); // local 5
-    at(t0, () => { play('r_hit', 1.2); play('r_mark_appear', 1); }); // local RJ: r_hit, 표식 시작 r_mark_appear
-    for (const k of [4, 19, 31, 42, 51]) at(t0 + TK(k), () => play('r_heartbeat', 1.1)); // 터지기 56·41·29·18·9틱 전(markTicks 60 시작)
-    at(t0 + TK(60), () => { play('r_pop_burst', 1.3); const k = document.getElementById('plKill'); if (k && k.checked) voice('voice_laugh', 1); }); // 처치 시 ZedEvents.onKill 웃음
+    play('r_cast', 1.2); play('r_hit', 1.2); play('voice_laugh', 1.3); /* 12-19 사용자: 푸슁(R_OnHit)은 시전 즉시 */ // RAct local 0: r_cast + 웃음(대사 연속 검사 없이 직접)
+    at(t0, () => { play('r_mark_appear', 1); play('r_mark', 1.1); play('r_marker', 0.9); }); // 12-19 원본 R_OnHit + ZedUlt_hit + RDeathMark(3.6초) + Marker
+    at(t0 + TK(60), () => { play('r_pop_burst', 1.3); play('r_pop2', 1.1); const k = document.getElementById('plKill'); if (k && k.checked) voice('voice_laugh', 1); }); // 처치 시 ZedEvents.onKill 웃음
   });
   wrap('plReset', () => { stopAll(); S.lastVoice = ''; });
   wrap('playLeave', () => { stopAll(); S.paused = false; if (S.ctx) S.ctx.resume().catch(() => { }); });
@@ -97,13 +95,12 @@
     const ev = a[0]; if (quiet || !ev || !ev.fx) return; const n = ev.fx;
     if (n === 'q_mis') play('q_fly', scGrp(n, 1, 0.7));
     else if (n === 'q_tar' || n === 'q_tar_double') play('q_hit', 1);
-    else if (n === 'w_mis') play('w', 1);
-    else if (n === 'e_cas') play('e', scGrp(n, 1.2, 0.8));
-    else if (n === 'r_cas') { play('r_cast', 1.2); play('voice_laugh', 1.3); }
-    else if (n === 'r_dash') play('r_dash', 1.1);
+    else if (n === 'w_mis') { play('w', 1); play('w_fly', 1); play('w_shadow', 0.8); }
+    else if (n === 'e_cas') { const g = scGrp(n, 1, 0); if (g) { play('e', 1.2); play('e_cast', 1); } else play('e_cast', 0.8); }
+    else if (n === 'r_cas') { play('r_cast', 1.2); play('r_hit', 1.2); play('voice_laugh', 1.3); }
     else if (/^ba_cas_/.test(n)) { if (typeof ST !== 'undefined' && ST.item && ST.item.key === 't:aac') play('crit', 1); play('attack', 1); } // 치명 평타: hitAA 가 crit 먼저
     else if (n === 'passive_proc_tar') play('passive', 1);
-    else if (n === 'r_tar_impact') { play('r_hit', 1.2); play('r_mark_appear', 1); for (const k of [4, 19, 31, 42, 51]) SCQ.push({ t: SC.t + k / 20, n: 'r_heartbeat', v: 1.1 }); SCQ.push({ t: SC.t + 3, n: 'r_pop_burst', v: 1.3 }); }
+    else if (n === 'r_tar_impact') { play('r_mark_appear', 1); play('r_mark', 1.1); play('r_marker', 0.9); SCQ.push({ t: SC.t + 3, n: 'r_pop_burst', v: 1.3 }); SCQ.push({ t: SC.t + 3, n: 'r_pop2', v: 1.1 }); }
   });
   wrap('scAdvance', () => { if (quiet) return; for (let i = 0; i < SCQ.length;) { if (SCQ[i].t <= SC.t + 1e-6) { const q = SCQ.splice(i, 1)[0]; play(q.n, q.v); } else i++; } });
   wrap('scReset', () => { SCQ.length = 0; for (const k in last) delete last[k]; stopAll(); });

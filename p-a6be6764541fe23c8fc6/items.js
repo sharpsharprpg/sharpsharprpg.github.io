@@ -4,9 +4,27 @@
 // 소리는 룸이 위치 없는 재생(SND.play)이라 '맞는 대상 자리'는 재생 순간으로만 맞춘다(이펙트는 대상 위치에 붙임).
 (function () {
   'use strict';
-  const SET_NAME = { none: '없음', conq: '정복자', elec: '감전' };
+  const SET_NAME = { none: '없음', conq: '정복자', elec: '감전' }; /* 12-19 이제 룬 이름(룬 자체 효과는 룸에 없음 — 기록·표시용) */
+  const ITEMS = [ /* 12-19 아이템별 선택: 코드명·한국어 이름·한 줄 효과. 빠른 버튼 conq/elec 은 예전 세트와 같은 묶음 */
+    { id: 'eclipse', n: '월식', d: '서로 다른 시전 2번이 2초 안에 맞으면 최대 체력 8% 추가 피해 + 보호막(재사용 6초)', set: 'conq' },
+    { id: 'cleaver', n: '칠흑의 양날 도끼', d: '맞출 때마다 방어구 6% 파쇄(5중첩), 맞으면 2초 이동속도 +20%', set: 'conq' },
+    { id: 'shojin', n: '쇼진의 창', d: '스킬 피해 +3%×중첩(최대 4)', set: 'conq' },
+    { id: 'chempunk', n: '화공 펑크 사슬검', d: '룸에선 효과 없음(회복 없음)', set: 'conq' },
+    { id: 'hunger', n: '끝없는 갈망', d: '룸에선 효과 없음(처치하면 대결 끝)', set: 'conq' },
+    { id: 'voltaic', n: '벼락폭풍검', d: '이동·평타로 충전, 가득 차면 대상 현재 체력 8% 추가 + 물리 관통력', set: 'elec' },
+    { id: 'serpent', n: '독사의 송곳니', d: '맞은 대상의 보호막 50% 감소(3초)', set: 'elec' },
+    { id: 'serylda', n: '세릴다의 원한', d: '방어구 35% 관통, 체력 50% 이하 대상에 스킬을 맞추면 1초 둔화', set: 'elec' },
+    { id: 'collector', n: '징수의 총', d: '체력 5% 미만 대상 처형', set: 'elec' },
+    { id: 'youmuu', n: '요우무의 유령검', d: 'T 키: 6초 이동속도 +20%(재사용 45초), 교전이 없으면 이동속도 소폭 증가', set: 'elec' }
+  ];
+  const MAXIT = 6, LS = 'fxroom_items_v1';
+  const SEL = { P: { rune: 'none', items: [] }, A: { rune: 'none', items: [] } };
+  try { const j = JSON.parse(localStorage.getItem(LS) || 'null'); if (j) for (const k of ['P', 'A']) if (j[k]) { SEL[k].rune = SET_NAME[j[k].rune] ? j[k].rune : 'none'; SEL[k].items = (j[k].items || []).filter(i => ITEMS.some(x => x.id === i)).slice(0, MAXIT); } } catch (e) { }
+  const saveSel = () => { try { localStorage.setItem(LS, JSON.stringify(SEL)); } catch (e) { } };
+  const hasOf = list => { const h = {}; for (const x of ITEMS) h[x.id] = list.indexOf(x.id) >= 0; return h; };
   const FX = ['item_6692_tar', 'item_6692_shield', 'item_6692_shield_break', 'item_6692_ready', 'item_3071_blackcleaver_armor_shred_small', 'item_3071_blackcleaver_armor_shred_full',
-    'item_3071_blackcleaver_full_stack_hit_effect', 'item_3142_activate', 'item_3142_speedtrail', 'item_6676_execute_tar', 'item_6695_tar', 'item_6699_item_proc', 'item_6699_max_charge_flash'];
+    'item_3071_blackcleaver_full_stack_hit_effect', 'item_3142_activate', 'item_3142_speedtrail', 'item_3142_trail_max', 'item_6676_execute_tar', 'item_6695_tar', 'item_6699_item_proc', 'item_6699_max_charge_flash',
+    'item_3116_slow_hit', 'item_3116_slow_duration', 'perk_conqueror_buff', 'perk_conqueror_activate', 'perk_electrocute_aoe'];
   const K = {
     ECL_WIN: 2, ECL_CD: 6, ECL_PCT: 0.08, ECL_SHIELD: 150, ECL_SHIELD_AD: 0.40, ECL_SHIELD_T: 2,
     CARVE_MAX: 5, CARVE_T: 6, CARVE_PCT: 0.06, FERVOR_T: 2, FERVOR_SPD: 1.2,
@@ -14,38 +32,45 @@
     EN_MAX: 100, EN_AA: 6, EN_STEP: 24 * 0.0215, FIRM_PCT: 0.08, LETH_T: 4, LETH_FIRM: 15,
     VENOM_T: 3, VENOM_CUT: 0.5, SERYLDA_HP: 0.5, SERYLDA_T: 1, SERYLDA_SPD: 0.7, COLLECTOR_HP: 0.05,
     ELEC_LETH: 10 + 15 + 10 + 18, ELEC_PEN: 0.35,
+    CQ_MAX: 12, CQ_ADD: 2, CQ_KEEP: 5, CQ_GAP: 4, CQ_HEAL: 0.08, CQ_PER1: 1.08, CQ_PER18: 2.4, EL_WIN: 3, EL_NEED: 3, EL_DELAY: 0.25, EL_CD: 20, EL_D1: 70, EL_D18: 240, EL_BONUS: 0.10, /* 12-19 룬 값: 게임 ZedBoss.java:533(CONQ_MAX 12·KEEP 100틱·CAST_GAP 80틱·ELEC_WINDOW 60틱·ELEC_DELAY 5틱)·:585(+2)·:588(8% 회복)·:596(감전 쿨 cd(400)) · ZedStats.java:41·43 */
     WRAITH_T: 6, WRAITH_CD: 45, WRAITH_SPD: 1.2, HAUNT_IDLE: 3, HAUNT_SPD: 1 + 20 / 345, WRAITH_CHASE_P: 0.25, TRY_GAP: 0.5
   };
-  const PLI = window.PLI = { fast: true, opt: { P: 'none', A: 'none', armP: 0, armA: 0 }, K, SET_NAME };
+  const PLI = window.PLI = { fast: true, opt: { P: 'none', A: 'none', iP: [], iA: [], armP: 0, armA: 0 }, K, SET_NAME, ITEMS, SEL };
   let rs = 12345; const rnd = () => { rs = (rs + 0x6D2B79F5) | 0; let t = Math.imul(rs ^ (rs >>> 15), 1 | rs); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const el = id => document.getElementById(id);
   const snd = (n, v) => { try { if (window.SND && SND.play) SND.play(n, v === undefined ? 1 : v); } catch (e) { } };
-  const mkIt = (set, armor) => ({ set, armor, shield: 0, shieldUntil: -1, venomUntil: -1, srlUntil: -1, lastDealt: 0, lastTaken: -99,
+  const mkIt = (rune, list, armor) => ({ rune, list, n: list.length, has: hasOf(list), armor, shield: 0, shieldUntil: -1, venomUntil: -1, srlUntil: -1, lastDealt: 0, lastTaken: -99, cq: { n: 0, until: -1, casts: {}, buff: false, actStop: -1 }, elReady: 0, elTr: new Map(), elPend: [],
     ecl: null, eclReady: 0, eclAnn: true, carve: { n: 0, until: 0 }, sj: { n: 0, until: -1 }, sjCast: {}, fervorUntil: -1,
     en: 0, moveAcc: 0, lx: null, lz: null, lethUntil: -1, wraithReady: 0, wraithUntil: -1, nextTry: 0 });
+  const sfx = []; /* 12-19 세릴다 둔화 빙결 지속 이펙트 추적: {tg, T} — 둔화가 끝나면 방출을 멈춤 */
   const live = () => (typeof PL !== 'undefined' && PL.zp && !PL.rep);
   function loadFx() { if (typeof loadDef !== 'function') return; for (const f of FX) { try { loadDef(f).catch(() => { }); } catch (e) { } } }
 
   // ---- 설정 읽기·초기화
   PLI.reset = function () {
-    const sel = id => { const e = el(id); return e && SET_NAME[e.value] ? e.value : 'none'; };
+    for (const zd of [PL.zp, PL.za]) if (zd && zd.it && zd.it.tierSave !== undefined) { zd.me.tier = zd.it.tierSave; zd.it.tierSave = undefined; } // 12-19 리뷰: 유령검 질주 고정 중 아이템 바꾸기·재시작이면 원래 단계로
     const num = id => { const e = el(id); return e ? Math.max(0, Math.min(1000, +e.value || 0)) : 0; };
     const sp = !!(PL.duel && PL.duel.selfplay); // 자기 대전 학습은 항상 없음
-    const o = PLI.opt; o.P = sp ? 'none' : sel('plItemP'); o.A = sp ? 'none' : sel('plItemA'); o.armP = sp ? 0 : num('plArmP'); o.armA = sp ? 0 : num('plArmA');
-    PLI.fast = o.P === 'none' && o.A === 'none' && o.armP === 0 && o.armA === 0;
+    const o = PLI.opt; o.P = sp ? 'none' : SEL.P.rune; o.A = sp ? 'none' : SEL.A.rune; o.iP = sp ? [] : SEL.P.items.slice(); o.iA = sp ? [] : SEL.A.items.slice(); o.armP = sp ? 0 : num('plArmP'); o.armA = sp ? 0 : num('plArmA');
+    PLI.fast = o.P === 'none' && o.A === 'none' && !o.iP.length && !o.iA.length && o.armP === 0 && o.armA === 0;
     rs = 12345;
-    if (PL.zp) PL.zp.it = PLI.fast ? null : mkIt(o.P, o.armP);
-    if (PL.za) PL.za.it = PLI.fast ? null : mkIt(o.A, o.armA);
-    if (!PLI.fast && (o.P !== 'none' || o.A !== 'none')) loadFx();
+    if (PL.zp) PL.zp.it = PLI.fast ? null : mkIt(o.P, o.iP, o.armP);
+    if (PL.za) PL.za.it = PLI.fast ? null : mkIt(o.A, o.iA, o.armA);
+    sfx.length = 0;
+    if (!PLI.fast) loadFx();
     PLI.hud(true);
   };
-  PLI.recOpts = function () { const o = PLI.opt; return PLI.fast ? {} : { items: { P: o.P, A: o.A, armP: o.armP, armA: o.armA } }; };
+  PLI.recOpts = function () { const o = PLI.opt; return PLI.fast ? {} : { items: { P: o.P, A: o.A, itemsP: o.iP, itemsA: o.iA, armP: o.armP, armA: o.armA } }; };
 
   // ---- 효과 보조
   const bodyAt = tg => plAtPos(tg.x, 0.9, tg.z, tg.yaw);
-  function fxTar(n, tg) { if (typeof plFx === 'function') plFx(n, 'hit', bodyAt(tg), false, null); }
-  function fxSelf(n, me) { if (typeof plFx === 'function') plFx(n, 'on', () => (me.dead ? null : { x: me.x, y: 0, z: me.z, yaw: me.yaw }), false, me); }
+  function fxTar(n, tg) { if (typeof plFx === 'function') plFx(n, 'on', () => (tg.dead ? null : { x: tg.x, y: 0.9, z: tg.z, yaw: tg.yaw || 0 }), false, tg); } // 12-19 대상 따라감
+  function fxSelf(n, me) { const y = /^item_6692/.test(n) ? 2.25 : 0; if (typeof plFx === 'function') plFx(n, 'on', () => (me.dead ? null : { x: me.x, y, z: me.z, yaw: me.yaw }), false, me); } // 12-19 월식 효과는 몸 가운데(게임 보스 키 4.5의 절반)
   const note = (me, text, color) => { if (typeof plFloat === 'function') plFloat(me.x, 3.2, me.z, text, color || '#ffe9a8'); };
+  function slowFx(tg, T) { /* 12-19 세릴다 둔화 빙결: 처음 걸릴 때 적중 한 번 + 둔화 동안 대상 따라다니는 지속 */
+    if (sfx.some(e => e.tg === tg)) return;
+    fxTar('item_3116_slow_hit', tg); fxTar('item_3116_slow_duration', tg); sfx.push({ tg, T });
+  }
   const foeOf = zd => (zd === PL.zp ? PL.za : PL.zp);
 
   // ---- 피해 훅
@@ -54,11 +79,12 @@
     if (PLI.fast || PL.rep || by === 'EXEC') return amt;
     const T = tg.zd && tg.zd.it, A = src && src.zd && src.zd.it; if (!T) return amt;
     let out = amt;
-    if (A && A.set === 'conq' && by !== 'AA' && by !== 'ITEM' && A.sj.n > 0 && PL.t < A.sj.until) out *= 1 + K.SHOJIN_PCT * A.sj.n;
+    if (A && A.has.shojin && by !== 'AA' && by !== 'ITEM' && A.sj.n > 0 && PL.t < A.sj.until) out *= 1 + K.SHOJIN_PCT * A.sj.n;
+    if (A && A.rune === 'conq' && A.cq.n > 0 && PL.t < A.cq.until) { const co = by === 'Q' || by === 'AA' || by === 'Rpop' ? 1.0 : by === 'E' ? 0.7 : 0; if (co) out += co * A.cq.n * cqPer(); } /* 정복자: 중첩당 추가 공격력(ZedStats 의 bonusAD) x 기술 계수(Q 1.0·E 0.7·평타 1.0·R 터짐 1.0, zedai.js dmgOf) */
     if (T.armor > 0) {
       let cut = 0, pct = 0, leth = 0;
-      if (A && A.set === 'conq' && PL.t < A.carve.until) cut = K.CARVE_PCT * A.carve.n;
-      if (A && A.set === 'elec') { pct = K.ELEC_PEN; leth = K.ELEC_LETH + (PL.t < A.lethUntil ? K.LETH_FIRM : 0); }
+      if (A && A.has.cleaver && PL.t < A.carve.until) cut = K.CARVE_PCT * A.carve.n;
+      if (A) { if (A.has.serylda) pct = K.ELEC_PEN; leth = (A.has.voltaic ? 10 : 0) + (A.has.serpent ? 15 : 0) + (A.has.collector ? 10 : 0) + (A.has.youmuu ? 18 : 0) + (A.has.voltaic && PL.t < A.lethUntil ? K.LETH_FIRM : 0); }
       const eff = Math.max(0, T.armor * (1 - pct) * (1 - cut) - leth);
       out *= 100 / (100 + eff);
     }
@@ -76,24 +102,79 @@
     A.lastDealt = PL.t; T.lastTaken = PL.t;
     if (by === 'ITEM' || by === 'EXEC' || tg.dead || PL.duel.over) return;
     const key = cid !== undefined ? by + ':' + cid : by + ':' + PL.t.toFixed(4);
-    if (A.set === 'conq') landedConq(A, src, tg, T, by, key); else if (A.set === 'elec') landedElec(A, src, tg, T, by);
+    runeLanded(A, src, tg, T, by, key, amt); landedConq(A, src, tg, T, by, key); landedElec(A, src, tg, T, by);
   };
+
+  // 12-19 사용자 "3D 플레이에서 월식과 아이템들 작동 안함": 허수아비는 제드가 아니라 plDmg 를 안 거쳐 아이템이 전혀 안 걸렸음 →
+  // 허수아비 피격도 같은 아이템 처리(쌓기·월식·벼락·독·이펙트·소리)를 거치게 함. 허수아비 체력은 대결 체력 칸 값으로 늘 가득(줄지 않음).
+  PLI.dummy = function (d, src, amt, by, cid) {
+    if (PL.rep || !d || d.zed) return;
+    if (PLI.fast || !src || !src.zd || !src.zd.it || !(src.zd.it.n || (src.zd.it.rune && src.zd.it.rune !== 'none'))) { d.maxHp = (PL.duel && PL.duel.hp) || 3000; if (d.hp === undefined || PL.t - (d.hitT === undefined ? -99 : d.hitT) > 10) d.hp = d.maxHp; d.hitT = PL.t; d.hp = Math.max(0, d.hp - Math.max(0, amt)); /* 12-19 아이템 없어도 체력 줄어 체력 바에 보임 */ /* 12-19 리뷰: 룬만 골라도 허수아비에 룬 적용, 아무것도 안 골라도(fast) 숫자는 뜸 */ if (typeof plFloat === 'function' && amt > 0) plFloat(d.x, 2.7, d.z, '-' + Math.round(amt), '#ffffff'); return; } /* 12-19 사용자 "들어가는 데미지가 숫자로": 아이템 없을 때도 허수아비 피해 숫자 */
+    if (!d.zd) d.zd = { it: mkIt('none', [], 0) };
+    // 12-19 사용자 "허수아비들에 템 적용 되는지 잘 살펴보라": 허수아비도 체력이 줄어야 세릴다(50% 이하 둔화)·징수(5% 미만 처형)가 걸림
+    //  → 가상 체력(대결 체력 칸 값)이 맞을 때마다 줄고, 4초 동안 안 맞거나 0이 되면 다시 가득.
+    d.maxHp = (PL.duel && PL.duel.hp) || 3000;
+    if (d.hp === undefined || PL.t - (d.hitT === undefined ? -99 : d.hitT) > 10) d.hp = d.maxHp; /* 12-19 사용자: 0 이 되면 0 으로 남고, 10초 동안 아무 영향 없으면 가득 */
+    d.hitT = PL.t;
+    const a = PLI.pre(d, src, amt, by); d.hp = Math.max(0, d.hp - a); if (typeof plFloat === 'function' && a > 0) plFloat(d.x, 2.7, d.z, '-' + Math.round(a), '#ffffff'); /* 12-19 피해 숫자(아이템 보정 뒤 값) */
+    PLI.post(d, src, a, by, cid);
+    if (d.hp <= 0 && !d.zeroShown) { d.zeroShown = true; if (typeof plFloat === 'function') plFloat(d.x, 3.0, d.z, '처치 (10초 안 맞으면 다시 가득)', '#ff9a9a'); } if (d.hp > 0) d.zeroShown = false;
+  };
+  const itemHit = (tg, me, d) => { if (tg.zed) { if (!tg.dead) plDmg(tg, me, d, false, 'ITEM'); } else { tg.hp = Math.max(0, (tg.hp || 0) - d); if (typeof plFloat === 'function') plFloat(tg.x, 2.6, tg.z, '-' + Math.round(d), '#ff4040'); } };
+
+  // ---- 룬(정복자·감전): 게임 ZedBoss.landed / tickRune 와 같은 규칙. 피해는 itemHit(by 'ITEM' = 붉은 숫자·회피 불가)
+  const lvl = () => (PL.dm && PL.dm.level) || 1;
+  const lerpL = (a, b) => a + (b - a) * (Math.max(1, Math.min(18, lvl())) - 1) / 17;
+  const cqPer = () => lerpL(K.CQ_PER1, K.CQ_PER18);
+  function runeLanded(A, me, tg, T, by, key, amt) {
+    const t = PL.t;
+    if (A.rune === 'conq') {
+      const c = A.cq; if (c.n > 0 && t >= c.until) c.n = 0;
+      const last = c.casts[key];
+      if (last === undefined || t - last >= K.CQ_GAP) { c.casts[key] = t; const n0 = c.n; c.n = Math.min(K.CQ_MAX, c.n + K.CQ_ADD);
+        if (c.n > n0) { if (n0 < K.CQ_MAX && c.n >= K.CQ_MAX) { fxSelf('perk_conqueror_activate', me); c.actStop = t + 1.6; } note(me, '정복자 ' + c.n + '/' + K.CQ_MAX, '#ffd27a'); } }
+      c.until = t + K.CQ_KEEP;
+      if (c.n >= K.CQ_MAX && amt > 0 && me.hp > 0) me.hp = Math.min(me.maxHp, me.hp + amt * K.CQ_HEAL);
+      const ks = Object.keys(c.casts); if (ks.length > 24) for (const k of ks) if (t - c.casts[k] >= K.CQ_GAP) delete c.casts[k];
+    } else if (A.rune === 'elec' && t >= A.elReady) {
+      let r = A.elTr.get(tg); if (!r || t - r.first > K.EL_WIN) { r = { first: t, ids: new Set() }; A.elTr.set(tg, r); }
+      r.ids.add(key);
+      if (r.ids.size >= K.EL_NEED) { A.elTr.delete(tg); A.elReady = t + K.EL_CD; A.elPend.push({ tg, at: t + K.EL_DELAY }); }
+    }
+  }
+  function runeTick(A, me, t) {
+    if (A.rune === 'conq') {
+      const c = A.cq; if (c.n > 0 && t >= c.until) { c.n = 0; }
+      if (c.n >= K.CQ_MAX && !c.buff) { c.buff = true; fxSelf('perk_conqueror_buff', me); }
+      if (c.n < K.CQ_MAX && c.buff) { c.buff = false; if (typeof plStopFx === 'function') plStopFx('perk_conqueror_buff', me, false); }
+      if (c.actStop >= 0 && (t >= c.actStop || c.n < K.CQ_MAX)) { c.actStop = -1; if (typeof plStopFx === 'function') plStopFx('perk_conqueror_activate', me, false); }
+    } else if (A.rune === 'elec') {
+      for (const [k, r] of A.elTr) if (t - r.first > K.EL_WIN) A.elTr.delete(k);
+      for (let i = A.elPend.length - 1; i >= 0; i--) { const e = A.elPend[i]; if (t < e.at) continue; A.elPend.splice(i, 1); const tg = e.tg;
+        if (tg.dead || PL.duel.over) continue;
+        const d = lerpL(K.EL_D1, K.EL_D18) + K.EL_BONUS * (PL.dm ? PL.dm.bonusAD : 0);
+        fxTar('perk_electrocute_aoe', tg); itemHit(tg, me, d); note(me, '감전', '#bfe0ff'); }
+    }
+  }
 
   // ---- 정복자
   function landedConq(A, me, tg, T, by, key) {
+    const H = A.has; if (!(H.eclipse || H.cleaver || H.shojin)) return;
     const t = PL.t, aa = by === 'AA';
-    if (!aa) { // 쇼진의 창: 같은 시전은 1초에 한 번만 쌓임
+    if (H.shojin && !aa) { // 쇼진의 창: 같은 시전은 1초에 한 번만 쌓임
       const l = A.sjCast[key];
       if (l === undefined || t - l >= K.SHOJIN_GAP) { A.sjCast[key] = t; A.sj.n = Math.min(K.SHOJIN_MAX, (t < A.sj.until ? A.sj.n : 0) + 1); }
       A.sj.until = t + K.SHOJIN_T;
       const ks = Object.keys(A.sjCast); if (ks.length > 24) for (const k of ks) if (t - A.sjCast[k] > K.SHOJIN_GAP) delete A.sjCast[k];
     }
+    if (H.cleaver) {
     A.fervorUntil = t + K.FERVOR_T; // 칠흑의 양날 도끼 Fervor
     const c = A.carve; if (t >= c.until) c.n = 0; // Carve
     const n0 = c.n; c.n = Math.min(K.CARVE_MAX, c.n + 1); c.until = t + K.CARVE_T;
     if (n0 < K.CARVE_MAX && c.n >= K.CARVE_MAX) { snd('item_cleaver_max', 1); fxTar('item_3071_blackcleaver_full_stack_hit_effect', tg); fxTar('item_3071_blackcleaver_armor_shred_full', tg); }
     else if (c.n < K.CARVE_MAX) fxTar('item_3071_blackcleaver_armor_shred_small', tg);
-    if (t >= A.eclReady) { // 월식: 서로 다른 시전 2번이 2초 안에
+    }
+    if (H.eclipse && t >= A.eclReady) { // 월식: 서로 다른 시전 2번이 2초 안에
       const e = A.ecl;
       if (e && e.cast !== key && t - e.t <= K.ECL_WIN) { A.ecl = null; eclipse(A, me, tg, T); }
       else if (!e || e.cast !== key || t - e.t > K.ECL_WIN) A.ecl = { t, cast: key };
@@ -101,12 +182,12 @@
   }
   function eclipse(A, me, tg, T) {
     const t = PL.t; A.eclReady = t + K.ECL_CD;
-    if (!tg.dead) plDmg(tg, me, tg.maxHp * K.ECL_PCT, false, 'ITEM'); // 최대 체력 8% 추가 물리 피해(방어력 적용)
+    if (!tg.dead) itemHit(tg, me, tg.maxHp * K.ECL_PCT); // 최대 체력 8% 추가 물리 피해(방어력 적용)
     A.shield = 0; // 이전 월식 보호막 교체
     let sh = K.ECL_SHIELD + K.ECL_SHIELD_AD * (PL.dm ? PL.dm.bonusAD : 0);
     if (t < A.venomUntil) sh *= 1 - K.VENOM_CUT; // 독사의 송곳니: 독 동안 새 보호막 50% 감소
     A.shield = sh; A.shieldUntil = t + K.ECL_SHIELD_T; A.eclAnn = false;
-    snd('item_eclipse_proc', 1); fxTar('item_6692_tar', tg); fxSelf('item_6692_shield', me);
+    snd('item_eclipse_proc', 1); snd('item_eclipse_shield', 1); /* 12-19 게임 파일: 6692_hit + 6692_buffactivate */ fxTar('item_6692_tar', tg); fxSelf('item_6692_shield', me);
     note(me, '월식 보호막 +' + Math.round(sh), '#9fd0ff');
   }
 
@@ -116,35 +197,36 @@
     if (!was && A.en >= K.EN_MAX) { snd('item_voltaic_ready', 1); fxSelf('item_6699_max_charge_flash', me); }
   }
   function landedElec(A, me, tg, T, by) {
+    const H = A.has; if (!(H.voltaic || H.serpent || H.serylda || H.collector)) return;
     const t = PL.t, aa = by === 'AA';
-    if (!(t < T.venomUntil)) { // 독사의 송곳니: 걸리는 순간 보호막 50% 감소
+    if (H.serpent && !(t < T.venomUntil)) { // 독사의 송곳니: 걸리는 순간 보호막 50% 감소
       if (T.shield > 0) T.shield *= 1 - K.VENOM_CUT;
       T.venomUntil = t + K.VENOM_T; fxTar('item_6695_tar', tg);
     }
-    if (!aa && tg.hp <= tg.maxHp * K.SERYLDA_HP) T.srlUntil = t + K.SERYLDA_T; // 세릴다의 원한: 스킬 피해 → 1초 30% 둔화
-    if (aa) addEnergy(A, me, K.EN_AA);
-    if (A.en >= K.EN_MAX) { // 벼락폭풍검 Firmament: 대상 현재 체력 8% 추가 + 4초 물리 관통력 +15
+    if (H.serylda && !aa && tg.hp <= tg.maxHp * K.SERYLDA_HP) { const was = t < T.srlUntil; T.srlUntil = t + K.SERYLDA_T; if (!was) slowFx(tg, T); } // 세릴다의 원한: 스킬 피해 → 1초 30% 둔화
+    if (H.voltaic && aa) addEnergy(A, me, K.EN_AA);
+    if (H.voltaic && A.en >= K.EN_MAX) { // 벼락폭풍검 Firmament: 대상 현재 체력 8% 추가 + 4초 물리 관통력 +15
       A.en = 0; A.moveAcc = 0;
       const d = tg.hp * K.FIRM_PCT;
-      if (d > 0) plDmg(tg, me, d, false, 'ITEM');
+      if (d > 0) itemHit(tg, me, d);
       A.lethUntil = t + K.LETH_T;
       snd('item_voltaic_proc', 1); fxTar('item_6699_item_proc', tg);
     }
-    if (!tg.dead && !PL.duel.over && tg.hp < tg.maxHp * K.COLLECTOR_HP) { // 징수의 총: 5% 미만 처형
+    if (H.collector && !tg.dead && !PL.duel.over && tg.hp < tg.maxHp * K.COLLECTOR_HP) { // 징수의 총: 5% 미만 처형
       snd('item_collector', 1); fxTar('item_6676_execute_tar', tg);
-      plDmg(tg, me, tg.hp + (T.shield > 0 ? T.shield : 0) + 1, false, 'EXEC');
+      if (tg.zed) plDmg(tg, me, tg.hp + (T.shield > 0 ? T.shield : 0) + 1, false, 'EXEC'); else { tg.hp = 0; if (typeof plFloat === 'function') plFloat(tg.x, 3.4, tg.z, '징수 처형', '#ffd27a'); } // 12-19 허수아비도 처형 표시
     }
   }
   // 요우무의 유령검 Wraith Step
   PLI.wraith = function (zd) {
-    if (PLI.fast || PL.rep || !zd || !zd.it || zd.it.set !== 'elec') return false;
+    if (PLI.fast || PL.rep || !zd || !zd.it || !zd.it.has.youmuu) return false;
     const A = zd.it, me = zd.me, D = PL.duel;
     if (me.dead || D.over || PL.t < (D.startAt || 0) || PL.t < A.wraithUntil) return false;
     const free = zd === PL.zp && typeof plNoCd === 'function' && plNoCd();
     if (!free && PL.t < A.wraithReady) return false;
-    A.wraithUntil = PL.t + K.WRAITH_T;
+    snd('item_youmuu', 1); /* 12-19 원본 YoumusBlade_OnCast */ A.wraithUntil = PL.t + K.WRAITH_T;
     A.wraithReady = PL.t + K.WRAITH_CD * (zd === PL.zp && typeof plCdr === 'function' ? 1 - plCdr() / 100 : 1);
-    fxSelf('item_3142_activate', me); fxSelf('item_3142_speedtrail', me);
+    fxSelf('item_3142_activate', me); fxSelf('item_3142_speedtrail', me); fxSelf('item_3142_trail_max', me); A.blNext = PL.t + 3.5; /* 12-19 꽃잎 */
     note(me, '유령검 이동속도', '#bfe8ff');
     return true;
   };
@@ -153,8 +235,8 @@
   PLI.spd = function (me) {
     if (PLI.fast || PL.rep) return 1;
     const A = me.zd && me.zd.it; if (!A) return 1; const t = PL.t; let m = 1;
-    if (A.set === 'conq') { if (t < A.fervorUntil) m *= K.FERVOR_SPD; }
-    else if (A.set === 'elec') { if (t < A.wraithUntil) m *= K.WRAITH_SPD; if (t - Math.max(A.lastDealt, A.lastTaken) > K.HAUNT_IDLE) m *= K.HAUNT_SPD; }
+    if (A.has.cleaver && t < A.fervorUntil) m *= K.FERVOR_SPD;
+    if (A.has.youmuu) { if (t < A.wraithUntil) m *= K.WRAITH_SPD; if (t - Math.max(A.lastDealt, A.lastTaken) > K.HAUNT_IDLE) m *= K.HAUNT_SPD; }
     if (t < A.srlUntil) m *= K.SERYLDA_SPD;
     return m;
   };
@@ -163,17 +245,25 @@
   PLI.tick = function (dt) {
     if (PLI.fast || PL.rep) return;
     const t = PL.t, D = PL.duel;
+    for (let i = sfx.length - 1; i >= 0; i--) { const e = sfx[i]; if (t >= e.T.srlUntil || e.tg.dead) { sfx.splice(i, 1); if (typeof plStopFx === 'function') plStopFx('item_3116_slow_duration', e.tg, false); } } /* 12-19 세릴다 둔화가 끝나면 지속 이펙트 방출 멈춤 */
     for (const zd of [PL.zp, PL.za]) {
       const A = zd && zd.it; if (!A || zd.me.dead) continue; const me = zd.me;
-      if (A.set === 'conq') {
-        if (A.shield > 0 && t >= A.shieldUntil) { A.shield = 0; snd('item_eclipse_end', 0.8); fxSelf('item_6692_shield_break', me); }
-        if (!A.eclAnn && t >= A.eclReady) { A.eclAnn = true; snd('item_eclipse_ready', 0.7); fxSelf('item_6692_ready', me); }
-      } else if (A.set === 'elec') {
+      if (A.rune !== 'none') runeTick(A, me, t);
+      { const wr = A.has.youmuu && t < A.wraithUntil; if (zd.ai && zd.ai._b) zd.ai._b.wraith = wr; // 12-19 사용자 "요오무가 켜지면 무조건 질주 자세": AI 는 zedai capMod, 플레이어는 단계 고정 후 복원
+        if (!zd.ai) { if (wr) { if (A.tierSave === undefined) A.tierSave = me.tier; me.tier = 3; } else if (A.tierSave !== undefined) { me.tier = A.tierSave; A.tierSave = undefined; } } }
+      if (A.has.youmuu && t < A.wraithUntil && t >= (A.blNext || 0)) { A.blNext = t + 3.5; fxSelf('item_3142_trail_max', me); } // 12-19 꽃잎 이펙트는 3.6초 길이 → 유령검 동안 다시 켬
+      {
+        if (A.has.eclipse && A.shield > 0 && t >= A.shieldUntil) { A.shield = 0; fxSelf('item_6692_shield_break', me); }
+        if (A.has.eclipse && !A.eclAnn && t >= A.eclReady) { A.eclAnn = true; fxSelf('item_6692_ready', me); }
+      }
+      if (A.has.voltaic) {
         if (A.lx !== null && A.en < K.EN_MAX) { // 이동 0.516블록마다 에너자이즈 +1(W·R 순간이동 포함, 40블록 넘는 점프는 무시)
           const d = Math.hypot(me.x - A.lx, me.z - A.lz);
           if (d < 40) { A.moveAcc += d; const k = Math.floor(A.moveAcc / K.EN_STEP); if (k > 0) { A.moveAcc -= k * K.EN_STEP; addEnergy(A, me, k); } }
         }
         A.lx = me.x; A.lz = me.z;
+      }
+      if (A.has.youmuu) {
         if ((zd.ai || (PL.duel.selfplay && zd === PL.zp)) && !D.over && t >= (D.startAt || 0) && t >= A.nextTry && t >= A.wraithReady && t >= A.wraithUntil) { // AI: 0.5초마다 추격(8~24칸) 25% 또는 체력 35% 아래로 맞는 중
           A.nextTry = t + K.TRY_GAP; const f = foeOf(zd);
           if (f) {
@@ -188,31 +278,68 @@
 
   // ---- 키·화면
   window.addEventListener('keydown', e => {
-    if (!PL || !PL.on || !PL.ready || PL.rep || e.repeat || e.code !== 'KeyD' || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!PL || !PL.on || !PL.ready || PL.rep || e.repeat || e.code !== 'KeyT' || e.ctrlKey || e.altKey || e.metaKey) return;
     const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
-    if (PLI.fast || !PL.zp || !PL.zp.it || PL.zp.it.set !== 'elec') return;
+    if (PLI.fast || !PL.zp || !PL.zp.it || !PL.zp.it.has.youmuu) return;
     e.preventDefault(); PLI.wraith(PL.zp);
   });
   let hudEl = null, hudK = '';
   PLI.hud = function (force) {
     if (!hudEl) { const ui = el('plUI'); if (!ui) return; hudEl = document.createElement('div'); hudEl.id = 'plItemHud'; hudEl.style.cssText = 'color:#cfd5ea;font-size:12px;text-shadow:0 1px 2px #000;display:none'; ui.insertBefore(hudEl, ui.firstChild); }
     const A = !PLI.fast && PL.zp && PL.zp.it, t = PL.t; let s = '';
-    if (A && A.set !== 'none') {
-      s = '아이템 ' + SET_NAME[A.set];
-      if (A.set === 'elec') s += ' · D 유령검 ' + (t < A.wraithUntil ? '사용 중 ' + (A.wraithUntil - t).toFixed(1) + '초' : t >= A.wraithReady ? '준비' : Math.ceil(A.wraithReady - t) + '초') + ' · 에너자이즈 ' + Math.floor(A.en);
-      else s += ' · 칠흑 ' + (t < A.carve.until ? A.carve.n : 0) + ' · 쇼진 ' + (t < A.sj.until ? A.sj.n : 0) + ' · 월식 ' + (t < A.eclReady ? '재사용 ' + Math.ceil(A.eclReady - t) + '초' : '준비') + (A.shield > 0 ? ' · 보호막 ' + Math.ceil(A.shield) : '');
+    if (A && (A.n || A.rune !== 'none')) {
+      s = '룬 ' + SET_NAME[A.rune] + ' · 아이템 ' + A.n + '개';
+      if (A.rune === 'conq') s += ' · 정복자 ' + (t < A.cq.until ? A.cq.n : 0) + '/' + K.CQ_MAX;
+      if (A.rune === 'elec') s += ' · 감전 ' + (t < A.elReady ? '재사용 ' + Math.ceil(A.elReady - t) + '초' : '준비');
+      if (A.has.youmuu) s += ' · T 유령검 ' + (t < A.wraithUntil ? '사용 중 ' + (A.wraithUntil - t).toFixed(1) + '초' : t >= A.wraithReady ? '준비' : Math.ceil(A.wraithReady - t) + '초');
+      if (A.has.voltaic) s += ' · 에너자이즈 ' + Math.floor(A.en);
+      if (A.has.cleaver) s += ' · 칠흑 ' + (t < A.carve.until ? A.carve.n : 0);
+      if (A.has.shojin) s += ' · 쇼진 ' + (t < A.sj.until ? A.sj.n : 0);
+      if (A.has.eclipse) s += ' · 월식 ' + (t < A.eclReady ? '재사용 ' + Math.ceil(A.eclReady - t) + '초' : '준비') + (A.shield > 0 ? ' · 보호막 ' + Math.ceil(A.shield) : '');
     }
     if (s !== hudK || force) { hudK = s; hudEl.textContent = s; hudEl.style.display = s ? '' : 'none'; }
   };
   function buildUI() {
-    if (!PL.opt || el('plItemP')) return;
-    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid #2c3350;padding-top:4px;margin-top:2px';
-    const opts = '<option value="none">없음</option><option value="conq">정복자</option><option value="elec">감전</option>';
-    row.title = '게임 제드의 롤 아이템 효과. 정복자: 월식·칠흑의 양날 도끼·쇼진의 창 / 감전: 벼락폭풍검·독사의 송곳니·세릴다의 원한·징수의 총·요우무의 유령검(D 키). 바꾸면 판이 처음부터 다시 시작합니다. 방어력은 LoL 값(피해×100/(100+방어력))';
-    row.innerHTML = '<label>내 아이템 <select id="plItemP">' + opts + '</select></label><label>AI 아이템 <select id="plItemA">' + opts + '</select></label>' +
-      '<label>내 방어력 <input type="number" id="plArmP" min="0" max="1000" step="10" value="0" style="width:52px"></label><label>AI 방어력 <input type="number" id="plArmA" min="0" max="1000" step="10" value="0" style="width:52px"></label>';
-    const at = PL.recMsg || null; PL.opt.insertBefore(row, at && at.parentNode === PL.opt ? at : null);
-    for (const e of row.querySelectorAll('input,select')) {
+    if (!PL.opt || el('plItemUI')) return;
+    const wrap = document.createElement('div'); wrap.id = 'plItemUI'; wrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;border-top:1px solid #2c3350;padding-top:4px;margin-top:2px';
+    wrap.title = '게임 제드의 롤 아이템 효과. 아이콘을 눌러 최대 ' + MAXIT + '개까지 고릅니다(마우스를 올리면 설명). 룬은 게임과 같은 규칙으로 작동합니다(정복자: 중첩당 추가 공격력, 감전: 3번 시전을 3초 안에 맞히면 번개). 바꾸면 판이 처음부터 다시 시작합니다. 방어력은 LoL 값(피해×100/(100+방어력))';
+    const style = document.createElement('style');
+    style.textContent = '#plItemUI .ic{width:34px;height:34px;border:2px solid transparent;border-radius:5px;opacity:.38;cursor:pointer;display:block;background:#10131f}#plItemUI .ic.on{opacity:1;border-color:#ffd27a;box-shadow:0 0 6px #ffd27a88}#plItemUI .qb{font:inherit;font-size:11px;padding:1px 6px;cursor:pointer}';
+    wrap.appendChild(style);
+    const msg = document.createElement('span'); msg.style.cssText = 'color:#ff9a9a;font-size:11px'; let mt = 0;
+    const say = t => { msg.textContent = t; clearTimeout(mt); mt = setTimeout(() => { msg.textContent = ''; }, 2500); };
+    const changed = () => { saveSel(); if (typeof plRecStop === 'function') plRecStop(); if (typeof plRepStop === 'function') plRepStop(); plReset(); };
+    const sides = { P: '내', A: 'AI' }, refresh = [];
+    for (const k of ['P', 'A']) {
+      const line = document.createElement('div'); line.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+      const lab = document.createElement('span'); lab.textContent = sides[k] + ' 아이템'; line.appendChild(lab);
+      const rl = document.createElement('label'); rl.append('룬 '); const rs_ = document.createElement('select'); rs_.id = k === 'P' ? 'plRuneP' : 'plRuneA';
+      rs_.innerHTML = '<option value="none">없음</option><option value="conq">정복자</option><option value="elec">감전</option>'; rl.appendChild(rs_); line.appendChild(rl);
+      const icons = {};
+      for (const x of ITEMS) {
+        const im = document.createElement('img'); im.className = 'ic'; im.src = 'data/item_icons/' + x.id + '.png'; im.alt = x.n; im.title = x.n + ' — ' + x.d; im.draggable = false;
+        im.addEventListener('click', () => {
+          const a = SEL[k].items, i = a.indexOf(x.id);
+          if (i >= 0) a.splice(i, 1); else { if (a.length >= MAXIT) { say('아이템은 최대 ' + MAXIT + '개까지 고를 수 있습니다'); return; } a.push(x.id); }
+          refresh.forEach(f => f()); changed();
+        });
+        icons[x.id] = im; line.appendChild(im);
+      }
+      const qb = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'qb'; b.textContent = t; b.addEventListener('click', () => { fn(); refresh.forEach(f => f()); changed(); b.blur(); }); line.appendChild(b); };
+      qb('정복자 세트', () => { SEL[k].rune = 'conq'; SEL[k].items = ITEMS.filter(x => x.set === 'conq').map(x => x.id); });
+      qb('감전 세트', () => { SEL[k].rune = 'elec'; SEL[k].items = ITEMS.filter(x => x.set === 'elec').map(x => x.id); });
+      qb('비우기', () => { SEL[k].rune = 'none'; SEL[k].items = []; });
+      rs_.addEventListener('change', () => { SEL[k].rune = rs_.value; changed(); rs_.blur(); });
+      rs_.addEventListener('keydown', ev => ev.stopPropagation());
+      refresh.push(() => { rs_.value = SEL[k].rune; for (const x of ITEMS) icons[x.id].classList.toggle('on', SEL[k].items.indexOf(x.id) >= 0); });
+      wrap.appendChild(line);
+    }
+    refresh.forEach(f => f());
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+    row.innerHTML = '<label>내 방어력 <input type="number" id="plArmP" min="0" max="1000" step="10" value="0" style="width:52px"></label><label>AI 방어력 <input type="number" id="plArmA" min="0" max="1000" step="10" value="0" style="width:52px"></label>';
+    row.appendChild(msg); wrap.appendChild(row);
+    const at = PL.recMsg || null; PL.opt.insertBefore(wrap, at && at.parentNode === PL.opt ? at : null);
+    for (const e of row.querySelectorAll('input')) {
       e.addEventListener('change', () => { if (typeof plRecStop === 'function') plRecStop(); if (typeof plRepStop === 'function') plRepStop(); plReset(); e.blur(); });
       e.addEventListener('keydown', ev => ev.stopPropagation());
     }

@@ -13,7 +13,8 @@ const PL = { on: false, ready: false, loading: null, prevMode: 'fx', paused: fal
 PL.zp = null; PL.za = null; PL.cur = null; PL.foesP = []; PL.foesA = []; PL.shId = 0;
 PL.duel = { on: false, diff: 2, keep: false, hp: 3000, over: null }; PL.dm = null; PL.aiLog = []; PL.aiStat = null; PL.perf = { cpu: [], n: 0 };
 try { const j = JSON.parse(localStorage.getItem('zedPlayDuel') || 'null'); if (j && typeof j === 'object') Object.assign(PL.duel, { diff: j.diff || 2, keep: !!j.keep, hp: j.hp || 3000 }); } catch (e) { } // 켜짐 여부는 저장하지 않음(처음엔 허수아비)
-const PL_ARENA = 30;
+const PL_RK = 0.7; /* 12-19 "Q 너무 짧은디" → 0.7 */ /* 12-19 사용자: 롤 거리 -> 블록 비율을 제드 몸(폭 1.6, 롤 130유닛) 기준으로 0.55배. 게임 ZedStats.RANGE_K, zedai.js RK, floor.js 지도 k 와 같은 값 */
+const PL_ARENA = 30 * PL_RK;
 const PL_CLONE_IDLE = true, PL_CLONE_DEATH = true; // 게임 spawnShadow 가 Clone_idle 을 붙이고 poof 가 CloneDeath 를 냄(기술 묶음 W·R 에는 없음 → 끄려면 false)
 const PL_FX = ['q_mis', 'q_tar', 'q_tar_double', 'w_mis', 'w_tar', 'w_cloneswap_buf', 'clone_idle', 'clonedeath', 'cloneswap', 'e_cas', 'e_tar', 'r_cas', 'r_cloneswap_buf', 'r_dash',
   'r_tar_impact', 'r_tar_targetmarker', 'r_target_tell', 'r_tar_delayeddamage', 'r_buf_tell', 'r__child_slashes', 'r_tar_pop_kill', 'r_tar_pop_nokill', 'ba_cas_1', 'ba_cas_2', 'ba_cas_3', 'ba_cas_4', 'ba_tar'];
@@ -62,6 +63,7 @@ function plReset() {
   // 12-18 사용자 "자동 저장해": 끝나지 않은 자동 대결 기록은 '중단'으로 저장하고 새 판을 시작
   if (PL.rec && PL.rec.on && PL.rec.auto) { if (PL.t < (PL.duel.startAt || 0) + 1) { PL.rec.on = false; plRecBtnSync(); } else plRecStop('자동 대결 기록 · 중단'); } // 싸움 시작 전(카운트다운 중) 판은 버림
   if (PL.rec && PL.rec.on) { PL.rec.ev.push({ t: plR2(PL.t - PL.rec.t0), a: 'reset' }); PL.rec.t0 = 0; }
+  PL.fzUntil = 0; PL.fzUsed = false; PL.netReady = 0; PL.rAim = null; if (PL.me) PL.me.rChase = null; if (typeof plAMode === 'function') plAMode(false); /* 12-19 플레이어 광란·그물 */
   PL.t = 0; PL.sched = []; PL.fxs = []; PL.shots = []; PL.floats = []; PL.seed = 900; PL.castId = 0; PL.qHit = {}; PL.shId = 0;
   const D = PL.duel; D.over = null; PL.dm = typeof ZedAI !== 'undefined' && ZedAI.dmgOf ? ZedAI.dmgOf(D.diff) : null;
   // 12-18 사용자: 시작 전 거리 더 벌리고 5초 카운트다운
@@ -118,10 +120,10 @@ function playLeave() {
 function playReset() { if (!PL.ready) return; plReset(); }
 function playTogglePause() { PL.paused = !PL.paused; $('playBtn').textContent = PL.paused ? '계속' : '일시정지'; }
 function buildPlayList(L) {
-  const rows = [['조작', ''], ['우클릭 (바닥)', '그 지점으로 이동 (누르고 끌면 계속 따라감)'], ['우클릭 (허수아비) / A', '대상 평타 (사거리까지 걸어가 연속 평타)'],
+  const rows = [['조작', ''], ['우클릭 (바닥)', '그 지점으로 이동 (누르고 끌면 계속 따라감)'], ['우클릭 (허수아비)', '그 대상 평타 (사거리까지 걸어가 연속)'], ['A → 왼쪽 클릭', 'A 를 누르면 조준 커서, 대상을 누르면 그 대상, 땅을 누르면 그 지점에서 가장 가까운 적을 평타 대상으로 (우클릭·S·Esc 로 취소)'],
     ['Q', '표창: 마우스 방향으로 발사. 살아 있는 그림자도 같이 던짐'], ['W', '그림자를 마우스 방향으로 날림 → 다시 W 로 그림자와 자리 교체'], ['E', '베기: 제드와 살아 있는 그림자가 같이 베기 (맞힌 대상 1명마다 W 쿨타임 3초 감소)'],
     ['R', '궁극기: 가장 가까운 허수아비(마우스 근처 우선)에 돌진·일격·표식, 3초 뒤 터짐. 시전 자리에 그림자'], ['1 2 3 4', '이동 단계: 걷기 < 달리기 < homeguard < 질주 (제일 빠를 때 자세 = homeguard)'],
-    ['S', '정지'], ['D', '아이템 세트 "감전"일 때 요우무의 유령검 Wraith Step: 6초 이동속도 +20%, 재사용 45초 (오른쪽 위 옵션에서 내/AI 아이템 세트와 방어력 선택)'], ['카메라', '마우스를 화면(캔버스) 끝에 두면 그쪽으로 맵 이동 · Space 누르는 동안 제드 중심 · Shift+F 또는 버튼 = 전체화면'], ['휠', '확대·축소 (시점 회전 체크 시 왼쪽 끌기 = 회전)'], ['위쪽 체크', '제드 모델·그림자 모델·셰이더팩 모드·사람 상자(허수아비)·제드 배율은 그대로 적용'],
+    ['S', '정지'], ['D', '6각형 그림자 그물: 마우스 근처 적(없으면 마우스 지점) 둘레 반지름 7에 그림자 6개, Q·E 재사용 대기 초기화. 결투 중엔 체력 50% 이하에서 45초에 한 번, 허수아비 연습엔 아무 때나'], ['F', '광란: 8.25초 동안 Q·W·E·R 재사용 대기 없음, 끝나면 네 스킬 재사용 대기 처음부터. 결투 중엔 체력 30% 이하에서 결투당 한 번, 허수아비 연습엔 아무 때나'], ['T', '요우무의 유령검을 골랐을 때 Wraith Step: 6초 이동속도 +20%, 재사용 45초 (오른쪽 위 옵션에서 내/AI 룬·아이템 아이콘(최대 6개)과 방어력 선택)'], ['카메라', '마우스를 화면(캔버스) 끝에 두면 그쪽으로 맵 이동 · Space 누르는 동안 제드 중심 · Shift+F 또는 버튼 = 전체화면'], ['휠', '확대·축소 (시점 회전 체크 시 왼쪽 끌기 = 회전)'], ['위쪽 체크', '제드 모델·그림자 모델·셰이더팩 모드·사람 상자(허수아비)·제드 배율은 그대로 적용'],
     ['쿨타임', '게임 값: Q 6초 · W 20초 · E 5초 · R 120초 (스킬 레벨 1 기준, 오른쪽 위에서 바꿈)'], ['그림자', '최대 4개, 수명 5.25초(R 그림자 9초). Q·E 를 따라 씀']];
   for (const [a, b] of rows) {
     if (!b) { const g = document.createElement('div'); g.className = 'grp'; g.textContent = a; L.appendChild(g); continue; }
@@ -136,7 +138,7 @@ function plBuildUI() {
     '.plK .cdv{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65)}.plK .cdt{position:absolute;left:0;right:0;top:22px;font-size:20px;font-weight:700;text-shadow:0 1px 3px #000}.plK.ready{border-color:#58d27a}.plK.swap{border-color:#7fb3ff;box-shadow:0 0 8px #5a8fe0}' +
     '#plTier{color:#cfd5ea;font-size:12px;text-shadow:0 1px 2px #000}#plTier span{padding:1px 6px;border-radius:3px;margin:0 2px}#plTier span.on{background:#2f4b8a;color:#fff}' +
     '#plOpt{position:absolute;right:10px;top:8px;background:rgba(16,19,27,.85);border:1px solid #2c3350;border-radius:5px;padding:6px 8px;display:flex;flex-direction:column;gap:3px;font-size:12px}' +
-    '.plBar{position:absolute;transform:translate(-50%,-100%);width:96px;text-align:center;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}.plBarB{height:7px;background:rgba(0,0,0,.6);border:1px solid #000;margin-top:1px}.plBarB i{display:block;height:100%;width:100%}' +
+    '.plBar{position:absolute;transform:translate(-50%,-100%);width:96px;text-align:center;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}.plBarB{position:relative;height:7px;background:rgba(0,0,0,.6);border:1px solid #000;margin-top:1px}.plBarB i{position:relative;z-index:1;display:block;height:100%;width:100%;background:#e8c440!important}.plBarB s{position:absolute;left:0;top:0;height:100%;width:100%;background:#d23a2e;transition:width .5s ease-out .35s}' +
     '#plFloats{position:absolute;inset:0;pointer-events:none;overflow:hidden}.plFloat{position:absolute;transform:translate(-50%,-100%);font-weight:700;font-size:15px;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap}';
   document.head.appendChild(st);
   const cv = $('cv'), ui = document.createElement('div'); ui.id = 'plUI';
@@ -152,32 +154,49 @@ function plBuildUI() {
   const ch = document.createElement('div'); ch.style.cssText = 'color:#9aa4c4;font-size:11px'; ch.textContent = '카메라: 화면 끝 = 맵 이동 · Space 누름 = 제드 중심'; opt.insertBefore(ch, fb.nextSibling);
   const fl = document.createElement('div'); fl.id = 'plFloats'; cv.appendChild(fl);
   opt.addEventListener('mousedown', e => e.stopPropagation()); opt.addEventListener('contextmenu', e => e.stopPropagation());
+  { const fr = document.createElement('div'); fr.innerHTML = '<label><input type="checkbox" id="plFltDmg"> 피해 숫자 (흰색 제드 · 붉은색 아이템)</label> <label><input type="checkbox" id="plFltFb"> 적중·평타 문구</label>';
+    for (const [id, k] of [['plFltDmg', 'dmg'], ['plFltFb', 'fb']]) { const c = fr.querySelector('#' + id); c.checked = PL_FLT[k]; c.addEventListener('change', () => { PL_FLT[k] = c.checked; try { localStorage.setItem('plFloatOpt', JSON.stringify(PL_FLT)); } catch (_) {} c.blur(); }); }
+    opt.insertBefore(fr, ch.nextSibling); } /* 12-19 피해 숫자·문구 켜고 끄기 */
+  { const pr = document.createElement('div'); pr.innerHTML = '<label>화면 끝 맵 이동 속도 <input type="range" id="plPanK" min="0.3" max="4" step="0.1" style="width:110px;vertical-align:middle"> <span id="plPanKv"></span></label>';
+    const r = pr.querySelector('#plPanK'), v = pr.querySelector('#plPanKv'); r.value = PL_PANK; v.textContent = (+PL_PANK).toFixed(1) + '배';
+    r.addEventListener('input', () => { PL_PANK = +r.value; v.textContent = PL_PANK.toFixed(1) + '배'; try { localStorage.setItem('plPanK', String(PL_PANK)); } catch (_) {} });
+    r.addEventListener('change', () => r.blur()); opt.insertBefore(pr, ch.nextSibling); } /* 12-19 맵 이동 속도 */
+  /* 12-19 사용자 "옵션 창이 너무 커서 접고 펼 수 있게": 머리 버튼 하나만 남기고 접음, 상태는 브라우저에 기억 */
+  const sty = document.createElement('style'); sty.textContent = '#plOpt.plFold>*:not(.plOptHead){display:none!important}.plOptHead{cursor:pointer;font-weight:700;text-align:left}'; document.head.appendChild(sty);
+  const hd = document.createElement('button'); hd.className = 'plOptHead';
+  const setFold = f => { opt.classList.toggle('plFold', f); hd.textContent = f ? '▸ 옵션 펼치기' : '▾ 옵션 접기'; try { localStorage.setItem('plOptFold', f ? '1' : '0'); } catch (_) {} };
+  hd.addEventListener('click', e => { e.stopPropagation(); setFold(!opt.classList.contains('plFold')); if (opt.firstChild !== hd) opt.insertBefore(hd, opt.firstChild); e.currentTarget.blur(); });
+  opt.insertBefore(hd, opt.firstChild); let f0 = false; try { f0 = localStorage.getItem('plOptFold') === '1'; } catch (_) {} setFold(f0);
+  setTimeout(() => { if (opt.firstChild !== hd) opt.insertBefore(hd, opt.firstChild); }, 1500); /* 소리·아이템 줄이 나중에 앞에 붙어도 머리 버튼이 맨 위 */
 }
 function plSetOptVis(v) { if (PL.opt) PL.opt.style.display = v ? '' : 'none'; }
 
 // ---------------------------------------------------------------- 입력
+function plTyping(e) { const t = e.target; if (!t || !t.tagName) return false; if (t.tagName === 'TEXTAREA' || t.isContentEditable) return true; if (t.tagName === 'INPUT') return !/^(checkbox|range|radio|button|color)$/i.test(t.type); return false; }
 function plBindInput() {
   if (PL.binds) return; PL.binds = true;
   PL.mx = -1; PL.my = -1; PL.rdown = false; PL.rdownDummy = false;
-  canvas.addEventListener('mousedown', e => { if (!PL.on || !PL.ready || PL.rep) return; if (e.button === 2) { PL.rdown = true; PL.mx = e.clientX; PL.my = e.clientY; plRight(false); } });
+  canvas.addEventListener('mousedown', e => { if (!PL.on || !PL.ready || PL.rep) return; if (e.button === 0 && PL.aMode) { e.preventDefault(); PL.mx = e.clientX; PL.my = e.clientY; plAttackClick(); return; } if (e.button === 2) { plAMode(false); PL.rdown = true; PL.mx = e.clientX; PL.my = e.clientY; plRight(false); } });
   window.addEventListener('mouseup', e => { if (e.button === 2) PL.rdown = false; });
   document.addEventListener('mouseleave', () => { PL.out = true; }); document.addEventListener('mouseenter', () => { PL.out = false; });
   window.addEventListener('blur', () => { PL.space = false; });
   window.addEventListener('resize', plUpdRect); document.addEventListener('fullscreenchange', () => { plUpdRect(); const b = document.getElementById('plFsBtn'); if (b) b.textContent = document.fullscreenElement ? '전체화면 나가기 (Esc)' : '전체화면 (Shift+F)'; });
   if (window.ResizeObserver) new ResizeObserver(plUpdRect).observe(canvas); plUpdRect();
   window.addEventListener('keydown', e => { // 스페이스 = 제드 중심, Shift+F = 전체화면 (입력 칸 포커스면 무시)
-    if (!PL.on) return; const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+    if (!PL.on) return; if (plTyping(e)) return; /* 12-19 체크·막대·목록을 누른 뒤에도 키가 먹게: 글자 입력 칸만 무시 */
     if (e.code === 'Space') { e.preventDefault(); PL.space = true; } else if (e.code === 'KeyF' && e.shiftKey && !e.repeat) { e.preventDefault(); plToggleFs(); }
+    else if ((e.code === 'KeyD' || e.code === 'KeyF') && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat) { e.preventDefault(); if (e.code === 'KeyD') plNetTry(); else plFrenzyTry(); } /* 12-19 사용자: D = 대상에게서 6각형 그림자 그물, F = 광란(재사용 대기 없음) */
   });
   window.addEventListener('keyup', e => { if (e.code === 'Space') { if (PL.on) e.preventDefault(); PL.space = false; } });
   window.addEventListener('mousemove', e => { PL.out = false; PL.mx = e.clientX; PL.my = e.clientY; if (PL.on && PL.ready && !PL.rep && PL.rdown && !PL.rdownDummy) plRight(true); });
   window.addEventListener('keydown', e => {
     if (!PL.on || !PL.ready || PL.rep || e.repeat) return;
-    const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+    if (plTyping(e)) return; /* 12-19 체크·막대·목록을 누른 뒤에도 키가 먹게: 글자 입력 칸만 무시 */
     const c = e.code;
     if (c === 'KeyQ' || c === 'KeyW' || c === 'KeyE' || c === 'KeyR') { e.preventDefault(); plSkillKey(c.charAt(3)); }
     else if (c === 'KeyA') { e.preventDefault(); plAttackKey(); }
-    else if (c === 'KeyS') { PL.me.goal = null; PL.me.atk = null; plRecPush({ a: 'stop', ok: true }, null, plMouseGround()); if (PL.rec) PL.rec.lm = null; }
+    else if (c === 'Escape' && PL.aMode) { plAMode(false); }
+    else if (c === 'KeyS') { plAMode(false); PL.me.rChase = null; PL.me.goal = null; PL.me.atk = null; plRecPush({ a: 'stop', ok: true }, null, plMouseGround()); if (PL.rec) PL.rec.lm = null; }
     else if (c === 'Digit1' || c === 'Digit2' || c === 'Digit3' || c === 'Digit4') { PL.me.tier = +c.charAt(5) - 1; plRecPush({ a: 'tier', ok: true, n: PL.me.tier, tier: PL_TIER[PL.me.tier].k }, null, null); }
   });
 }
@@ -205,8 +224,15 @@ function plRight(dragOnly) {
   if (!dragOnly) { const d = plPickDummy(ray); if (d) { PL.rdownDummy = true; plCmd({ kind: 'atk', d }); return; } PL.rdownDummy = false; }
   const g = plGround(ray); if (g) plCmd({ kind: 'move', g, drag: !!dragOnly });
 }
-function plAttackKey() {
-  const g = plMouseGround(); let best = null, bd = 1e9; const m = PL.me;
+/* 12-19 사용자 "A 는 바로 때리지 말고 A 누르고 클릭해야 대상 지정(땅을 누르면 그 지점에서 가장 가까운 적)": A = 공격 지정 모드(커서 조준), 왼쪽 클릭으로 대상 지정, 우클릭·S·Esc 로 취소 */
+function plAMode(on) { PL.aMode = !!on; if (canvas) canvas.style.cursor = on ? 'crosshair' : ''; }
+function plAttackKey() { plAMode(true); }
+function plAttackClick() {
+  plAMode(false); const ray = plRay(PL.mx, PL.my); if (!ray) return;
+  const hit = plPickDummy(ray); if (hit) { plCmd({ kind: 'atk', d: hit }); return; }
+  plAttackAt(plGround(ray));
+}
+function plAttackAt(g) { let best = null, bd = 1e9; const m = PL.me;
   for (const d of plFoes()) { if (d.dead) continue; const r = g ? Math.hypot(d.x - g.x, d.z - g.z) : Math.hypot(d.x - m.x, d.z - m.z); if (r < bd) { bd = r; best = d; } }
   if (best) plCmd({ kind: 'atk', d: best });
 }
@@ -214,7 +240,7 @@ function plSkillKey(k) { plCmd({ kind: 'skill', k, at: PL.t }); }
 
 // ---------------------------------------------------------------- 명령(취소 가능 틱 전에는 예약)
 function plCmd(c) {
-  const m = PL.me, a = m.act; if (m.dead || PL.duel.over || PL.t < (PL.duel.startAt || 0)) return; // AI 대결이 끝나면 입력 없음(다시 누르기)
+  const m = PL.me, a = m.act; if (m.dead || PL.duel.over || PL.t < (PL.duel.startAt || 0)) return; if (c.kind === 'move' || c.kind === 'atk') m.rChase = null; // AI 대결이 끝나면 입력 없음(다시 누르기)
   if (c.kind === 'move') {
     PL.marker = { x: c.g.x, z: c.g.z, t: PL.t };
     if (!a || a.strafe) { m.goal = { x: c.g.x, z: c.g.z }; m.atk = null; plRecMove(c); if (a && PL.t >= a.cancelAt) plEndAct(false); return; }
@@ -223,10 +249,20 @@ function plCmd(c) {
   }
   // W 시전 중·그림자 비행 중에 누른 E 는 별도 대기(뒤에 Q 를 눌러도 지워지지 않음), 그림자 도착 뒤 시전
   if (c.kind === 'skill' && c.k === 'E' && plReady('E') && ((a && a.type === 'W') || PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade))) { m.waitE = PL.t; return; }
+  if (c.kind === 'skill' && a && PL.t < a.cancelAt && plOverlapOk(a, c.k)) { if (a.type !== 'R') plEndAct(false); plCast(c.k, a.type === 'R'); return; } /* 12-19 겹쳐 쓰기 */
   if (a && PL.t < a.cancelAt) { PL.pend = c; return; }
   if (a) plEndAct(false);
   if (c.kind === 'atk') { m.atk = c.d; m.goal = null; plRecPush({ a: 'AA', ok: true }, c.d, plMouseGround()); if (PL.rec) PL.rec.lm = null; return; }
   if (c.kind === 'skill') plCast(c.k);
+}
+/* 12-19 사용자 "W로 이동(W2)·궁 이동(R)·E 는 다른 스킬과 겹쳐도 됨, 누르는 순간 Q 등이 같이": 교체·E·R 동작 중에도 Q·E 를 바로 시전,
+   E 와 W2·R2 는 다른 동작(Q·평타 등) 중에도 바로. R 이동 중에는 R 동작(이동·숨김)을 끊지 않고 Q·E 만 겹침(교체는 R 판정 뒤). */
+function plOverlapOk(a, k) {
+  const swapK = (k === 'W' || k === 'R') && PL.shadows.some(s => s.kind === k && !s.swapped && !s.fade && !s.dash);
+  if (!swapK && !plReady(k)) return false; /* 12-19 리뷰: 재사용 대기 중이면 하던 동작을 끊지 않음 */
+  if (a.type === 'R') return k === 'Q' || k === 'E';
+  if (a.type === 'SWAP' || a.type === 'E') return k === 'Q' || k === 'E' || swapK;
+  return k === 'E' || swapK;
 }
 function plPending() {
   const c = PL.pend; if (!c) return; const a = PL.me.act;
@@ -251,7 +287,10 @@ function plAnchor(L, first) {
 }
 function plStopFx(name, owner, kill) { for (let i = PL.fxs.length - 1; i >= 0; i--) { const L = PL.fxs[i]; if (L.name === name && (!owner || L.owner === owner)) { if (kill) { L.fx.release(); PL.fxs.splice(i, 1); } else L.fx.ending = true; } } }
 const plAtPos = (x, y, z, yaw) => () => ({ x, y, z, yaw });
-function plFloat(x, y, z, text, color) {
+/* 12-19 사용자 "평타/적중 등의 피드백을 켜고 끌 수 있게": 숫자(-123) = 피해 숫자, 나머지 글자 = 적중·상태 문구. 옵션 창 체크로 각각 켜고 끔(브라우저에 기억) */
+const PL_FLT = (() => { let o = { dmg: true, fb: true }; try { const v = JSON.parse(localStorage.getItem('plFloatOpt') || 'null'); if (v) o = Object.assign(o, v); } catch (_) {} return o; })();
+function plFloat(x, y, z, text, color, force) {
+  if (!force && !(/^-\d/.test(String(text)) ? PL_FLT.dmg : PL_FLT.fb)) return; /* force = 사용 불가 안내(항상 보임) */
   const el = document.createElement('div'); el.className = 'plFloat'; el.textContent = text; el.style.color = color || '#fff';
   const c = document.getElementById('plFloats'); if (c) c.appendChild(el); PL.floats.push({ el, x, y, z, t: PL.t });
 }
@@ -307,17 +346,18 @@ const plCdr = () => { const e = document.getElementById('plCdr'); return e ? plC
 function plCdSec(k) { const a = PL_CD[k]; return a[Math.min(a.length, plRank()) - 1] * (1 - plCdr() / 100); }
 function plReady(k) { return plNoCd() || PL.t >= PL.cd[k]; }
 function plStartCd(k) { PL.cd[k] = PL.t + plCdSec(k); }
-function plCast(k) {
-  const m = PL.me, g = plMouseGround();
+function plCast(k, keepAct) {
+  const m = PL.me, g = PL.rAim || plMouseGround();
   // 12-18 사용자 "W는 그림자가 도착한 후에 다시 W로 이동": 날아가는 W 그림자면 도착할 때까지 교체를 미룸
   if (k === 'W') { const fl = PL.shadows.find(s => s.kind === 'W' && s.dash && !s.swapped && !s.fade); if (fl) { PL.me.waitW = PL.t; return; } }
   if (k === 'W' || k === 'R') { const sh = PL.shadows.find(s => s.kind === k && !s.swapped && !s.fade); if (sh) { plRecPush({ a: k + '2', ok: true }, null, g); return plSwap(sh, g); } } // 12-18 R 재시전 = R 그림자와 자리 교체(W 와 같은 방식, 쿨 없음)
   // 12-18 사용자 "WE를 하면 그림자가 무조건 생성 후에 E": 날아가는 W 그림자가 있으면 도착(생성)할 때까지 E 를 미뤘다가 같이 벰
   if (k === 'E' && plReady(k) && PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade)) { PL.me.waitE = PL.t; return; } // 다른 입력(Q 등)이 와도 지워지지 않게 예약 칸과 따로
   if (!plReady(k)) { plRecPush({ a: k, ok: false, why: 'cd' }, k === 'R' ? plPickR(g) : null, g); return; }
-  if (k === 'R' && !plPickR(g)) { plRecPush({ a: k, ok: false, why: 'range' }, null, g); return; }
-  plRecPush({ a: k, ok: true }, k === 'R' ? plPickR(g) : null, g);
-  if (k === 'Q') plQ(g); else if (k === 'W') plW(g); else if (k === 'E') plE(g); else if (k === 'R') plR(g);
+  if (k === 'R' && !PL.rAim && g) { let nm = null, nd = 3; for (const d of plFoes()) { if (d.dead || PL.t < (d.rUntil || 0)) continue; const r = Math.hypot(d.x - g.x, d.z - g.z); if (r <= nd) { nd = r; nm = d; } } if (nm && Math.hypot(nm.x - m.x, nm.z - m.z) > PL_R_RANGE) { m.rChase = nm; m.atk = null; plRecPush({ a: k, ok: true, why: 'chase' }, nm, g); return; } } /* 마우스가 가리킨 적이 사거리 밖이면 다른 적 말고 그 적을 쫓음 */
+  if (k === 'R' && !plPickR(g)) { const ct = PL.rAim ? null : plRChaseTarget(g); if (ct) { m.rChase = ct; m.atk = null; plRecPush({ a: k, ok: true, why: 'chase' }, ct, g); return; } plRecPush({ a: k, ok: false, why: 'range' }, null, g); return; } /* 12-19 사용자 "R 누르면 알아서 대상에게 가서 최대 사거리에서 R": 사거리 밖이면 다가가다 사거리에 들면 시전 */
+  if (!PL.rAim) plRecPush({ a: k, ok: true }, k === 'R' ? plPickR(g) : null, g); /* 12-19 리뷰: 추적 끝 시전은 chase 기록이 재생에서 다시 만듦 → 이중 기록 막음 */
+  if (k === 'Q') plQ(g, keepAct); else if (k === 'W') plW(g); else if (k === 'E') plE(g, keepAct); else if (k === 'R') plR(g);
 }
 function plFace(g) { const m = PL.me; if (g && Math.hypot(g.x - m.x, g.z - m.z) > 1e-3) m.yaw = FACE(g.x - m.x, g.z - m.z); }
 function plMakeAct(type, anim, extra) {
@@ -341,11 +381,11 @@ function plDirTag() {
 }
 // 기술 base 의 방향판(파일에 있을 때만), W 앞 = shadow_cast_move
 function plMoveAnim(base) { const d = plDirTag(); if (d === null) return base; if (base === 'shadow_cast' && d === '0') return 'shadow_cast_move'; const n = base + '_' + d; return Z.index[n] ? n : base; }
-function plQ(g) {
-  const m = PL.me; plFace(g);
+function plQ(g, keepAct) {
+  const m = PL.me; if (!keepAct) plFace(g);
   let anim = 'shuriken'; const v = plMoveDir();
   if (v) { const f = plFwd(m.yaw), fw = v.x * f.x + v.z * f.z, lf = v.x * Math.cos(m.yaw * D2R) + v.z * Math.sin(m.yaw * D2R); anim = fw >= 0.7071 ? 'shuriken' : fw <= -0.7071 ? (lf > 0 ? 'shuriken_m180' : 'shuriken_180') : (lf > 0 ? 'shuriken_m90' : 'shuriken_90'); }
-  const a = plMakeAct('Q', anim, {}); plStartCd('Q');
+  if (!keepAct) plMakeAct('Q', anim, {}); plStartCd('Q');
   const aim = g ? { x: g.x, z: g.z } : null, cid = ++PL.castId;
   for (const s of plLiveSh()) { if (aim) plShAim(s, aim.x, aim.z); plShAnim(s, 'shuriken', tmLen('shuriken', 17)); }
   plAt(PL.t + TK(tmJudge(anim, 5)), () => {
@@ -357,9 +397,9 @@ function plQ(g) {
 function plFire(src, aim, cid, mine) {
   const f0 = aim && Math.hypot(aim.x - src.x, aim.z - src.z) > 1e-3 ? (() => { const l = Math.hypot(aim.x - src.x, aim.z - src.z); return { x: (aim.x - src.x) / l, z: (aim.z - src.z) / l }; })() : plFwd(src.yaw);
   const ox = src.x + f0.x * 1.2, oz = src.z + f0.z * 1.2, oy = 2.6;
-  const ax = aim ? aim.x : ox + f0.x * 20, az = aim ? aim.z : oz + f0.z * 20;
+  const ax = aim ? aim.x : ox + f0.x * 20 * PL_RK, az = aim ? aim.z : oz + f0.z * 20 * PL_RK;
   const h = Math.hypot(ax - ox, az - oz), pitch = plClamp(Math.atan2(0.9 - oy, h), -0.61, 0.61); // 위아래 35도까지(RazorShuriken.fire)
-  const sh = { x: ox, y: oy, z: oz, dx: f0.x * Math.cos(pitch), dy: Math.sin(pitch), dz: f0.z * Math.cos(pitch), yaw: FACE(f0.x, f0.z), trav: 0, level: aim ? h / Math.cos(pitch) : -1, hits: new Set(), pierced: 0, cid, alive: true, own: PL.cur };
+  const sh = { x: ox, y: oy, z: oz, dx: f0.x * Math.cos(pitch), dy: Math.sin(pitch), dz: f0.z * Math.cos(pitch), yaw: FACE(f0.x, f0.z), trav: 0, level: aim ? h / Math.cos(pitch) : -1, hits: new Set(), pierced: 0, cid, icid: mine ? cid : ++PL.castId, alive: true, own: PL.cur }; /* 12-19 그림자 표창은 아이템·룬 타수를 따로 셈(icid), 두 번 맞음 표시는 cid */
   PL.shots.push(sh);
   sh.fx = plFx('q_mis', 'on', () => (sh.alive ? { x: sh.x, y: sh.y, z: sh.z, yaw: sh.yaw } : null), true, sh);
 }
@@ -381,16 +421,16 @@ function plStepShots(dt) {
         s.md = Math.min(s.md === undefined ? 99 : s.md, dd); s.pd = dd;
       }
       if (!plSegBox(p0, p1, [d.x - 0.3 - 1.1, -0.5, d.z - 0.3 - 1.1], [d.x + 0.3 + 1.1, 1.8 + 0.5, d.z + 0.3 + 1.1])) continue; // 대상 상자 inflate(1.1, 0.5, 1.1)
-      s.hits.add(d.id); const first = s.pierced === 0; s.pierced++; d.flash = PL.t; d.hits++;
+      s.hits.add(d.id); const first = s.pierced === 0; s.pierced++; d.flash = PL.t; d.hits++; if (!d.zed && typeof PLI !== 'undefined') PLI.dummy(d, own.me, PL.dm.q * (first ? 1 : 0.6), 'Q', s.icid); // 12-19 허수아비도 아이템 처리
       const q = PL.qHit[d.id], twice = q && q.cid === s.cid && PL.t - q.t <= 2.0; PL.qHit[d.id] = { cid: s.cid, t: PL.t };
       plFx(twice ? 'q_tar_double' : 'q_tar', 'hit', plAtPos(d.x, 0.9, d.z, s.yaw), false, null);
       if (mine) plRecPush({ r: 'Q_hit', first, twice: !!twice, pierced: s.pierced }, d, null);
-      if (d.zed && plDmg(d, own.me, PL.dm.q * (first ? 1 : 0.6), true, 'Q', s.cid) && own.ai) own.ai.event({ type: 'landed', skill: 'Q', onTarget: true, targetId: 0 });
+      if (d.zed && plDmg(d, own.me, PL.dm.q * (first ? 1 : 0.6), true, 'Q', s.icid) && own.ai) own.ai.event({ type: 'landed', skill: 'Q', onTarget: true, targetId: 0 });
       plFloat(d.x, 2.2, d.z, twice ? 'Q 적중 (두 번째)' : first ? 'Q 적중' : 'Q 관통 60%', '#e0b8ff');
     }
     s.x = p1[0]; s.y = p1[1]; s.z = p1[2]; s.trav += st;
     if (s.level >= 0 && s.trav >= s.level && s.dy !== 0) { const l = Math.hypot(s.dx, s.dz) || 1; s.dx /= l; s.dz /= l; s.dy = 0; }
-    if (s.trav >= 20) { s.alive = false; if (s.fx) s.fx.fx.ending = true; PL.shots.splice(i, 1); }
+    if (s.trav >= 20 * PL_RK) { s.alive = false; if (s.fx) s.fx.fx.ending = true; PL.shots.splice(i, 1); }
   }
 }
 // W: WAct — 판정 틱(shadow_cast 4)에 제드 자리에서 그림자 생성, 틱당 2.5 로 날아가(몸은 숨김, W_Mis) 도착하면 W_tar·W_CloneSwap_buf·rise
@@ -399,13 +439,14 @@ function plW(g) {
   const anim = plMoveAnim('shadow_cast'); // 12-18 이동 중 방향판(앞 = shadow_cast_move)
   plMakeAct('W', anim, {}); plStartCd('W');
   const aim = g ? { x: g.x, z: g.z } : null;
-  plAt(PL.t + TK(tmJudge(anim, 4)), () => { if (PL.cur.ai) return; plWShadow(m, aim); }); // AI 는 판정 틱의 aim 명령(목적지 확정)이 그림자를 만든다
+  if (!PL.cur.ai) plWShadow(m, aim); /* 12-19 사용자 "W 명령이 눌리자 마자 W가 나가게": 그림자 즉시 발사 */ // AI 는 판정 틱의 aim 명령(목적지 확정)이 그림자를 만든다
 }
 function plWShadow(m, aim) { // 판정 틱: 제드 자리에서 그림자 생성, 목적지로 날려 보냄(거리 2.5~14)
-  const f = aim && Math.hypot(aim.x - m.x, aim.z - m.z) > 1e-3 ? (() => { const l = Math.hypot(aim.x - m.x, aim.z - m.z); return { x: (aim.x - m.x) / l, z: (aim.z - m.z) / l, d: l }; })() : Object.assign(plFwd(m.yaw), { d: 14 });
-  const D = plClamp(f.d, 2.5, 14);
+  const f = aim && Math.hypot(aim.x - m.x, aim.z - m.z) > 1e-3 ? (() => { const l = Math.hypot(aim.x - m.x, aim.z - m.z); return { x: (aim.x - m.x) / l, z: (aim.z - m.z) / l, d: l }; })() : Object.assign(plFwd(m.yaw), { d: 14 * PL_RK });
+  const D = plClamp(f.d, 2.5, 14 * PL_RK);
   const s = plSpawnShadow(m.x, m.z, FACE(f.x, f.z), 'W', 105);
   s.hide = true; s.dash = { x: m.x + f.x * D, z: m.z + f.z * D };
+  if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(m.x, m.z, s.dash.x, s.dash.z, 14 * PL_RK); s.dash.x = q[0]; s.dash.z = q[1]; } /* 12-19 W 목적지가 벽이면 벽 너머(사거리 14 안) 또는 벽 앞 */
   plFx('w_mis', 'on', plShOwn(s), true, s); return s;
 }
 // SwapAct: 교환 동작(swap), 몇 틱 뒤 제드와 그림자 위치 맞바꿈 + CloneSwap(두 자리)
@@ -416,39 +457,47 @@ function plSwap(sh, g, delay) { // delay = AI 가 정한 교환 지연(틱), 없
   plAt(PL.t + TK(delay !== undefined ? delay : 0), () => { // 12-18 사용자: 교체 선딜레이 0(AI 는 delay 로 지정)
     if (PL.shadows.indexOf(sh) < 0 || sh.fade) return;
     const bx = m.x, bz = m.z, sx = sh.x, sz = sh.z;
-    m.x = sx; m.z = sz; sh.x = bx; sh.z = bz; sh.swapped = true; if (sh.dash) plShArrive(sh);
+    m.x = sx; m.z = sz; if (typeof floorBlocked === 'function' && floorBlocked(sx, sz)) { const q = floorShadowEnd(bx, bz, sx, sz, Math.hypot(sx - bx, sz - bz) + 2); m.x = q[0]; m.z = q[1]; } /* 12-19 리뷰: 날아가는 그림자와 바꿔 벽 안에 놓이지 않게 */
+    sh.x = bx; sh.z = bz; sh.swapped = true; if (sh.dash) plShArrive(sh); sh.path = null; /* 12-19 R 그림자는 시전 자리 고정 path 가 있어 자리만 바뀌고 그림은 제자리에 남았음 → 교체 뒤 path 해제 */
     plFx('cloneswap', 'hit', plAtPos(bx, 0, bz, m.yaw), false, null); plFx('cloneswap', 'hit', plAtPos(sx, 0, sz, m.yaw), false, null);
     // 12-18 R 교체도 W 와 같이 그림자가 본체 자리로 와서 남음(전엔 R 그림자를 지웠음)
   });
 }
 // E: EAct — 0 에 E_cas(제드·그림자), 판정 틱(slash 4)에 제드 반경 6.4·그림자 반경 6.0 안 대상에 E_tar
-function plE(g) {
-  const m = PL.me; plFace(g);
-  plMakeAct('E', plMoveAnim('slash'), {}); plStartCd('E'); // 12-18 이동 중 방향판(판정 틱은 timing.json 같은 값)
+function plE(g, keepAct) {
+  const m = PL.me; if (!keepAct) { plFace(g); plMakeAct('E', plMoveAnim('slash'), {}); } plStartCd('E'); // 12-18 이동 중 방향판(판정 틱은 timing.json 같은 값)
   const sh = plLiveSh();
   for (const s of sh) { if (g) plShAim(s, g.x, g.z); plShAnim(s, 'slash', tmLen('slash', 10)); plFx('e_cas', 'on', plShOwn(s), true, s); }
   plFx('e_cas', 'on', () => ({ x: m.x, y: 0, z: m.z, yaw: m.yaw }), true, m);
   plAt(PL.t + TK(tmJudge('slash', 4)), () => {
     for (const d of plFoes()) {
       if (d.dead) continue;
-      const byBody = Math.hypot(d.x - m.x, d.z - m.z) - 0.3 <= 6.4; let byShadow = 0;
+      const byBody = Math.hypot(d.x - m.x, d.z - m.z) - 0.3 <= 6.4; /* 12-19 E 범위 = 이펙트 크기(거리 배율 제외) */ let byShadow = 0;
       for (const s of plLiveSh()) if (Math.hypot(d.x - s.x, d.z - s.z) - 0.3 <= 6.0) byShadow++;
-      if (!byBody && !byShadow) { if (d.zed && d.zd && d.zd.ai && Math.hypot(d.x - m.x, d.z - m.z) < 11) d.zd.ai.event({ type: 'miss', skill: 'E' }); continue; } // 12-18 빗나간 E 도 AI 에 알림
+      if (!byBody && !byShadow) { if (d.zed && d.zd && d.zd.ai && Math.hypot(d.x - m.x, d.z - m.z) < 11 * PL_RK) d.zd.ai.event({ type: 'miss', skill: 'E' }); continue; } // 12-18 빗나간 E 도 AI 에 알림
       if (d.zed) { // 제드 대상: 피해(AI 의 회피·그물이 막으면 없음), 그림자에 맞으면 둔화(본체에도 맞거나 그림자 둘이면 x1.5)
         if (!plDmg(d, m, PL.dm.e, false, 'E')) continue;
         if (byShadow) { d.slowUntil = PL.t + 1.5; d.slowMul = 1 - Math.min(0.9, PL.dm.slowPct * (byBody || byShadow >= 2 ? 1.5 : 1) / 100); }
         if (PL.cur.ai) PL.cur.ai.event({ type: 'landed', skill: 'E', onTarget: true, byBody, targetId: 0 });
       }
-      d.flash = PL.t; d.hits++; plFx('e_tar', 'hit', plAtPos(d.x, 0.9, d.z, m.yaw), false, null);
-      PL.cd.W = Math.max(PL.t, PL.cd.W - 3); // 12-18 사용자 "E 적중하면 W 쿨 3초": 시전당 대상 1명마다 1회(본체·그림자가 같은 대상을 맞혀도 1회)
-      plRecPush({ r: 'E_hit', body: byBody, shadows: byShadow, wCdr: 3 }, d, null);
+      d.flash = PL.t; d.hits++; plFx('e_tar', 'hit', plAtPos(d.x, 0.9, d.z, m.yaw), false, null); if (!d.zed && typeof PLI !== 'undefined') PLI.dummy(d, m, PL.dm.e, 'E');
+      if (byBody) PL.cd.W = Math.max(PL.t, PL.cd.W - 3); // 12-19 사용자 "그림자가 아닌 본체의 E 에 의해서 W 쿨타임이 줄어야": 제드 본체 베기에 맞은 대상 1명마다 1회(12-18 '본체·그림자 모두' 철회, 그림자 E 에만 맞으면 감소 없음)
+      plRecPush({ r: 'E_hit', body: byBody, shadows: byShadow, wCdr: byBody ? 3 : 0 }, d, null);
       plFloat(d.x, 2.2, d.z, byShadow ? (byBody || byShadow >= 2 ? 'E 적중 · 둔화 ×1.5' : 'E 적중 · 둔화') : 'E 적중', '#9ec0ff');
     }
   });
 }
 // R: RAct + ZedBoss.startMark — 가장 가까운 대상(마우스 근처 우선)에 돌진, 대상 뒤 2.5 에 서서 일격, 판정 틱(mark_vanish 19)에 표식, 60틱 뒤 터짐
 // 12-18 R 사거리: LoL 625 유닛 = 게임 거리 환산(Q 900 유닛 = 20블록) 약 13.9블록. 사거리 밖 대상은 고르지 않음
-const PL_R_RANGE = 625 * 20 / 900;
+const PL_R_RANGE = 625 * 20 / 900 * PL_RK;
+/* 12-19 R 추적 대상: 마우스 3블록 안 적, 없으면 가장 가까운 적(거리 무관) */
+function plRChaseTarget(g) {
+  let best = null, bd = 1e9; const ok = d => !d.dead && PL.t >= (d.rUntil || 0);
+  if (g) for (const d of plFoes()) { if (!ok(d)) continue; const r = Math.hypot(d.x - g.x, d.z - g.z); if (r <= 3 && r < bd) { bd = r; best = d; } }
+  if (best) return best; const m = PL.me;
+  for (const d of plFoes()) { if (!ok(d)) continue; const r = Math.hypot(d.x - m.x, d.z - m.z); if (r < bd) { bd = r; best = d; } }
+  return best;
+}
 function plPickR(g) {
   const m = PL.me, inR = d => Math.hypot(d.x - m.x, d.z - m.z) <= PL_R_RANGE; let best = null, bd = 1e9;
   if (g) for (const d of plFoes()) { if (d.dead || PL.t < (d.rUntil || 0)) continue; const r = Math.hypot(d.x - g.x, d.z - g.z); if (r <= 3 && r < bd && inR(d)) { bd = r; best = d; } }
@@ -459,16 +508,17 @@ function plPickR(g) {
 function plR(g) {
   const m = PL.me, tg = plPickR(g); if (!tg) return;
   const now = PL.t, from = { x: m.x, z: m.z }; let dx = tg.x - from.x, dz = tg.z - from.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-  const dest = { x: tg.x + dx * 2.5, z: tg.z + dz * 2.5 };
+  const dest = { x: tg.x + dx * 2.5 * PL_RK, z: tg.z + dz * 2.5 * PL_RK };
+  if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(tg.x, tg.z, dest.x, dest.z, 5 * PL_RK); dest.x = q[0]; dest.z = q[1]; } /* 12-19 대상 뒤가 벽이면 벽 너머 또는 대상 쪽 */
   const RJ = tmJudge('mark_vanish', 19), SJ = RJ - tmJudge('mark_strike', 10), VL = tmLen('mark_vanish', 14), SLEN = tmLen('mark_strike', 22);
   const yawTravel = FACE(dest.x - from.x, dest.z - from.z), yawStrike = FACE(tg.x - dest.x, tg.z - dest.z);
   // 12-18 사용자 "궁극기 시전 중에는 제드가 스킬이나 외부 상황에 영향받지 않았으면": 시전~일격 판정까지 대상 지정 불가·피해 무시
-  m.rUntil = now + TK(RJ);
+  m.rUntil = now + 1.0; /* 12-19 사용자: 궁 사용 중 1초 동안 지정 대상 불가·피해 무시(게임 rShield 20틱과 같게) */
   plStartCd('R'); m.goal = null; m.atk = null; m.tail = null; m.fin = null; m.seam = null;
   const total = TK(SJ + SLEN);
   m.act = { type: 'R', anim: 'mark_dash', t0: now, len: total, cancelAt: now + TK(RJ), strafe: false, // 12-18 일격 판정 직후부터 다음 명령(도착 뒤 일격 동작 끝까지 기다리지 않음)
     segs: [{ at: now, anim: 'mark_dash', loop: true }, { at: now + TK(5), anim: 'mark_dash', loop: true }, { at: now + TK(SJ), anim: 'mark_strike' }, { at: now + TK(SJ + SLEN), anim: 'idle', loop: true }],
-    pos: k => { const u = plClamp((k - 5) / 12, 0, 1), w = u * u; return { x: from.x + (dest.x - from.x) * w, z: from.z + (dest.z - from.z) * w, yaw: k > SJ ? yawStrike : yawTravel, vis: k >= 5 }; } };
+    pos: k => { const u = plClamp((k - 5) / 12, 0, 1), w = u * u; return { x: from.x + (dest.x - from.x) * w, z: from.z + (dest.z - from.z) * w, yaw: k > SJ ? yawStrike : yawTravel, vis: k >= 17 }; } }; /* 12-19 사용자: 본체는 이동 중 숨김, 도착(17틱)에 대상 뒤에서 나타남 */
   // 시전 자리 그림자(가라앉는 제드): 처음엔 zed 텍스처·불투명, 숨김(VL-1 틱) → RJ+3 틱에 shadow 텍스처 0 → 0.6
   const sink = plSpawnShadow(from.x, from.z, m.yaw, 'R', 180);
   sink.segs = [{ at: now, anim: 'mark_vanish' }, { at: now + TK(VL), anim: 'shadow_idle', loop: true }];
@@ -478,7 +528,7 @@ function plR(g) {
   plFx('r_cas', 'hit', plAtPos(from.x, 0, from.z, m.yaw), false, null);
   plFx('r_cloneswap_buf', 'on', plShOwn(sink), true, sink);
   // 날아오는 그림자 둘: 대상 둘레 반지름 max(6,min(10,본체-대상 거리)), 본체 쪽에서 ±120도, 6~17틱 u² 로 목적지로 날고 18~21틱은 속도 유지, RJ+3 틱 흐려짐
-  const off = [from.x - tg.x, from.z - tg.z], a0 = Math.atan2(off[1], off[0]), r = Math.max(6, Math.min(10, Math.hypot(off[0], off[1])));
+  const off = [from.x - tg.x, from.z - tg.z], a0 = Math.atan2(off[1], off[0]), r = Math.max(6 * PL_RK, Math.min(10 * PL_RK, Math.hypot(off[0], off[1])));
   for (const sg of [1, -1]) {
     const a = a0 + sg * 120 * D2R, st = [tg.x + Math.cos(a) * r, tg.z + Math.sin(a) * r], dst = [dest.x, dest.z];
     const pos = k => { if (k <= 6) return st; if (k <= 17) { const u = ((k - 6) / 11) ** 2; return [st[0] + (dst[0] - st[0]) * u, st[1] + (dst[1] - st[1]) * u]; } const p17 = pos(17), p16 = pos(16), n = Math.min(k, 21) - 17; return [p17[0] + (p17[0] - p16[0]) * n, p17[1] + (p17[1] - p16[1]) * n]; };
@@ -489,8 +539,7 @@ function plR(g) {
     ds.alphaFn = t => ((t - now) * 20 < RJ + 3 ? SH_A : SH_A * shFade(t, now + TK(RJ + 3)));
     PL.shadows.push(ds);
   }
-  plAt(now + TK(5), () => plFx('r_dash', 'on', () => (m.act && m.act.type === 'R' || PL.t < now + TK(18) ? { x: m.x, y: 0, z: m.z, yaw: m.yaw } : null), true, m));
-  plAt(now + TK(18), () => plStopFx('r_dash', m, false));
+  /* 12-19 본체가 숨어서 이동하므로 r_dash(본체 돌진 잔상)는 켜지 않음 */
   const t0 = now + TK(RJ), hit = plAtPos(tg.x, 0, tg.z, yawStrike);
   const onTg = () => (tg.dead ? null : { x: tg.x, y: 0, z: tg.z, yaw: yawStrike }); // 12-18 표식·머리 위 이펙트는 움직이는 대상을 따라감(일격 충격만 그 자리)
   plAt(t0, () => {
@@ -507,14 +556,14 @@ function plR(g) {
     const kill = document.getElementById('plKill') && document.getElementById('plKill').checked;
     plFx(kill ? 'r_tar_pop_kill' : 'r_tar_pop_nokill', 'hit', plAtPos(tg.x, 0, tg.z, yawStrike), false, tg);
     // 12-18 LoL 위키 Death Mark: 도착 피해 없음, 터질 때 100% AD + 저장분 25/40/55% (게임 ZedBoss 와 같음)
-    plRecPush({ r: 'R_pop', kill: !!kill }, tg, null); if (tg.zed && !tg.dead) plDmg(tg, m, PL.dm.rAD + PL.dm.rStore * tg.stored, false, 'Rpop'); tg.mark = false; tg.flash = PL.t; tg.hits++; plFloat(tg.x, 2.4, tg.z, kill ? 'R 터짐 (처치)' : 'R 터짐', '#ffd27a');
+    plRecPush({ r: 'R_pop', kill: !!kill }, tg, null); if (tg.zed && !tg.dead) plDmg(tg, m, PL.dm.rAD + PL.dm.rStore * tg.stored, false, 'Rpop'); if (!tg.zed && typeof PLI !== 'undefined') PLI.dummy(tg, m, PL.dm.rAD + PL.dm.rStore * (tg.stored || 0), 'Rpop'); tg.mark = false; tg.flash = PL.t; tg.hits++; plFloat(tg.x, 2.4, tg.z, kill ? 'R 터짐 (처치)' : 'R 터짐', '#ffd27a');
   });
 }
 // 평타: ComboAct — 사거리 안이면 시작, 동작은 attack1·2·strike3·4 중 직전과 다른 것, 판정 틱에 부채꼴 + BA_cas + BA_tar, 다음 타는 cancel 틱에 이어서
 function plSwing(d, ac) { // ac = AI 의 AA 명령(동작·사거리·반각·치명·약자 멸시). 없으면 플레이어 평타
   const m = PL.me; let an;
   // 12-18 사용자 "약자멸시 전용 모션 왜 안나옴": 게임 Acts.AAAct 와 같게 — 대상(제드) 체력 50% 이하면 쿨과 관계없이 passive1~3, 아니면 치명이면 attack3, 그 밖은 일반 4종
-  const low = !!(d && d.zed && !d.dead && d.hp <= d.maxHp * 0.5), critR = !ac && !!PL.za && Math.random() < PL.dm.crit;
+  const low = !!(d && !d.dead && d.maxHp && d.hp > 0 && d.hp <= d.maxHp * 0.5 && (d.zed || PL.t - (d.hitT === undefined ? -99 : d.hitT) <= 10)) /* 12-19 사용자 "반피 이하일 때 왜 약자멸시 모션 안나가": 허수아비도(10초 안 맞아 가득 찬 상태는 제외) */, critR = !ac && !!PL.za && Math.random() < PL.dm.crit;
   if (ac) an = PL_AA[ac.anim] ? ac.anim : 'attack1'; else if (PL.rep && PL.rep.aa.length) an = PL.rep.aa.shift();
   else if (low) { m.pIdx = ((m.pIdx | 0) + 1) % PL_PASSIVE.length; an = PL_PASSIVE[m.pIdx === 0 ? PL_PASSIVE.length - 1 : m.pIdx - 1]; }
   else if (critR) an = 'attack3';
@@ -535,13 +584,13 @@ function plSwing(d, ac) { // ac = AI 의 AA 명령(동작·사거리·반각·�
       if (dist > rg || ang > hf) continue;
       if (t.zed) { // 제드 대상: 평타 피해(치명 x2) + 약자 멸시(대상 체력 50% 이하면 최대 체력 비율 추가)
         // 12-18 사용자 "약자멸시 전용 소리": 게임 ZedBoss 와 같게 대상별 10초 쿨(쿨감 적용), 발동 시 Passive_Proc_Tar 이펙트(+sound.js 의 passive 소리)
-        const pOn = passive && t.hp <= t.maxHp * 0.5 && PL.t >= ((m.pNext || {})[t.id] || 0);
+        const pOn = passive && t.maxHp && t.hp > 0 && t.hp <= t.maxHp * 0.5 && (t.zed || PL.t - (t.hitT === undefined ? -99 : t.hitT) <= 10) && PL.t >= ((m.pNext || {})[t.id] || 0);
         let dmg = PL.dm.ad * (crit ? PL.dm.critDmg : 1); if (pOn) dmg += PL.dm.passive * t.maxHp;
         if (!plDmg(t, m, dmg, false, 'AA')) continue;
         if (pOn) { (m.pNext = m.pNext || {})[t.id] = PL.t + 10 * (1 - plCdr() / 100); const tg2 = t; plFx('passive_proc_tar', 'on', () => (tg2.dead ? null : { x: tg2.x, y: 0.9, z: tg2.z, yaw: m.yaw }), false, tg2); plFloat(t.x, 3.0, t.z, '약자 멸시', '#c58bff'); }
         if (PL.cur.ai) PL.cur.ai.event({ type: 'landed', skill: 'AA' });
       }
-      plRecPush({ r: 'AA_hit', an }, t, null); t.flash = PL.t; t.hits++; plFx('ba_tar', 'hit', plAtPos(t.x, 0.9, t.z, m.yaw), false, null); plFloat(t.x, 2.2, t.z, crit ? '평타 치명' : '평타', '#ffffff');
+      plRecPush({ r: 'AA_hit', an }, t, null); t.flash = PL.t; t.hits++; if (!t.zed && typeof PLI !== 'undefined') PLI.dummy(t, m, PL.dm.ad * (crit ? PL.dm.critDmg : 1), 'AA'); plFx('ba_tar', 'hit', plAtPos(t.x, 0.9, t.z, m.yaw), false, null); plFloat(t.x, 2.2, t.z, crit ? '평타 치명' : '평타', '#ffffff');
     }
   });
 }
@@ -594,6 +643,21 @@ function plFinTail(m, fin, moving) {
   return null;
 }
 function plTurn(m, target, deg) { const diff = ((target - m.yaw + 540) % 360) - 180; m.yaw += Math.abs(diff) <= deg ? diff : Math.sign(diff) * deg; }
+/* 12-19 지도 켬: 목표까지 직선이 벽에 막히면 15도씩 돌려 본 우회점(최대 5블록)으로 걷는다. 지도 꺼짐이면 그대로 */
+function plLineFree(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.4); for (let i = 1; i <= n; i++) { const t = i / n; if (floorBlocked(ax + (bx - ax) * t, az + (bz - az) * t)) return false; } return true; }
+function plWay(m) {
+  const g = m.goal; m.wayOn = false;
+  if (typeof floorBlocked !== 'function' || plLineFree(m.x, m.z, g.x, g.z)) { m.wayPt = null; return g; }
+  if (m.wayPt && PL.t < m.wayT && m.wayG && Math.hypot(m.wayG.x - g.x, m.wayG.z - g.z) < 1 && Math.hypot(m.wayPt.x - m.x, m.wayPt.z - m.z) > 0.3) { m.wayOn = true; return m.wayPt; }
+  const d = Math.hypot(g.x - m.x, g.z - m.z), a0 = Math.atan2(g.z - m.z, g.x - m.x), r = Math.min(d, 5); let best = null, bs = 1e9;
+  for (let k = 1; k <= 11; k++) for (const sg of [1, -1]) {
+    const an = a0 + sg * k * Math.PI / 12, px = m.x + Math.cos(an) * r, pz = m.z + Math.sin(an) * r;
+    if (!plLineFree(m.x, m.z, px, pz)) continue;
+    const sc = Math.hypot(g.x - px, g.z - pz) + (plLineFree(px, pz, g.x, g.z) ? 0 : 3) + k * 0.05; if (sc < bs) { bs = sc; best = { x: px, z: pz }; }
+  }
+  if (!best) { m.wayPt = null; return g; }
+  m.wayPt = best; m.wayT = PL.t + 0.25; m.wayG = { x: g.x, z: g.z }; m.wayOn = true; return best;
+}
 function plStepMe(dt) {
   const m = PL.me, now = PL.t; plPending();
   if (m.waitE !== undefined && m.waitE !== null) { // W 그림자 도착 대기 중인 E: 도착했고 지금 동작을 끊을 수 있으면 시전(2초 넘게 못 쓰면 버림)
@@ -613,17 +677,22 @@ function plStepMe(dt) {
   m.hidden = false;
   if (a && a.type === 'R') { const p = a.pos((now - a.t0) * 20); m.x = p.x; m.z = p.z; m.yaw = p.yaw; m.hidden = !p.vis; m.moving = false; m.tail = null; m.fin = null; m.seam = null;
     const sg = a.segs.filter(x => x.at <= now).pop(); if (sg) plClip(m.clip, sg.anim, !!sg.loop, 1, false); return; }
+  if (m.rChase) { const t = m.rChase; /* 12-19 R 추적: 사거리 들면 그 대상에게 시전 */
+    if (t.dead || now < (t.rUntil || 0) || !plReady('R') || PL.duel.over) { m.rChase = null; m.goal = null; }
+    else if (Math.hypot(t.x - m.x, t.z - m.z) <= PL_R_RANGE - 0.05) { if (!a) { m.rChase = null; m.goal = null; PL.rAim = { x: t.x, z: t.z }; try { plCast('R'); } finally { PL.rAim = null; } return; } }
+    else { m.goal = { x: t.x, z: t.z }; m.atk = null; } }
   // 이동: 평타 접근 / 목표
   let dir = null, spd = PL_TIER[m.tier].v * 20 * (now < m.slowUntil ? m.slowMul : 1) * (typeof PLI !== 'undefined' && !PLI.fast ? PLI.spd(m) : 1), canMove = !a || a.strafe; // E 둔화
   if (!a && m.atk) { if (plEdge(m.atk) <= PL_AA.attack1[0]) { canMove = false; if (now >= (PL.aaReady || 0)) { plSwing(m.atk); a = m.act; } else plFace(m.atk); } else dir = { x: m.atk.x - m.x, z: m.atk.z - m.z }; }
-  else if (canMove && m.goal) dir = { x: m.goal.x - m.x, z: m.goal.z - m.z };
+  else if (canMove && m.goal) { const wp = plWay(m); dir = { x: wp.x - m.x, z: wp.z - m.z }; } /* 12-19 벽이 막으면 돌아가는 길 */
   let moving = false;
   if (dir && canMove) {
-    const l = Math.hypot(dir.x, dir.z), st = spd * dt;
-    if (l <= st + 1e-6) { if (m.goal && !m.atk) { m.x = m.goal.x; m.z = m.goal.z; m.goal = null; } else { m.x += dir.x; m.z += dir.z; } }
+    const l = Math.hypot(dir.x, dir.z), st = spd * dt, ox0 = m.x, oz0 = m.z;
+    if (l <= st + 1e-6) { if (m.goal && !m.atk && !m.wayOn) { m.x = m.goal.x; m.z = m.goal.z; m.goal = null; } else { m.x += dir.x; m.z += dir.z; } }
     else { m.x += dir.x / l * st; m.z += dir.z / l * st; moving = true; }
     if (!a && l > 1e-3) plTurn(m, FACE(dir.x, dir.z), 360);
-    if (PL.duel.on) { const rr = Math.hypot(m.x, m.z); if (rr > PL_ARENA - 0.5) { const k = (PL_ARENA - 0.5) / rr; m.x *= k; m.z *= k; } } // 경기장(반지름 30) 밖으로 못 나감
+    if (typeof floorMove === 'function') { const q = floorMove(ox0, oz0, m.x, m.z); m.x = q[0]; m.z = q[1]; } /* 12-19 지도 켬: 벽에 막힘·미끄러짐 */
+    if (PL.duel.on) { const rr = Math.hypot(m.x, m.z); if (rr > PL_ARENA - 0.5) { const k = (PL_ARENA - 0.5) / rr; m.x *= k; m.z *= k; if (typeof floorBlocked === 'function' && floorBlocked(m.x, m.z)) { m.x = ox0; m.z = oz0; } } } // 경기장(반지름 30) 밖으로 못 나감
   }
   // 동작 고르기
   const c = m.clip;
@@ -665,11 +734,63 @@ function plStepMe(dt) {
 }
 
 // ---------------------------------------------------------------- 한 틱 진행
+// 12-19 사용자 "플레이어도 광란 패턴을 쓸 수 있게, D·F": AI 광란(zedai §3)과 같은 길이(7×5+40+90틱 = 8.25초) 동안 Q·W·E·R 재사용 대기 없음,
+//  끝나면 네 스킬 모두 재사용 대기를 처음부터. 결투 중엔 AI 와 같은 규칙(체력 30% 이하, 결투당 한 번), 허수아비 연습엔 아무 때나.
+const PL_FZ_T = (7 * 5 + 40 + 90) / 20;
+function plFrenzyTry() {
+  if (!PL.on || !PL.ready || PL.rep || PL.duel.over || !PL.zp) return;
+  const m = PL.zp.me; if (!m || m.dead || PL.fzUntil > PL.t) return;
+  if (PL.duel.on) {
+    if (PL.t < (PL.duel.startAt || 0)) return;
+    if (PL.fzUsed) { plFloat(m.x, 3.2, m.z, '광란은 결투당 한 번', '#ff9a9a', true); return; }
+    if (!(m.hp <= m.maxHp * 0.3)) { plFloat(m.x, 3.2, m.z, '광란: 체력 30% 이하에서', '#ff9a9a', true); return; }
+  }
+  PL.fzUsed = true; PL.fzUntil = PL.t + PL_FZ_T;
+  for (const k of ['Q', 'W', 'E', 'R']) PL.cd[k] = Math.min(PL.cd[k], PL.t);
+  plFloat(m.x, 3.4, m.z, '광란 ' + PL_FZ_T.toFixed(1) + '초', '#ff6a6a');
+  if (typeof plRecPush === 'function') plRecPush({ a: 'frenzy', ok: true, sec: PL_FZ_T }, null, plMouseGround());
+}
+/* 12-19 사용자 "광란 2 패턴, D 와 F 에 각각": F = AI 의 6각형 그림자 그물(zedai startNet 과 같은 값: 반지름 7, 비행 10틱, 유지 160틱, Q·E 재사용 대기 한 번 초기화).
+   중심 = 마우스 근처 적(R 사거리 안), 없으면 마우스 지점. 결투 중엔 AI 와 같은 조건(체력 50% 이하, 45초에 한 번), 허수아비 연습엔 아무 때나. 교체는 W 키로 직접. */
+const PL_NET = { r: 7.0 * PL_RK, fly: 10, guard: 160, hp: 0.5, gap: 45 };
+function plNetTry() {
+  if (!PL.on || !PL.ready || PL.rep || PL.duel.over || !PL.zp) return;
+  const m = PL.zp.me; if (!m || m.dead || PL.cur !== PL.zp) return;
+  if (m.act && m.act.type === 'R' && PL.t < m.act.cancelAt) return; /* 12-19 리뷰: 궁 이동 중엔 그물 안 됨(R 동작 덮어 숨김 남음) */
+  if (PL.duel.on) {
+    if (PL.t < (PL.duel.startAt || 0)) return;
+    if (PL.t < (PL.netReady || 0)) { plFloat(m.x, 3.2, m.z, '그물 대기 ' + Math.ceil(PL.netReady - PL.t) + '초', '#ff9a9a', true); return; }
+    if (!(m.hp <= m.maxHp * PL_NET.hp)) { plFloat(m.x, 3.2, m.z, '그물: 체력 50% 이하에서', '#ff9a9a', true); return; }
+  }
+  const g = plMouseGround(); let tg = null, bd = 1e9;
+  for (const d of plFoes()) { if (d.dead) continue; const r = g ? Math.hypot(d.x - g.x, d.z - g.z) : Math.hypot(d.x - m.x, d.z - m.z); if (r < bd && Math.hypot(d.x - m.x, d.z - m.z) <= PL_R_RANGE) { bd = r; tg = d; } }
+  const c = tg ? { x: tg.x, z: tg.z } : g; if (!c) return;
+  PL.netReady = PL.t + PL_NET.gap;
+  if (m.act && m.act.type !== 'R') plEndAct(false);
+  plMakeAct('W', 'shadow_cast_fast', {}); m.goal = null; plFace(c);
+  for (const s of plLiveSh()) plFadeSh(s);
+  let lx = m.x - c.x, lz = m.z - c.z; if (lx * lx + lz * lz < 1e-4) { lx = 0; lz = 1; }
+  const a0 = Math.atan2(lz, lx), life = PL_NET.guard + PL_NET.fly + 40;
+  for (let k = 0; k < 6; k++) {
+    const a = a0 + k * Math.PI / 3, to = { x: c.x + Math.cos(a) * PL_NET.r, z: c.z + Math.sin(a) * PL_NET.r };
+    if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(c.x, c.z, to.x, to.z, PL_NET.r); to.x = q[0]; to.z = q[1]; } /* 12-19 */
+    const s = plSpawnShadow(c.x, c.z, FACE(to.x - c.x, to.z - c.z), 'W', life, true); s.hide = true; s.dash = to; s.spd = PL_NET.r / PL_NET.fly; plFx('w_mis', 'on', plShOwn(s), true, s);
+  }
+  PL.cd.Q = Math.min(PL.cd.Q, PL.t); PL.cd.E = Math.min(PL.cd.E, PL.t);
+  plFloat(m.x, 3.4, m.z, '그림자 그물', '#ff6a6a');
+  if (typeof plRecPush === 'function') plRecPush({ a: 'net', ok: true, center: { x: plR2(c.x), z: plR2(c.z) } }, tg, g);
+}
+function plFrenzyStep() {
+  if (!(PL.fzUntil > 0)) return;
+  if (PL.t < PL.fzUntil) { for (const k of ['Q', 'W', 'E', 'R']) PL.cd[k] = Math.min(PL.cd[k], PL.t); return; }
+  PL.fzUntil = 0; for (const k of ['Q', 'W', 'E', 'R']) plStartCd(k);
+  if (PL.zp && PL.zp.me) plFloat(PL.zp.me.x, 3.4, PL.zp.me.z, '광란 끝', '#ffb0b0');
+}
 function plStep(dt) {
   if (PL.rep) plRepStep();
   PL.t += dt;
   while (PL.sched.length && PL.sched[0].t <= PL.t + 1e-9) PL.sched.shift().fn();
-  plStepMe(dt); PL.me.clip.t += dt * PL.me.clip.rate;
+  plStepMe(dt); PL.me.clip.t += dt * PL.me.clip.rate; plFrenzyStep();
   if (PL.za) plStepAi(dt);
   plStepShots(dt); plStepShadows(dt);
   if (typeof PLI !== 'undefined' && !PLI.fast) PLI.tick(dt);
@@ -685,7 +806,7 @@ function playTick(dtReal) {
   const pf = PL.perf; pf.cpu[pf.n++ % 600] = performance.now() - t0; // 12-18 playTick CPU(ms) 최근 600회
 }
 // 12-18 카메라(사용자 "스페이스 누르는 동안 제드 중심, 아니면 스타크래프트·롤처럼 화면 끝에 마우스 두면 맵 이동"). 초점 = PL.camx/camz. 기록에는 안 넣음. 매 프레임 할당 없음(PL.cr 는 제자리 갱신).
-const PL_EDGE = 12, PL_PANK = 1.3; // 가장자리 폭(px), 초점 이동 속도 = 거리 x 1.3 블록/초(14 거리에서 약 18/초)
+const PL_EDGE = 12; let PL_PANK = (() => { try { const v = parseFloat(localStorage.getItem('plPanK')); return v > 0 ? v : 1.3; } catch (_) { return 1.3; } })(); /* 12-19 사용자: 화면 끝 맵 이동 속도 조절(옵션 창 막대, 기본 1.3) */ // 가장자리 폭(px), 초점 이동 속도 = 거리 x 1.3 블록/초(14 거리에서 약 18/초)
 PL.cr = { l: 0, t: 0, r: 0, b: 0 }; PL.space = false; PL.out = true;
 function plUpdRect() { const r = canvas.getBoundingClientRect(); PL.cr.l = r.left; PL.cr.t = r.top; PL.cr.r = r.right; PL.cr.b = r.bottom; }
 function plCamStep(dtReal) {
@@ -747,7 +868,7 @@ function playDraw() {
   const v = [], L = (x0, y0, z0, x1, y1, z1, c) => v.push(x0, y0, z0, c[0], c[1], c[2], c[3], x1, y1, z1, c[0], c[1], c[2], c[3]);
   const circle = (cx, cz, r, c, y, n) => { n = n || 28; for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832; L(cx + Math.cos(a0) * r, y || 0.02, cz + Math.sin(a0) * r, cx + Math.cos(a1) * r, y || 0.02, cz + Math.sin(a1) * r, c); } };
   const box = (cx, cz, hw, hh, c) => { const P = [[-hw, 0, -hw], [hw, 0, -hw], [hw, 0, hw], [-hw, 0, hw], [-hw, hh, -hw], [hw, hh, -hw], [hw, hh, hw], [-hw, hh, hw]]; for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]) L(cx + P[a][0], P[a][1], cz + P[a][2], cx + P[b][0], P[b][1], cz + P[b][2], c); };
-  if ($('humanCk').checked) for (const d of PL.dummies) { const hot = PL.t - d.flash < 0.2; box(d.x, d.z, 0.3, 1.8, d.mark ? [1, 0.35, 0.35, 1] : hot ? [1, 1, 1, 1] : [0.9, 0.8, 0.3, 1]); if (d.mark) circle(d.x, d.z, 1.0, [1, 0.35, 0.35, 1]); }
+  if ($('humanCk').checked) for (const d of PL.dummies) { const hot = PL.t - d.flash < 0.2; if (!$('zedCk').checked || !Z.recs.idle) box(d.x, d.z, 0.3, 1.8, d.mark ? [1, 0.35, 0.35, 1] : hot ? [1, 1, 1, 1] : [0.9, 0.8, 0.3, 1]); if (d.mark) circle(d.x, d.z, 1.0, [1, 0.35, 0.35, 1]); }
   if (PL.za) { circle(0, 0, PL_ARENA, [0.9, 0.5, 0.3, 1], 0.03, 120); circle(PL.za.me.x, PL.za.me.z, 1.1, PL.za.me.dead ? [0.5, 0.5, 0.5, 1] : [1, 0.15, 0.15, 1], 0.03, 28); if (PL.za.me.mark) circle(PL.za.me.x, PL.za.me.z, 1.5, [1, 0.35, 0.35, 1]); if (PL.zp.me.mark) circle(PL.zp.me.x, PL.zp.me.z, 1.5, [1, 0.35, 0.35, 1]); } // AI 대결: 경기장 테두리(반지름 30)·AI 발밑 빨간 고리·표식
   if (PL.marker && PL.t - PL.marker.t < 0.6) { const k = 1 - (PL.t - PL.marker.t) / 0.6; circle(PL.marker.x, PL.marker.z, 0.15 + 0.35 * k, [0.3, 0.95, 0.45, 1]); }
   const g = plMouseGround(); if (g) circle(g.x, g.z, 0.25, [0.8, 0.85, 1, 1]);
@@ -756,6 +877,9 @@ function playDraw() {
   const drawZ = (rec, t, x, z, yaw, extra) => zDraw(Object.assign({ rec: bind ? null : rec, t, x, y: 0, z, yaw, scale: zs }, extra || {}), VP);
   if (zOn && !m.hidden) { const q = plClipRec(m); if (q) drawZ(q.rec, q.t, m.x, m.z, m.yaw); }
   const drawSh = list => { for (const s of list) { const st = plShState(s); if (!st.vis || st.alpha <= 0.003) continue; const q = plSeg(s.segs, PL.t); if (q) drawZ(q.rec, q.t, st.x, st.z, st.yaw, { skin: st.skin, alpha: st.alpha }); } };
+  if (zOn && $('humanCk').checked && Z.recs.idle) for (const d of PL.dummies) { // 12-19 사용자 "허수아비들 제드로 표현해": 대기 동작 제드, 내 제드를 바라봄, 맞으면 밝게
+    const hot = PL.t - d.flash < 0.2; drawZ(Object.assign({}, Z.recs.idle, { loop: true }), PL.t + d.id * 0.7, d.x, d.z, FACE(m.x - d.x, m.z - d.z), { tint: hot ? 1.9 : d.mark ? 1.35 : 1 });
+  }
   if (PL.za && zOn && !PL.za.me.hidden) { const am = PL.za.me, q = plClipRec(am); if (q) drawZ(q.rec, q.t, am.x, am.z, am.yaw); } // AI 제드(일반 제드 모델)
   if (sOn) { drawSh(PL.zp.shadows === PL.shadows ? PL.shadows : PL.zp.shadows); if (PL.za) drawSh(PL.za.shadows); }
   for (const f of PL.fxs) drawFx(f.fx, V, VP);
@@ -861,11 +985,13 @@ function plRepDo(e) {
   if (e.r || e.ok === false) return; const R = PL.rep, m = PL.me;
   if (e.a === 'move') plCmd({ kind: 'move', g: { x: e.to.x, z: e.to.z } });
   else if (e.a === 'AA') { const d = PL.dummies[e.tgt.id]; if (d) plCmd({ kind: 'atk', d }); }
-  else if (e.a === 'stop') { m.goal = null; m.atk = null; }
+  else if (e.a === 'stop') { m.goal = null; m.atk = null; m.rChase = null; }
   else if (e.a === 'tier') m.tier = e.n;
   else if (e.a === 'as') { const c = document.getElementById('plAs'); if (c) c.value = e.v; }
   else if (e.a === 'cdr') { const c = document.getElementById('plCdr'); if (c) c.value = e.v; }
   else if (e.a === 'reset') { R.base = e.t; plReset(); plRepApplyStart(R.rec); }
+  else if (e.a === 'frenzy') plFrenzyTry(); /* 12-19 리뷰: 재생에도 광란·그물 */
+  else if (e.a === 'net') { R.mouse = e.mouse || null; plNetTry(); }
   else if (/^[QWER]2?$/.test(e.a)) { R.mouse = e.mouse || null; plCmd({ kind: 'skill', k: e.a.charAt(0), at: PL.t }); }
 }
 // ---- 화면
@@ -952,7 +1078,7 @@ function plDmg(tg, src, amt, ranged, by, cid) { // 제드 대상 피해. 반환 
   }
   let loss = amt; if (typeof PLI !== 'undefined' && !PLI.fast) { amt = PLI.pre(tg, src, amt, by); loss = PLI.absorb(tg, amt, by); } // 12-19 아이템: 쇼진·방어력·월식 보호막(기본값은 건너뜀)
   tg.hp = Math.max(0, tg.hp - loss); if (tg.mark && by !== 'R' && by !== 'Rpop') tg.stored += amt; tg.flash = PL.t;
-  plFloat(tg.x, 2.7, tg.z, '-' + Math.round(amt), isMe ? '#ff8a8a' : '#ffd27a');
+  plFloat(tg.x, 2.7, tg.z, '-' + Math.round(amt), by === 'ITEM' || by === 'EXEC' ? '#ff4040' : '#ffffff'); /* 12-19 사용자: 제드 피해 흰색, 아이템 피해 붉은색 */
   if (isMe) plRun(PL.zp, () => plRecPush({ r: 'hurt', by, dmg: Math.round(amt), hp: Math.round(tg.hp) }, null, null)); else plRecAi({ ai: 'hurt', by, dmg: Math.round(amt), hp: Math.round(tg.hp) });
   if (tg.hp <= 0) plDuelEnd(tg);
   if (typeof PLI !== 'undefined' && !PLI.fast) PLI.post(tg, src, amt, by, cid);
@@ -1025,13 +1151,14 @@ function plAiExec(c, za, zf) {
     if (m.act && m.act.type !== 'R') plEndAct(false);
     plMakeAct('W', 'shadow_cast_fast', {}); m.goal = null; if (c.face) m.yaw = FACE(c.face.x - c.from.x, c.face.z - c.from.z);
     const sh = plSpawnShadow(c.from.x, c.from.z, m.yaw, 'W', c.life); plShArrive(sh);
+    if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(c.from.x, c.from.z, c.to.x, c.to.z, Math.max(14 * PL_RK, Math.hypot(c.to.x - c.from.x, c.to.z - c.from.z))); c.to = { x: q[0], z: q[1] }; } /* 12-19 회피 순간이동 목적지가 벽이면 */
     plFx('cloneswap', 'hit', plAtPos(c.from.x, 0, c.from.z, m.yaw), false, null); m.x = c.to.x; m.z = c.to.z; plFx('cloneswap', 'hit', plAtPos(c.to.x, 0, c.to.z, m.yaw), false, null);
     st.dodges = (st.dodges || 0) + 1; plRecAi({ ai: 'dodge', to: { x: plR2(c.to.x), z: plR2(c.to.z) } });
   } else if (ty === 'net') { // 그물: 기존 그림자는 사라지고 대상 둘레로 그림자 6개가 날아감
     if (m.act && m.act.type !== 'R') plEndAct(false);
     plMakeAct('W', 'shadow_cast_fast', {}); m.goal = null;
     if (c.fadeExisting) for (const s of plLiveSh()) plFadeSh(s);
-    for (const v of c.shadows) { const s = plSpawnShadow(v.from.x, v.from.z, FACE(v.to.x - v.from.x, v.to.z - v.from.z), 'W', v.life, true); s.hide = true; s.dash = { x: v.to.x, z: v.to.z }; s.spd = v.speed; plFx('w_mis', 'on', plShOwn(s), true, s); }
+    for (const v of c.shadows) { let tx = v.to.x, tz = v.to.z; if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(v.from.x, v.from.z, tx, tz, Math.hypot(tx - v.from.x, tz - v.from.z)); tx = q[0]; tz = q[1]; } /* 12-19 */ const s = plSpawnShadow(v.from.x, v.from.z, FACE(tx - v.from.x, tz - v.from.z), 'W', v.life, true); s.hide = true; s.dash = { x: tx, z: tz }; s.spd = v.speed; plFx('w_mis', 'on', plShOwn(s), true, s); }
     st.nets = (st.nets || 0) + 1; plRecAi({ ai: 'net', center: { x: plR2(c.center.x), z: plR2(c.center.z) } });
   } else if (ty === 'netswap') {
     const sh = za.shadows.find(x => x.id === c.shadowId && !x.gone);
@@ -1081,12 +1208,12 @@ function plDuelBuildUI(opt, cv) {
   ov.addEventListener('mousedown', e => e.stopPropagation()); ov.addEventListener('contextmenu', e => e.stopPropagation());
   ov.querySelector('button').addEventListener('click', e => { e.stopPropagation(); plReset(); e.currentTarget.blur(); }); cv.appendChild(ov);
 }
-const PL_DUEL_GAP = 24, PL_DUEL_CD = 5; // 대결 시작 거리(블록)·카운트다운(초)
+const PL_DUEL_GAP = 24 * PL_RK, PL_DUEL_CD = 5; // 대결 시작 거리(블록)·카운트다운(초)
 function plDrawBars() { // 머리 위 체력 바(DOM 2개, 값이 바뀔 때만 글자·너비 갱신)
-  const D = PL.duel, c = document.getElementById('plFloats'); if (!c) return;
+  const D = PL.duel, c = document.getElementById('plFloats'); if (!c) return; plDrawDummyBars();
   if (!PL.cdEl) { PL.cdEl = document.createElement('div'); PL.cdEl.style.cssText = 'position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:96px;font-weight:700;color:#fff;text-shadow:0 0 12px #000,0 0 4px #000;pointer-events:none;display:none'; c.appendChild(PL.cdEl); }
   { const left = D.on && !PL.rep ? (D.startAt || 0) - PL.t : -1, k = left > 0 ? String(Math.ceil(left)) : left > -0.8 ? '시작!' : ''; if (k !== PL.cdK) { PL.cdK = k; PL.cdEl.textContent = k; PL.cdEl.style.display = k ? '' : 'none'; } }
-  if (!PL.bars) { PL.bars = {}; for (const id of ['P', 'A']) { const el = document.createElement('div'); el.className = 'plBar'; el.innerHTML = '<div class="plBarT"></div><div class="plBarB"><i style="background:' + (id === 'P' ? '#46c46a' : '#e0453d') + '"></i></div>'; c.appendChild(el); PL.bars[id] = { el, t: el.firstChild, f: el.lastChild.firstChild, k: '', on: true }; } }
+  if (!PL.bars) { PL.bars = {}; for (const id of ['P', 'A']) { const el = document.createElement('div'); el.className = 'plBar'; el.innerHTML = '<div class="plBarT"></div><div class="plBarB"><s></s><i style="background:' + (id === 'P' ? '#46c46a' : '#e0453d') + '"></i></div>'; c.appendChild(el); PL.bars[id] = { el, t: el.firstChild, f: el.querySelector('i'), s: el.querySelector('s'), k: '', on: true }; } }
   const VP = PL.VP, r = canvas.getBoundingClientRect();
   for (const zd of [PL.zp, PL.za]) {
     if (!zd) continue; const b = PL.bars[zd.id], m = zd.me, show = D.on && !m.hidden;
@@ -1094,8 +1221,20 @@ function plDrawBars() { // 머리 위 체력 바(DOM 2개, 값이 바뀔 때만 
     const y = 2.95, w = VP[3] * m.x + VP[7] * y + VP[11] * m.z + VP[15]; if (w <= 0) { if (b.on) { b.el.style.display = 'none'; b.on = false; } continue; }
     const nx = (VP[0] * m.x + VP[4] * y + VP[8] * m.z + VP[12]) / w, ny = (VP[1] * m.x + VP[5] * y + VP[9] * m.z + VP[13]) / w;
     if (!b.on) { b.el.style.display = ''; b.on = true; } b.el.style.left = ((nx + 1) / 2 * r.width) + 'px'; b.el.style.top = ((1 - ny) / 2 * r.height) + 'px';
-    const k = Math.ceil(m.hp) + '/' + m.maxHp; if (k !== b.k) { b.k = k; b.t.textContent = (zd.id === 'P' ? '나 ' : 'AI ') + Math.ceil(m.hp) + ' / ' + m.maxHp; b.f.style.width = (m.maxHp > 0 ? m.hp / m.maxHp * 100 : 0) + '%'; }
+    const k = Math.ceil(m.hp) + '/' + m.maxHp; if (k !== b.k) { b.k = k; b.t.textContent = (zd.id === 'P' ? '나 ' : 'AI ') + Math.ceil(m.hp) + ' / ' + m.maxHp; b.f.style.width = (m.maxHp > 0 ? m.hp / m.maxHp * 100 : 0) + '%'; if (b.s) b.s.style.width = b.f.style.width; }
   }
+}
+function plDrawDummyBars() { /* 12-19 사용자 "허수아비들 체력 보이게": 허수아비 머리 위 노란 체력 바(4초 안 맞으면 가득) */
+  const c = document.getElementById('plFloats'), VP = PL.VP; if (!c || !VP) return; const r = canvas.getBoundingClientRect(); PL.dbars = PL.dbars || [];
+  PL.dummies.forEach((d, i) => {
+    let b = PL.dbars[i]; if (!b) { const el = document.createElement('div'); el.className = 'plBar'; el.innerHTML = '<div class="plBarT"></div><div class="plBarB"><s></s><i style="background:#e0b040"></i></div>'; c.appendChild(el); b = PL.dbars[i] = { el, t: el.querySelector('.plBarT'), f: el.querySelector('i'), s: el.querySelector('s'), on: true, k: '' }; }
+    const y = 2.3, w = VP[3] * d.x + VP[7] * y + VP[11] * d.z + VP[15]; /* 12-19 사용자: 머리 바로 위 */
+    if (d.dead || d.zed || PL.cur !== PL.zp || w <= 0) { if (b.on) { b.el.style.display = 'none'; b.on = false; } return; }
+    const nx = (VP[0] * d.x + VP[4] * y + VP[8] * d.z + VP[12]) / w, ny = (VP[1] * d.x + VP[5] * y + VP[9] * d.z + VP[13]) / w;
+    if (!b.on) { b.el.style.display = ''; b.on = true; } b.el.style.left = ((nx + 1) / 2 * r.width) + 'px'; b.el.style.top = ((1 - ny) / 2 * r.height) + 'px';
+    const mx = d.maxHp || (PL.duel && PL.duel.hp) || 3000, hp = d.hp === undefined || PL.t - (d.hitT === undefined ? -99 : d.hitT) > 10 ? mx : d.hp, k = Math.ceil(hp) + '/' + mx;
+    if (k !== b.k) { b.k = k; b.t.textContent = String(Math.ceil(hp)); b.f.style.width = (hp / mx * 100) + '%'; b.s.style.width = b.f.style.width; }
+  });
 }
 function plPerf() { const a = PL.perf.cpu.slice(0, Math.min(PL.perf.n, 600)).sort((x, y) => x - y), n = a.length; if (!n) return null; return { n, avg: a.reduce((s, v) => s + v, 0) / n, p95: a[Math.floor(n * 0.95)], max: a[n - 1] }; }
 // 12-18: 자기 대전 학습 최고 개체 가중치를 AI 대결에 적용(data/zed_ai_weights.json). ?aiw=0 이면 끔. 학습용 iframe(selfplay)에서는 읽지 않음(그쪽은 개체마다 na 를 직접 줌).
