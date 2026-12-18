@@ -31,7 +31,7 @@ const SH_CH = 200000; // 문서 하나에 넣는 base64 글자 수(문서 상한
 
 // 깃헙 판(claude.ai 밖): backend.js 가 window.ZED_SINK = {url, key} 를 주면 Supabase 표 zed_runs 로 보낸다(익명 추가만 허용, 읽기는 제작자 키로만).
 //  행 = {id: 기록 id, player: 이 브라우저의 무작위 id(이름·메일 아님), created, name, duration, acts, ai, auto, bytes, z: gzip-b64 기록 JSON}. 같은 id 다시 보내면 409 = 이미 보냄.
-const SINK = (window.ZED_SINK && ZED_SINK.url && ZED_SINK.key) ? ZED_SINK : null;
+const SINK = (window.ZED_SINK && ((ZED_SINK.url && ZED_SINK.key) || ZED_SINK.gas)) ? ZED_SINK : null; // gas = 구글 Apps Script 웹 앱 주소(…/exec)
 const shDbOn = () => !!(SH.db && SH.uid);
 const shCanSend = () => shDbOn() ? !SH.denied : !!SINK;
 function shPlayer() { try { let p = localStorage.getItem('zedPlayerId'); if (!p) { p = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('zedPlayerId', p); } return p; } catch (e) { return SH.pmem || (SH.pmem = 'p' + Math.random().toString(36).slice(2, 12)); } }
@@ -104,8 +104,17 @@ async function shPut(rec) { // 공유 저장소에 기록 하나 쓰기. 성공 
 async function shPutSink(rec) {
   shEnsureSid(rec);
   const json = JSON.stringify(shClean(rec)), z = await shGz(json), ev = rec.events || [];
-  if (z.length > 1e6) throw Object.assign(new Error('too big'), { code: 'too_big' });
+  if (z.length > 6e5) throw Object.assign(new Error('too big'), { code: 'too_big' });
   if (rec.bad) throw Object.assign(new Error('rejected'), { code: 'rejected' }); // 서버가 영구 거절한 기록은 다시 안 보냄(「기록 복사」로)
+  if (SINK.gas) { // 구글 Apps Script: text/plain 본문(사전 요청 없음) → 응답 {ok, dup, err}
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 60000); let j;
+    try { const r = await fetch(SINK.gas, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ac.signal, body: JSON.stringify({ id: rec.sid, player: shPlayer(), created: String(rec.created || '').slice(0, 64), name: String(rec.name || '').slice(0, 200), duration: +rec.duration || 0, acts: ev.filter(e => e.a).length, ai: !!rec.ai, auto: !!rec.auto, bytes: json.length, z }) }); j = await r.json(); }
+    catch (e) { throw Object.assign(new Error('network'), { code: 'network' }); }
+    finally { clearTimeout(to); }
+    if (j && j.ok) { shMark(rec, x => x.up = true); return true; }
+    if (j && j.err === 'bad') { shMark(rec, x => x.bad = 400); throw Object.assign(new Error('rejected'), { code: 'rejected' }); }
+    throw Object.assign(new Error('server'), { code: 'gas_' + ((j && j.err) || 'unknown') }); // busy·server = 나중에 다시
+  }
   const h = { 'Content-Type': 'application/json', apikey: SINK.key, Prefer: 'return=minimal' };
   if (/^eyJ/.test(SINK.key)) h.Authorization = 'Bearer ' + SINK.key; // 옛 anon 키(JWT)만; 새 publishable 키는 apikey 만
   let r;

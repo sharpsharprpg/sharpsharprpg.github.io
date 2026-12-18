@@ -3,8 +3,9 @@
 (function () {
   'use strict';
   const FILES = {
-    attack: 6, crit: 3, passive: 4, combo: 1, e: 6, q_cast: 4, q_fly: 4, q_hit: 4, w: 6, r_cast: 3, r_dash: 3, r_hit: 3,
-    r_mark_appear: 'r_mark_appear', r_heartbeat: 'r_heartbeat', r_pop_burst: 'r_pop_burst'
+    attack: 6, crit: 3, passive: 4, combo: 1, e: 5, q_cast: 4, q_fly: 4, q_hit: 4, w: 6, r_cast: 3, r_dash: 3, r_hit: 3,
+    r_mark_appear: 'r_mark_appear', r_heartbeat: 'r_heartbeat', r_pop_burst: 'r_pop_burst',
+    item_eclipse_ready: 1, item_eclipse_proc: 2, item_eclipse_end: 1, item_cleaver_max: 3, item_collector: 1, item_voltaic_ready: 3, item_voltaic_proc: 3 // 12-19 아이템 소리(items.js 가 SND.play 로 부름)
   };
   const VOICE = { voice_laugh: ['laugh_1'], voice_taunt: ['taunt_1', 'taunt_2'] };
   const pick = n => { if (VOICE[n]) return VOICE[n]; const f = FILES[n]; if (typeof f === 'string') return [f]; const a = []; for (let i = 1; i <= f; i++) a.push(n + '_' + i); return a; };

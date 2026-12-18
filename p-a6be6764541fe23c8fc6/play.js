@@ -78,6 +78,7 @@ function plReset() {
   PL.camx = 0; PL.camz = 0;
   for (const e of document.querySelectorAll('.plFloat')) e.remove();
   const eo = document.getElementById('plDuelEnd'); if (eo) eo.style.display = 'none';
+  if (typeof PLI !== 'undefined') PLI.reset(); // 12-19 아이템 세트·방어력(기본값 없음/0 이면 아무것도 안 함)
   if (D.on && !D.selfplay && !PL.rep && !(PL.rec && PL.rec.on) && !PL.recStarting) { plRecBegin(); PL.rec.auto = true; plRecBtnSync(); }
 }
 
@@ -120,7 +121,7 @@ function buildPlayList(L) {
   const rows = [['조작', ''], ['우클릭 (바닥)', '그 지점으로 이동 (누르고 끌면 계속 따라감)'], ['우클릭 (허수아비) / A', '대상 평타 (사거리까지 걸어가 연속 평타)'],
     ['Q', '표창: 마우스 방향으로 발사. 살아 있는 그림자도 같이 던짐'], ['W', '그림자를 마우스 방향으로 날림 → 다시 W 로 그림자와 자리 교체'], ['E', '베기: 제드와 살아 있는 그림자가 같이 베기 (맞힌 대상 1명마다 W 쿨타임 3초 감소)'],
     ['R', '궁극기: 가장 가까운 허수아비(마우스 근처 우선)에 돌진·일격·표식, 3초 뒤 터짐. 시전 자리에 그림자'], ['1 2 3 4', '이동 단계: 걷기 < 달리기 < homeguard < 질주 (제일 빠를 때 자세 = homeguard)'],
-    ['S', '정지'], ['카메라', '마우스를 화면(캔버스) 끝에 두면 그쪽으로 맵 이동 · Space 누르는 동안 제드 중심 · Shift+F 또는 버튼 = 전체화면'], ['휠', '확대·축소 (시점 회전 체크 시 왼쪽 끌기 = 회전)'], ['위쪽 체크', '제드 모델·그림자 모델·셰이더팩 모드·사람 상자(허수아비)·제드 배율은 그대로 적용'],
+    ['S', '정지'], ['D', '아이템 세트 "감전"일 때 요우무의 유령검 Wraith Step: 6초 이동속도 +20%, 재사용 45초 (오른쪽 위 옵션에서 내/AI 아이템 세트와 방어력 선택)'], ['카메라', '마우스를 화면(캔버스) 끝에 두면 그쪽으로 맵 이동 · Space 누르는 동안 제드 중심 · Shift+F 또는 버튼 = 전체화면'], ['휠', '확대·축소 (시점 회전 체크 시 왼쪽 끌기 = 회전)'], ['위쪽 체크', '제드 모델·그림자 모델·셰이더팩 모드·사람 상자(허수아비)·제드 배율은 그대로 적용'],
     ['쿨타임', '게임 값: Q 6초 · W 20초 · E 5초 · R 120초 (스킬 레벨 1 기준, 오른쪽 위에서 바꿈)'], ['그림자', '최대 4개, 수명 5.25초(R 그림자 9초). Q·E 를 따라 씀']];
   for (const [a, b] of rows) {
     if (!b) { const g = document.createElement('div'); g.className = 'grp'; g.textContent = a; L.appendChild(g); continue; }
@@ -384,7 +385,7 @@ function plStepShots(dt) {
       const q = PL.qHit[d.id], twice = q && q.cid === s.cid && PL.t - q.t <= 2.0; PL.qHit[d.id] = { cid: s.cid, t: PL.t };
       plFx(twice ? 'q_tar_double' : 'q_tar', 'hit', plAtPos(d.x, 0.9, d.z, s.yaw), false, null);
       if (mine) plRecPush({ r: 'Q_hit', first, twice: !!twice, pierced: s.pierced }, d, null);
-      if (d.zed && plDmg(d, own.me, PL.dm.q * (first ? 1 : 0.6), true, 'Q') && own.ai) own.ai.event({ type: 'landed', skill: 'Q', onTarget: true, targetId: 0 });
+      if (d.zed && plDmg(d, own.me, PL.dm.q * (first ? 1 : 0.6), true, 'Q', s.cid) && own.ai) own.ai.event({ type: 'landed', skill: 'Q', onTarget: true, targetId: 0 });
       plFloat(d.x, 2.2, d.z, twice ? 'Q 적중 (두 번째)' : first ? 'Q 적중' : 'Q 관통 60%', '#e0b8ff');
     }
     s.x = p1[0]; s.y = p1[1]; s.z = p1[2]; s.trav += st;
@@ -613,7 +614,7 @@ function plStepMe(dt) {
   if (a && a.type === 'R') { const p = a.pos((now - a.t0) * 20); m.x = p.x; m.z = p.z; m.yaw = p.yaw; m.hidden = !p.vis; m.moving = false; m.tail = null; m.fin = null; m.seam = null;
     const sg = a.segs.filter(x => x.at <= now).pop(); if (sg) plClip(m.clip, sg.anim, !!sg.loop, 1, false); return; }
   // 이동: 평타 접근 / 목표
-  let dir = null, spd = PL_TIER[m.tier].v * 20 * (now < m.slowUntil ? m.slowMul : 1), canMove = !a || a.strafe; // E 둔화
+  let dir = null, spd = PL_TIER[m.tier].v * 20 * (now < m.slowUntil ? m.slowMul : 1) * (typeof PLI !== 'undefined' && !PLI.fast ? PLI.spd(m) : 1), canMove = !a || a.strafe; // E 둔화
   if (!a && m.atk) { if (plEdge(m.atk) <= PL_AA.attack1[0]) { canMove = false; if (now >= (PL.aaReady || 0)) { plSwing(m.atk); a = m.act; } else plFace(m.atk); } else dir = { x: m.atk.x - m.x, z: m.atk.z - m.z }; }
   else if (canMove && m.goal) dir = { x: m.goal.x - m.x, z: m.goal.z - m.z };
   let moving = false;
@@ -671,6 +672,7 @@ function plStep(dt) {
   plStepMe(dt); PL.me.clip.t += dt * PL.me.clip.rate;
   if (PL.za) plStepAi(dt);
   plStepShots(dt); plStepShadows(dt);
+  if (typeof PLI !== 'undefined' && !PLI.fast) PLI.tick(dt);
   for (const L of PL.fxs) plAnchor(L, false);
   for (const L of PL.fxs) L.fx.step(dt);
   for (let i = PL.fxs.length - 1; i >= 0; i--) if (PL.fxs[i].fx.finished()) { PL.fxs[i].fx.release(); PL.fxs.splice(i, 1); }
@@ -807,6 +809,7 @@ function plRecBegin() { // 기록 상태 만들기(판 초기화 없이)
   const m = PL.me, ck = id => { const e = document.getElementById(id); return !!(e && e.checked); };
   PL.rec = { on: true, t0: 0, ev: [], n: 0, lm: null, lmt: -9, created: new Date(), targets: PL.dummies.map(d => ({ id: d.id, x: d.x, z: d.z })), ai: PL.za ? { aiw: window.__AIW || null, diff: PL.duel.diff, hp: PL.duel.hp, keepDummies: PL.duel.keep, x: PL.za.me.x, z: PL.za.me.z, yaw: PL.za.me.yaw } : null,
     start: { x: m.x, z: m.z, yaw: m.yaw, tier: m.tier }, opts: { noCd: ck('plNoCd'), rank: plRank(), kill: ck('plKill'), cdr: plCdr(), as: plAs() } };
+  if (typeof PLI !== 'undefined' && !PLI.fast) Object.assign(PL.rec.opts, PLI.recOpts());
 }
 function plRecStop(autoNote) {
   const R = PL.rec; if (!R || !R.on) return; R.on = false;
@@ -940,17 +943,19 @@ async function plRecCopy(t) {
 // ================================================================ AI 제드 대결 (12-18, 2단계) — AI 판단은 zedai.js(ZedAI), 실행은 위의 기술 함수(plQ·plW·plE·plR·plSwap·plSwing)를 AI 문맥으로 호출.
 // 명령 형식은 zedai.js 머리 주석·zedai_test.html 참고: move{x,z,tier,speed,strafe} stop face{x,z,maxDeg} aim{key,aim,skip} cast{key:Q|W|E|R|AA|W2|R2|SWAP,aim,anim,castId,cdTicks,...} cd dodge net netswap note.
 // 피해 단위 = LoL 값(ZedAI.dmgOf: Q 첫 대상 100% 이후 60%·E·평타 x치명 2·약자 멸시·R 일격+저장 %), 체력은 옵션 칸(기본 3000, 양쪽 같음). 같은 팀 공격 없음(대상 = 상대 제드·허수아비).
-function plDmg(tg, src, amt, ranged, by) { // 제드 대상 피해. 반환 true = 들어감, false = 막힘(AI 회피·그물 / 이미 끝남)
+function plDmg(tg, src, amt, ranged, by, cid) { // 제드 대상 피해. 반환 true = 들어감, false = 막힘(AI 회피·그물 / 이미 끝남)
   const D = PL.duel; if (!tg.zed || tg.dead || D.over || !(amt > 0)) return false;
   const zd = tg.zd, isMe = tg === PL.zp.me;
   if (PL.t < (tg.rUntil || 0)) return false; // 궁극기 시전 중(돌진~일격): 영향 없음
-  if (zd.ai && zd.ai.onHurt({ ranged, projectile: by === 'Q', ax: src.x, az: src.z })) {
+  if (by !== 'ITEM' && by !== 'EXEC' && zd.ai && zd.ai.onHurt({ ranged, projectile: by === 'Q', ax: src.x, az: src.z })) {
     PL.aiStat.blocked = (PL.aiStat.blocked || 0) + 1; plFloat(tg.x, 2.7, tg.z, '회피', '#8fd'); plRecAi({ ai: 'hurt', by, dmg: 0, blocked: true, hp: Math.round(tg.hp) }); return false;
   }
-  tg.hp = Math.max(0, tg.hp - amt); if (tg.mark && by !== 'R' && by !== 'Rpop') tg.stored += amt; tg.flash = PL.t;
+  let loss = amt; if (typeof PLI !== 'undefined' && !PLI.fast) { amt = PLI.pre(tg, src, amt, by); loss = PLI.absorb(tg, amt, by); } // 12-19 아이템: 쇼진·방어력·월식 보호막(기본값은 건너뜀)
+  tg.hp = Math.max(0, tg.hp - loss); if (tg.mark && by !== 'R' && by !== 'Rpop') tg.stored += amt; tg.flash = PL.t;
   plFloat(tg.x, 2.7, tg.z, '-' + Math.round(amt), isMe ? '#ff8a8a' : '#ffd27a');
   if (isMe) plRun(PL.zp, () => plRecPush({ r: 'hurt', by, dmg: Math.round(amt), hp: Math.round(tg.hp) }, null, null)); else plRecAi({ ai: 'hurt', by, dmg: Math.round(amt), hp: Math.round(tg.hp) });
   if (tg.hp <= 0) plDuelEnd(tg);
+  if (typeof PLI !== 'undefined' && !PLI.fast) PLI.post(tg, src, amt, by, cid);
   return true;
 }
 function plDuelEnd(loser) {

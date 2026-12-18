@@ -145,7 +145,7 @@
   const BRAWL_D = 6.0, BRAWL_FLEE_AFTER = 140, REACT_WINDOW = 60, KITE_HI = 6.0, PROBE_LO = 8, PROBE_HI = 14;
   const ENGAGE = new Set(['wqe_ret', 'we_q', 'weq_fast', 'wwqe', 'weqw', 'weqw_tail', 'r_weq', 'r_qe_ww_e', 'wwreq', 'wrqwere_aa', 'aa_w_trade', 'aa_w_trade_b']);
   const ULT_PICKS = new Set(['r_weq', 'r_qe_ww_e', 'wwreq', 'wrqwere_aa']);
-  const POKE = new Set(['q_poke', 'wq_poke', 'aa1_poke', 'aa2_poke']);
+  const POKE = new Set(['q_poke', 'wq_poke', 'wq_cross', 'wq_cut', 'aa1_poke', 'aa2_poke']);
   const MOD_WALK = 1.015, MOD_RUN = 1.243, MOD_HOMEGUARD = 1.362, MOD_SPRINT = 1.489, SPRINT_DIST = 14, HOME_DIST = 8;
   const TIER_SPEED = [0.20, 0.30, 0.36, 0.43]; // ZedBoss.STAGE_TARGET (walk, run, homeguard, sprint) 블록/틱 — play.js PL_TIER 인덱스와 같다
   const AA_RANGES = [4.4, 6.0, 5.1], AA_RANGE = AA_RANGES[0]; // util/Combat.java:73-75
@@ -210,7 +210,9 @@
     // WQWR(초장거리 반격 불가 진입): 상대가 R 사거리 밖(WQWR_D_LO)~W+R 사거리 안(WQWR_D_HI)이고 W·Q·R 쿨 0 일 때. 예상 피해 ≥ 상대 체력 × WQWR_KILL 이면 항상, 아니면 확률 WQWR_P
     WQWR_MIN_T: 15,   // 사용자 규칙(학습 유전자 아님)
     /* 12-18 사용자 11판 분석 허점 3개(학습 유전자): 근거리 평타 맞받기 확률 / 이탈 직후 Q·E 우선 확률 / 원거리 상대 조준선 위에서 옆으로 비키기 확률 */
-    CDK_P: 0.5, CDK_D: 9.5, CDK_RET: 15, CDK_MIN_LEFT: 40, CDK_MAX: 200,   // 12-19 거리 벌려 쿨 대기(cd_kite): W·E 둘 다 쿨이면 CDK_D 띠로 물러나 좌우 잔무빙, W 쿨 ≤ CDK_RET 이면 끝
+    CDK_P: 0.5, CDK_D: 9.5, CDK_RET: 15, CDK_MIN_LEFT: 40, CDK_MAX: 200,
+    // 12-19 사용자 "W 를 이용해 스킬 적중" + "사거리 안인데 스킬을 안 날림": W 로 각도(CROSS)·길목(CUT)을 만들어 Q, W 로 다가가 E, 근접 띠에서 준비된 E/Q 사용(10틱·8틱마다 확률)
+    WCROSS_P: 0.5, WCROSS_ANG: 35, WCROSS_LAT: 0.03, WCUT_P: 0.6, WCUT_LEAD: 10, WE_HIT_P: 0.6, CLOSE_SKILL_P: 0.5,   // 12-19 거리 벌려 쿨 대기(cd_kite): W·E 둘 다 쿨이면 CDK_D 띠로 물러나 좌우 잔무빙, W 쿨 ≤ CDK_RET 이면 끝
     AA_TRADE_P: 0.6, EXIT_POKE_P: 0.6, FAR_SIDESTEP_P: 0.5, FAR_SIDE_D: 10, FAR_SIDE_LEN: 5, FAR_SIDE_LEAD: 20,
     WQWR_KILL_P: 0.4, R_DODGE_P: 0.7,   // 사용자 팁 = 선택지+처음 가중치(고정 아님): 확률로 다른 선택지와 경쟁, 자기 대전이 조정
     WQWR_D_LO: 14.2, WQWR_D_HI: 26, WQWR_KILL: 0.7, WQWR_P: 0.2,
@@ -221,7 +223,9 @@
   (function () {
     const add = c => { COMBOS[c.name] = c; };
     add(new Combo('ww_dodge', 14, 0).w(0, 'SIDE').swapA(4, 3, 'W_SHADOW'));                         // §5 WW: 위협 진행 방향 옆으로 W → 도착 즉시 W2
-    add(new Combo('weq_slow', 40, 0).w(0, 'BESIDE').afterCancel().eA(0).qA(2, true));             // 장거리 WE 둔화 → 둔화 남은 동안 Q(예측)
+    add(new Combo('weq_slow', 40, 0).w(0, 'BESIDE').afterCancel().eA(0).qA(2, true));
+    add(new Combo('wq_cross', 26, 8).w(0, 'CROSS').qA(2, true));   // 12-19 상대 옆걸음 방향 옆으로 W → 본체·그림자 Q 가 십자로 교차(옆걸음으로 못 피함)
+    add(new Combo('wq_cut', 26, 8).w(0, 'CUT').qA(2, true));       // 12-19 물러나는 상대의 앞길(예측 위치 앞)에 W → 가까운 그림자 Q             // 장거리 WE 둔화 → 둔화 남은 동안 Q(예측)
     add(new Combo('wqwr', 80, 0).w(0, 'TOWARD').qA(2, true).swapA(1, 3, 'W_SHADOW').rA(0, 14).eA(1).comboA(6, 0)); // 초장거리 W→Q→W2→R(R 무적 0.95초로 반격 전에 진입)→E·평타, 이후 R2 판단은 tryR2
     add(new Combo('r_dodge', 30, 0).r(0, 0));                                                     // 궁극기 돌파(위협 피해 무시) — 뒤엔 R2 판단(tryR2)
     add(new Combo('swap_dodge', 8, 0).swap(0, NA.SWAP_DELAY, 'DODGE'));                           // 그림자 교체 회피
@@ -411,6 +415,10 @@
         case 'BESIDE': { if (R.sgn === undefined) R.sgn = rnd.bool(); const perp = vmul(V(-dir.z, dir.x), R.sgn ? 2.5 : -2.5); dest = vadd(to, perp); break; }
         case 'BEYOND': { if (R.sgn === undefined) R.sgn = rnd.bool(); const a = (R.sgn ? 35 : -35) * D2R; dest = vadd(to, vmul(V(dir.x * Math.cos(a) - dir.z * Math.sin(a), dir.x * Math.sin(a) + dir.z * Math.cos(a)), 3.5)); break; }
         case 'AT': dest = to; break;
+        case 'CROSS': { // 상대 옆걸음 쪽으로 WCROSS_ANG 도 틀어 min(14, d) 거리 → 그림자→상대 선이 본체→상대 선과 크게 엇갈림
+          if (R.sgn === undefined) R.sgn = foeLat >= 0; const a = (R.sgn ? 1 : -1) * NA.WCROSS_ANG * D2R, L = Math.min(14, d);
+          dest = vadd(from, vmul(V(dir.x * Math.cos(a) - dir.z * Math.sin(a), dir.x * Math.sin(a) + dir.z * Math.cos(a)), L)); break; }
+        case 'CUT': { const lead = vadd(to, vmul(vadd(vmul(dir, foeRadial), vmul(V(-dir.z, dir.x), foeLat)), NA.WCUT_LEAD)); const u = vsub(lead, from), ul = vlen(u); dest = ul > 6 ? vsub(lead, vmul(u, 5 / ul)) : lead; break; }
         case 'SIDE': { // 12-19 리뷰3: 그림자 2.5칸/틱 → W 판정 틱 + 교체 지연 2틱 안에 도착하도록 위협 eta 로 거리 제한(eta 모르면 WW_DIST)
           if (R.sd === undefined) { R.sd = NA.WW_DIST; if (fullD && wwEta > 0) R.sd = Math.min(14, Math.max(NA.WW_DIST, 2.5 * (wwEta - (judgeT || 0) - 2))); wwEta = -1; }
           dest = vadd(from, vmul(wSide, R.sd)); break; }
@@ -1046,7 +1054,7 @@
     const foeRatio = () => (F && F.maxHp > 0 ? clamp(F.hp / F.maxHp, 0, 1) : 1);
     const ahead = () => NA.OFF.ahead || hpRatio() >= foeRatio() - NA.AHEAD_TOL;
     const foeRetreating = () => foeRadial > NA.FOE_RETREAT_V;
-    let aaTradeNext = 0, lastCloseT = -999, exitPokeEp = -1, sideNext = 0;   /* 허점 3개 상태 */
+    let aaTradeNext = 0, lastCloseT = -999, exitPokeEp = -1, sideNext = 0, foeLat = 0, wHitNext = 0, closeSkNext = 0;   /* 허점 3개 상태 */
     function skipCd(r, k) { // 새 규칙: 쿨이 안 돈 단계는 건너뜀(궁극기 연계·광란은 원본대로 쿨 무시). W 는 회피 구간에 쿨이 풀림
       if (frenzyOn || r.def.ultimate) return false;
       const c = k === 'W' ? b.wCd : k === 'Q' ? b.qCd : k === 'E' ? b.eCd : b.rCd;
@@ -1062,7 +1070,7 @@
       if (foePrev) {
         const mv = vsub(p, foePrev), ml = vlen(mv);
         if (ml > NA.TELE_MIN) { fw = now + NA.FOE_W_CD_EST; rule('foe_tele'); } // 상대 W2(교체)로 추정 → W 쿨 시작 추정
-        else { const u = vnorm(vsub(p, pos())); foeRadial = foeRadial * 0.7 + vdot(mv, u) * 0.3; }
+        else { const u = vnorm(vsub(p, pos())); foeRadial = foeRadial * 0.7 + vdot(mv, u) * 0.3; foeLat = foeLat * 0.7 + (mv.x * -u.z + mv.z * u.x) * 0.3; }
       }
       foePrev = p;
       const pn = (f.projectiles || []).length;
@@ -1267,6 +1275,13 @@
       if (est >= F.hp * NA.WQWR_KILL) return rnd.next() < NA.WQWR_KILL_P;
       return ahead() && rnd.next() < NA.WQWR_P;
     }
+    function wqPick(d, slow) { // 12-19 Q 를 쏠 때 W 로 적중 각 만들기: 물러나면 길목(CUT), 옆걸음이면 교차(CROSS), 아니면 기존 wq_poke/q_poke
+      if (b.wCd > 0) { rule('wq_no_w'); return 'q_poke'; }
+      if (slow) return !foeRetreating() && rnd.next() < WQ_CHANCE[di()] ? 'wq_poke' : 'q_poke'; // 리뷰: 둔화 때는 예전 그대로
+      if (foeRetreating() && d >= 9 && d <= 19 && rnd.next() < NA.WCUT_P) { rule('w_cut_q'); return 'wq_cut'; }
+      if (d >= 7 && d <= 19.5 && Math.abs(foeLat) >= NA.WCROSS_LAT && rnd.next() < NA.WCROSS_P) { rule('w_cross_q'); return 'wq_cross'; }
+      return !foeRetreating() && rnd.next() < WQ_CHANCE[di()] ? 'wq_poke' : 'q_poke';
+    }
     function decideNew(t, d, n) {
       if (b.anim !== 0) return false;
       if (mainLink(t, d, n)) return true;
@@ -1280,6 +1295,7 @@
         }
         /* 허점1: 불리해도 상대가 평타 사거리 안이고 내 평타가 준비면 확률로 맞받아 친다(체력 차 0.3 초과면 절반) */
         if (!frenzyOn && b.cbCd <= 0 && n >= aaTradeNext && inAARange(t, AA_RANGE)) { aaTradeNext = n + 8; if (rnd.next() < NA.AA_TRADE_P * (foeRatio() - hpRatio() > 0.3 ? 0.5 : 1)) { rule('aa_trade'); start(rnd.next() < AA2_CHANCE[di()] ? 'aa2_brawl' : 'aa1_brawl'); return true; } }
+        if (!frenzyOn && n >= closeSkNext) { closeSkNext = n + 8; const eOk = b.eCd <= 0 && edgeDist3(t) <= 5.5, qOk = b.qCd <= 0 && d >= 2; if ((eOk || qOk) && rnd.next() < NA.CLOSE_SKILL_P) { rule('close_skill'); start(eOk ? 'e_fast' : 'q_poke'); return true; } } // 12-19 불리·cd_kite 여도 사거리 안 준비된 E/Q 는 쓴다
         if (d >= 3) { if (band36Since < 0) band36Since = n; if (n - band36Since < NA.BAND36_GRACE) return false; } // 3~6블록에 오래 머물지 않기
         if (!NA.OFF.exit && n >= exitNext && exitNow(t, d, n)) return true;
         if (d <= AA_RANGE + 0.6 && brawlAct(t, d, n)) { rule('cornered_trade'); return true; } // 이탈 수단이 없고 상대가 붙어 쫓아오면 맞받기
@@ -1290,7 +1306,10 @@
       const slow = !!(F && F.slowed && (F.slowLeft === undefined || F.slowLeft >= NA.SLOW_MIN_LEFT));
       if (wqwrOk(t, d)) { rule('entry_wqwr'); start('wqwr'); return true; }
       if (!slow && b.wCd <= 0 && b.eCd <= 0 && b.qCd <= 0 && d >= NA.WESLOW_D_LO && d <= NA.WESLOW_D_HI && rnd.next() < NA.WESLOW_P) { rule('we_slow_q'); start('weq_slow'); return true; }
-      if (b.qCd <= 0 && d <= (slow ? NA.Q_SLOW_D : NA.ORBIT_Q_D_HI) && (slow || d <= NA.Q_FAR_D || rnd.next() < NA.Q_FAR_P)) { if (slow) rule('q_slow'); rule(foeRetreating() ? 'q_vs_retreat' : 'q_poke'); start(b.wCd <= 0 && !foeRetreating() && rnd.next() < WQ_CHANCE[di()] ? 'wq_poke' : 'q_poke'); return true; }
+      if (b.wCd <= 0 && n >= wHitNext) { wHitNext = n + 10; // 12-19 W 로 적중 각 만들기
+        if (b.eCd <= 0 && b.qCd > 0 && d >= 6.5 && d <= 16 && (fw - n >= NA.ENTRY_FOE_W_TICKS || t.hp <= t.maxHp * LOW_HP) && rnd.next() < NA.WE_HIT_P) { rule('w_e_hit'); start('we_q'); return true; }
+      }
+      if (b.qCd <= 0 && d <= (slow ? NA.Q_SLOW_D : NA.ORBIT_Q_D_HI) && (slow || d <= NA.Q_FAR_D || rnd.next() < NA.Q_FAR_P)) { if (slow) rule('q_slow'); rule(foeRetreating() ? 'q_vs_retreat' : 'q_poke'); start(wqPick(d, slow)); return true; }
       if (entryNewOk(t, d, n)) { const pick = chooseEngageNew(t); if (pick) { rule('entry_' + pick); start(pick); return true; } }
       return false;
     }
@@ -1414,7 +1433,7 @@
     }
     function snapshot() {
       return { now, state: S, mode, runner: b.runner ? b.runner.def.name + '@' + b.runner.tick : null, anim: b.anim, gap: b.gap, cd: { Q: b.qCd, W: b.wCd, E: b.eCd, R: b.rCd, AA: b.cbCd }, hitSpeedLv: b.hitSpeedLv,
-        evading: P.evading, net: P.netPhase, newai: NEW ? NS : null, frenzy: frenzyOn, ml: ML.ph, foeEst: { Q: fq - now, W: fw - now, E: fe - now, R: fr - now, radial: +foeRadial.toFixed(3) }, entryAt, lockUntil, retreatMode, counts: Object.assign({}, b.counts), vanish: b.vanish, markTicks: b.markTicks };
+        evading: P.evading, net: P.netPhase, newai: NEW ? NS : null, frenzy: frenzyOn, ml: ML.ph, foeEst: { Q: fq - now, W: fw - now, E: fe - now, R: fr - now, radial: +foeRadial.toFixed(3), lat: +foeLat.toFixed(3) }, entryAt, lockUntil, retreatMode, counts: Object.assign({}, b.counts), vanish: b.vanish, markTicks: b.markTicks };
     }
     return { tick, onHurt, event, reset() { reset(); b.gap = 0; }, snapshot, _b: b, _P: P };
   }
