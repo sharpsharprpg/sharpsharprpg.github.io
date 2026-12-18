@@ -9,9 +9,13 @@
 { const b = buildPlayList; buildPlayList = function (L) { b(L); for (const r of L.querySelectorAll('.row')) if (/위쪽 체크/.test(r.textContent)) r.remove(); }; } // 숨긴 이펙트 룸 조작 설명 줄 빼기
 // 불러오기 속도: 원본 playEnter 는 이펙트·동작 파일 200여 개를 하나씩 차례로 받는다(로컬은 0.7초지만 인터넷에선 왕복 지연 × 200).
 // 동작(zLoadAnim: 받는 중인 것을 공유하므로 동시에 불러도 안전)은 한꺼번에, 이펙트(loadDef: 받는 중 공유가 없음)는 원본처럼 차례로 — 둘을 동시에 진행.
+// app.js getJSON 은 cache:'no-store' 라 브라우저 캐시를 안 쓴다 → 미리 받은 JSON(SH_PRE)이 있으면 그것을 한 번 쓴다(없거나 실패면 원래대로 받음)
+const SH_PRE = {};
+{ const gj = getJSON; getJSON = function (url) { const p = SH_PRE[url]; if (!p) return gj(url); delete SH_PRE[url]; return p.then(j => j === undefined ? gj(url) : j); }; }
 { const pe = playEnter; playEnter = function () {
   if (!PL.ready && !PL.loading) PL.loading = (async () => {
-    const fx = (async () => { for (const f of PL_FX) await loadDef(f); })();
+    // 이펙트는 원본처럼 차례로 읽되, 그 전에 이펙트·메시·그림 파일(preload.json)을 한꺼번에 받아 브라우저 캐시에 넣어 둔다 → 차례 읽기는 캐시에서(인터넷 왕복 72번 → 1번 묶음)
+    const fx = (async () => { try { const L = await (await fetch('preload.json')).json(); await Promise.all(L.map(u => /\.json$/.test(u) ? (SH_PRE[u] = fetch(u).then(r => r.ok ? r.json() : undefined).catch(() => undefined)) : fetch(u).then(r => r.arrayBuffer()).catch(() => { }))); } catch (e) { } for (const f of PL_FX) await loadDef(f); })();
     await Promise.all([fx, Promise.all(PL_ANIM.map(a => zLoadAnim(a))), Promise.all(PL_SEAM_CLIPS.filter(a => Z.index[a]).map(a => zLoadAnim(a)))]);
     plReset(); PL.ready = true; window.__readyMs = Math.round(performance.now()); // 준비까지 걸린 시간(측정용)
   })();
