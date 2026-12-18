@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+
+<title>Galaxy Slayer 연습장</title>
+<meta name="claude:search" content="Galaxy Slayer 연습장은 마인크래프트 모드팩 보스 Galaxy Slayer 를 직접 조작해 보는 3D 연습장입니다. 우클릭 이동과 Q W E R 기술로 허수아비나 AI 상대와 싸우고, 공격 순서를 기록해 보스 AI 패턴 수집에 보냅니다. 어두운 바닥 위 3D 캐릭터와 기술 칸이 있는 액션 게임 화면입니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0d12;color:#d7dbe6;font:13px/1.4 'IBM Plex Sans KR','IBM Plex Sans','Malgun Gothic','Segoe UI',sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+#app{display:flex;height:100%}
+#side{width:300px;min-width:240px;display:flex;flex-direction:column;border-right:1px solid #232838;background:#10131b}
+#sideTop{padding:8px 10px;border-bottom:1px solid #232838}
+#sideTop h1{margin:0;font-size:17px;color:#fff}
+#sideTop p{margin:4px 0 0;color:#8892b0;font-size:12px}
+#list{flex:1;overflow-y:auto}
+.row{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid #181c28}
+.row .nm{flex:1;min-width:0}
+.row .nm small{color:#7d86a3}
+.grp{padding:3px 8px;background:#0c0f16;color:#6f7896;font-size:11px;position:sticky;top:0;z-index:1}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 10px;background:#10131b;border-bottom:1px solid #232838}
+#bar label{display:flex;align-items:center;gap:3px;white-space:nowrap}
+button.b{padding:3px 10px;border:1px solid #2c3350;background:#1a2033;color:#d7dbe6;border-radius:4px;cursor:pointer;font:inherit}
+button.b:hover{background:#25304f}button.b.on{background:#2f4b8a;border-color:#5a7cd0}
+#cv{flex:1;min-height:0;position:relative}
+canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;left:10px;top:8px;pointer-events:none;text-shadow:0 1px 2px #000;font-size:13px}
+#note{position:absolute;left:10px;bottom:8px;color:#8892b0;pointer-events:none;font-size:12px;text-shadow:0 1px 2px #000;max-width:70%}
+#status{color:#9aa}
+#toast{position:absolute;right:12px;top:10px;background:#1f6a3a;color:#fff;padding:5px 10px;border-radius:4px;opacity:0;transition:opacity .3s;pointer-events:none}
+/* 이 연습장에서 안 쓰는 이펙트 룸 조작(스크립트가 참조하므로 숨기기만) */
+.hide{display:none!important}
+#shState{color:#ffcf8a}
+#plRecPanel textarea{width:100%;height:70px;background:#0c0f16;color:#d7dbe6;border:1px solid #2c3350;font:12px monospace}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <div id="sideTop">
+      <h1>Galaxy Slayer 연습장</h1>
+      <p>보스 AI 패턴 수집용 연습장입니다. 오른쪽 위 「● 기록 시작」으로 플레이를 기록하면 제작자에게 모입니다.</p>
+      <p id="shState">기록 저장소 확인 중…</p>
+      <span class="hide"><button class="tab" data-tab="play">플레이</button><button class="b" id="copyBtn"></button><button class="b" id="clearBtn"></button><span id="sum"></span></span>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div id="main">
+    <div id="bar">
+      <button class="b" id="playBtn">일시정지</button>
+      <button class="b" id="stopBtn" title="판을 처음 상태로">처음부터</button>
+      <span class="hide">
+      <label><input type="checkbox" id="loopCk"></label><label><input type="checkbox" id="packCk"></label>
+      <button class="b spd" data-s="0.25"></button><button class="b spd" data-s="0.5"></button><button class="b spd on" data-s="1"></button>
+      <button class="b cam" data-c="front"></button><button class="b cam" data-c="top"></button><button class="b cam" data-c="side"></button>
+      <label><input type="checkbox" id="flyCk" checked></label><label><input type="checkbox" id="followCk" checked></label>
+      <label><input type="checkbox" id="zedCk" checked></label><label><input type="checkbox" id="shadowCk" checked></label>
+      <label><input type="checkbox" id="bindCk"></label><label><input type="checkbox" id="humanCk"></label>
+      <input type="number" id="zedScale" value="1"><input type="range" id="prog" min="0" max="1000" value="0"><span id="tm"></span>
+      </span>
+      <span id="status"></span>
+    </div>
+    <div id="cv"><canvas id="gl"></canvas><div id="hud"></div><div id="note"></div><div id="toast"></div></div>
+  </div>
+</div>
+<script src="zed3d.js"></script>
+<script src="zedai.js"></script>
+<script src="play.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+<script src="backend.js"></script>
+<script src="share.js"></script>
+</body>
+</html>

@@ -1,0 +1,313 @@
+{
+"ba_cas_1": {
+"state": "used",
+"src": [
+"combo/Acts.java"
+]
+},
+"ba_cas_2": {
+"state": "used",
+"src": [
+"combo/Acts.java"
+]
+},
+"ba_cas_3": {
+"state": "used",
+"src": [
+"combo/Acts.java"
+]
+},
+"ba_cas_4": {
+"state": "used",
+"src": [
+"combo/Acts.java"
+]
+},
+"ba_tar": {
+"state": "used",
+"src": [
+"combo/Acts.java"
+]
+},
+"base_recall_symbolvanish": {
+"state": "used",
+"src": [
+"entity/ZedRecall.java"
+]
+},
+"base_recallchannel": {
+"state": "used",
+"src": [
+"entity/ZedRecall.java"
+]
+},
+"clone_idle": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java",
+"entity/ZedPatterns.java",
+"entity/ZedShadow.java"
+]
+},
+"clonedeath": {
+"state": "used",
+"src": [
+"entity/ZedShadow.java"
+]
+},
+"cloneswap": {
+"state": "used",
+"src": [
+"combo/Acts.java",
+"entity/ZedPatterns.java"
+]
+},
+"e_cas": {
+"state": "used",
+"src": [
+"combo/Acts.java"
+]
+},
+"e_tar": {
+"state": "used",
+"src": [
+"combo/Acts.java"
+]
+},
+"passive_proc_tar": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java"
+]
+},
+"q_mis": {
+"state": "used",
+"src": [
+"entity/RazorShuriken.java"
+]
+},
+"q_tar": {
+"state": "used",
+"src": [
+"entity/RazorShuriken.java"
+]
+},
+"q_tar_double": {
+"state": "used",
+"src": [
+"entity/RazorShuriken.java"
+]
+},
+"r__child_slashes": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java"
+]
+},
+"r_buf_tell": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java"
+]
+},
+"r_cas": {
+"state": "used",
+"src": [
+"combo/Acts.java"
+]
+},
+"r_cloneswap_buf": {
+"state": "used",
+"src": [
+"combo/Acts.java"
+]
+},
+"r_dash": {
+"state": "used",
+"src": [
+"combo/Acts.java"
+]
+},
+"r_tar_delayeddamage": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java"
+]
+},
+"r_tar_impact": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java"
+]
+},
+"r_tar_pop_kill": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java"
+]
+},
+"r_tar_pop_nokill": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java"
+]
+},
+"r_tar_targetmarker": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java"
+]
+},
+"r_target_tell": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java"
+]
+},
+"w_cloneswap_buf": {
+"state": "used",
+"src": [
+"entity/ZedPatterns.java",
+"entity/ZedShadow.java"
+]
+},
+"w_mis": {
+"state": "used",
+"src": [
+"combo/Acts.java",
+"entity/ZedPatterns.java"
+]
+},
+"w_tar": {
+"state": "used",
+"src": [
+"entity/ZedPatterns.java",
+"entity/ZedShadow.java"
+]
+},
+"z_death_dissolve": {
+"state": "used",
+"src": [
+"client/vfx/VfxDissolve.java"
+]
+},
+"z_death_portal": {
+"state": "used",
+"src": [
+"entity/ZedBoss.java"
+]
+},
+"z_recall_slash_01": {
+"state": "used",
+"src": [
+"entity/ZedRecall.java"
+]
+},
+"z_recall_slash_02": {
+"state": "used",
+"src": [
+"entity/ZedRecall.java"
+]
+},
+"z_recall_spin_03": {
+"state": "used",
+"src": [
+"entity/ZedRecall.java"
+]
+},
+"z_suit_off": {
+"state": "used",
+"src": [
+"client/vfx/VfxDissolve.java"
+]
+},
+"z_suit_on": {
+"state": "used",
+"src": [
+"client/vfx/VfxDissolve.java"
+]
+},
+"q_mis_child_trail": {
+"state": "child",
+"parent": [
+"q_mis"
+]
+},
+"r_child_glow": {
+"state": "child",
+"parent": [
+"r_tar_targetmarker"
+]
+},
+"base_death": {
+"state": "unused"
+},
+"base_haste": {
+"state": "unused"
+},
+"base_idle_meditate": {
+"state": "unused"
+},
+"base_idle_shuriken": {
+"state": "unused"
+},
+"base_p_timer_ring_10s": {
+"state": "off",
+"note": "entity/ZedBoss.java"
+},
+"base_passive_stage1": {
+"state": "unused"
+},
+"base_shadow_tc_green": {
+"state": "unused"
+},
+"base_shadow_tc_red": {
+"state": "unused"
+},
+"base_shadowindicatorfar": {
+"state": "unused"
+},
+"base_shadowindicatormed": {
+"state": "unused"
+},
+"base_shadowindicatornearbloop": {
+"state": "unused"
+},
+"base_vortexappear": {
+"state": "unused"
+},
+"deathvanish1": {
+"state": "unused"
+},
+"deathvanish2": {
+"state": "unused"
+},
+"e_cas_orig": {
+"state": "unused"
+},
+"idle_weapons_hands": {
+"state": "unused"
+},
+"r_tell_child_fx": {
+"state": "unused"
+},
+"z_joke_dirt": {
+"state": "unused"
+},
+"z_joke_fire": {
+"state": "unused"
+},
+"z_joke_goo": {
+"state": "unused"
+},
+"z_joke_orb": {
+"state": "unused"
+},
+"z_laugh_spark": {
+"state": "unused"
+},
+"z_spawn_portal": {
+"state": "off",
+"note": "entity/ZedBoss.java"
+}
+}

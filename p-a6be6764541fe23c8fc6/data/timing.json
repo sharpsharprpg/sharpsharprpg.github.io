@@ -1,0 +1,394 @@
+{
+ "actions": {
+  "combo": {
+   "len": 56,
+   "judge": [
+    6,
+    17,
+    25
+   ],
+   "cancel": 11
+  },
+  "shuriken": {
+   "len": 17,
+   "judge": [
+    5
+   ],
+   "cancel": 9,
+   "lock": 2
+  },
+  "shuriken_fast": {
+   "len": 17,
+   "judge": [
+    5
+   ],
+   "cancel": 9,
+   "lock": 2
+  },
+  "shadow_cast": {
+   "len": 17,
+   "judge": [
+    4
+   ],
+   "cancel": 5
+  },
+  "shadow_cast_fast": {
+   "len": 17,
+   "judge": [
+    4
+   ],
+   "cancel": 5
+  },
+  "slash": {
+   "len": 10,
+   "judge": [
+    0
+   ],
+   "cancel": 6
+  },
+  "slash_fast": {
+   "len": 10,
+   "judge": [
+    0
+   ],
+   "cancel": 6
+  },
+  "mark_vanish": {
+   "len": 14
+  },
+  "mark_dash": {
+   "len": 18
+  },
+  "mark_strike": {
+   "len": 22,
+   "judge": [
+    10
+   ]
+  },
+  "attack1": {
+   "len": 43,
+   "judge": [
+    6
+   ],
+   "cancel": 11
+  },
+  "attack2": {
+   "len": 44,
+   "judge": [
+    6
+   ],
+   "cancel": 9
+  },
+  "attack3": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "death": {
+   "len": 82
+  },
+  "strike3": {
+   "len": 41,
+   "judge": [
+    6
+   ],
+   "cancel": 7
+  },
+  "strike4": {
+   "len": 40,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "passive1": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "passive2": {
+   "len": 29,
+   "judge": [
+    6
+   ],
+   "cancel": 7
+  },
+  "passive3": {
+   "len": 29,
+   "judge": [
+    6
+   ],
+   "cancel": 7
+  },
+  "shadow_cast_move": {
+   "len": 17,
+   "judge": [
+    4
+   ],
+   "cancel": 5
+  },
+  "shuriken_90": {
+   "len": 17,
+   "judge": [
+    5
+   ],
+   "cancel": 9,
+   "lock": 2
+  },
+  "shuriken_180": {
+   "len": 17,
+   "judge": [
+    5
+   ],
+   "cancel": 9,
+   "lock": 2
+  },
+  "shuriken_m90": {
+   "len": 17,
+   "judge": [
+    5
+   ],
+   "cancel": 9,
+   "lock": 2
+  },
+  "shuriken_m180": {
+   "len": 17,
+   "judge": [
+    5
+   ],
+   "cancel": 9,
+   "lock": 2
+  },
+  "shadow_cast_90": {
+   "len": 17,
+   "judge": [
+    4
+   ],
+   "cancel": 5
+  },
+  "shadow_cast_m90": {
+   "len": 17,
+   "judge": [
+    4
+   ],
+   "cancel": 5
+  },
+  "shadow_cast_180": {
+   "len": 17,
+   "judge": [
+    4
+   ],
+   "cancel": 5
+  },
+  "shadow_cast_m180": {
+   "len": 17,
+   "judge": [
+    4
+   ],
+   "cancel": 5
+  },
+  "slash_0": {
+   "len": 10,
+   "judge": [
+    0
+   ],
+   "cancel": 6
+  },
+  "slash_90": {
+   "len": 10,
+   "judge": [
+    0
+   ],
+   "cancel": 6
+  },
+  "slash_m90": {
+   "len": 10,
+   "judge": [
+    0
+   ],
+   "cancel": 6
+  },
+  "slash_180": {
+   "len": 10,
+   "judge": [
+    0
+   ],
+   "cancel": 6
+  },
+  "slash_m180": {
+   "len": 10,
+   "judge": [
+    0
+   ],
+   "cancel": 6
+  },
+  "attack1_0": {
+   "len": 43,
+   "judge": [
+    6
+   ],
+   "cancel": 11
+  },
+  "attack1_90": {
+   "len": 43,
+   "judge": [
+    6
+   ],
+   "cancel": 11
+  },
+  "attack1_m90": {
+   "len": 43,
+   "judge": [
+    6
+   ],
+   "cancel": 11
+  },
+  "attack1_180": {
+   "len": 43,
+   "judge": [
+    6
+   ],
+   "cancel": 11
+  },
+  "attack1_m180": {
+   "len": 43,
+   "judge": [
+    6
+   ],
+   "cancel": 11
+  },
+  "attack2_0": {
+   "len": 44,
+   "judge": [
+    6
+   ],
+   "cancel": 9
+  },
+  "attack2_90": {
+   "len": 44,
+   "judge": [
+    6
+   ],
+   "cancel": 9
+  },
+  "attack2_m90": {
+   "len": 44,
+   "judge": [
+    6
+   ],
+   "cancel": 9
+  },
+  "attack2_180": {
+   "len": 44,
+   "judge": [
+    6
+   ],
+   "cancel": 9
+  },
+  "attack2_m180": {
+   "len": 44,
+   "judge": [
+    6
+   ],
+   "cancel": 9
+  },
+  "attack3_0": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "attack3_90": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "attack3_m90": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "attack3_180": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "attack3_m180": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "passive1_0": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "passive1_90": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "passive1_m90": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "passive1_180": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  },
+  "passive1_m180": {
+   "len": 36,
+   "judge": [
+    5
+   ],
+   "cancel": 7
+  }
+ },
+ "split_attack": true,
+ "attack_starts": [
+  0,
+  11,
+  20
+ ],
+ "moves": {
+  "walk": {
+   "stride": 4.7669,
+   "loop": 19
+  },
+  "run": {
+   "stride": 5.2481,
+   "loop": 20
+  },
+  "sprint": {
+   "stride": 10.7119,
+   "loop": 25
+  },
+  "homeguard": {
+   "stride": 6.67,
+   "loop": 23
+  }
+ }
+}
