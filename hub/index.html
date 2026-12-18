@@ -1,4 +1,261 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head>
+<meta charset="utf-8">
+<script>window.I18N_CFG={"anchor": ".brand", "ready": true};</script>
+<script id="i18n-en" type="application/json">{"SharpSharp\u0020RPG 모드팩":"SharpSharp\u0020RPG Modpack","SharpSharp 위키":"SharpSharp Wiki","SharpSharp 위키 허브":"SharpSharp Wiki Hub","계산":"Calculation","냉병기 위키":"Melee Weapon Wiki","누이구루미 위키":"Plush Wiki","데미지 계산기":"Damage Calculator","마법 위키":"Magic Wiki","모드팩 디스코드 방문하기 ↗":"Visit the Modpack Discord ↗","몬스터 위키":"Monster Wiki","방어구 위키":"Armor Wiki","성장":"Growth","세계":"World","수집":"Collection","음식 위키":"Food Wiki","장비":"Equipment","장신구 위키":"Accessory Wiki","조작":"Controls","증강 위키":"Augment Wiki","총기 위키":"Gun Wiki","키 배치도":"Key Layout","패치노트":"Patch Notes"}</script>
+<script id="i18n-ja" type="application/json">{"SharpSharp\u0020RPG 모드팩":"SharpSharp\u0020RPG モッドパック","SharpSharp 위키":"SharpSharp Wiki","SharpSharp 위키 허브":"SharpSharp Wiki一覧","계산":"計算","냉병기 위키":"近接武器Wiki","누이구루미 위키":"ぬいぐるみWiki","데미지 계산기":"ダメージ計算機","마법 위키":"魔法Wiki","모드팩 디스코드 방문하기 ↗":"モッドパックのDiscordを訪問 ↗","몬스터 위키":"モンスターWiki","방어구 위키":"防具Wiki","성장":"成長","세계":"ワールド","수집":"収集","음식 위키":"食べ物Wiki","장비":"装備","장신구 위키":"アクセサリーWiki","조작":"操作","증강 위키":"オーグメントWiki","총기 위키":"銃Wiki","키 배치도":"キー配置図","패치노트":"パッチノート"}</script>
+<script id="i18n-runtime">/* 12-19 사용자: "번역된 것을 토대로 위키에 버튼 jp/en/kr을 만들고, 각 번역들에 따라 위키의 언어가 바뀔 수 있게 하자"
+   방식: 위키 코드·데이터는 한국어 그대로 두고(코드가 한국어 문장을 비교·정규식으로 읽는 곳이 있음),
+   화면에 그려진 글자(텍스트 노드·title·placeholder·aria-label·alt)만 사전으로 바꾼다.
+   사전 키 = 앞뒤 공백 뺀 글자에서 숫자를 {0},{1}… 로 바꾼 것. 번역문의 {n} 자리에 원래 숫자를 그대로 넣는다.
+   빌드: wiki_tools/i18n/wk_i18n.py 가 이 파일과 사전(i18n-en, i18n-ja)을 위키 HTML 에 넣는다. */
+(function(){
+  const KEY = 'sharpsharp_wiki_lang';
+  const LANGS = [['ko','KR'],['en','EN'],['ja','JP']];
+  let lang = 'ko';
+  try{
+    const q = new URLSearchParams(location.search).get('lang');
+    if(q && /^(ko|en|ja)$/.test(q)){ lang = q; localStorage.setItem(KEY, q); }
+    else { const s = localStorage.getItem(KEY); if(s && /^(ko|en|ja)$/.test(s)) lang = s; }
+  }catch(e){}
+  const COLLECT = (function(){ try{ return new URLSearchParams(location.search).get('i18n') === 'collect'; }catch(e){ return false; } })();
+  const H = /[가-힣ㄱ-ㆎ]/;
+  const NUM = /[+\-−]?\d+(?:[.,]\d+)*/g;
+  function norm(s){
+    const nums = [];
+    let i = 0;
+    const k = s.replace(NUM, m => { nums.push(m); return '{' + (i++) + '}'; });
+    return [k, nums];
+  }
+  let DICT = null;
+  if(lang !== 'ko'){
+    try{ const el = document.getElementById('i18n-' + lang); if(el) DICT = JSON.parse(el.textContent); }catch(e){ DICT = null; }
+  }
+  // 위키별 설정(wk_i18n.py 가 window.I18N_CFG 로 넣음): anchor = 언어 버튼을 둘 요소 선택자(그 뒤에 넣음), skip = 번역하지 않을 영역(수정자 수정 칸 등)
+  const CFG = window.I18N_CFG || {};
+  const SKIP = '.i18n-skip, #edit-box, [contenteditable]' + (CFG.skip ? ', ' + CFG.skip : '');
+  const ANCHORS = (CFG.anchor ? [CFG.anchor] : []).concat(['.ed-switch', 'a.hub-link', 'a[href*="sharpsharprpg.github.io/hub"]', 'a[href*="Ms7AaGc4EpWaVbBbcyqHPK"]']);
+  const SEEN = COLLECT ? new Map() : null;   // 수집 모드: 키 → 원문 예시
+  const MISS = new Set();
+  function look(core){
+    let v = DICT[core];
+    if(v != null) return v;
+    const [k, nums] = norm(core);
+    v = DICT[k];
+    if(v == null) return null;
+    return v.replace(/\{(\d+)\}/g, (m, n) => nums[+n] != null ? nums[+n] : m);
+  }
+  // 이어 붙인 글자("이름 — 불러오는 중", "개머리판 · 흔들림 제어 25%")는 구분자로 나눠 조각마다 찾는다
+  // 큰 구분자부터 나눈다: ' · ' > ' — ' > '\n' > ': ' > ' → ' > ' / '. 조각마다 숫자 번호는 0부터 다시(빌드 keys.py 와 같은 규칙)
+  const SEPS = [' · ', ' — ', '\n', ': ', ' → ', ' / '];
+  function trParts(s, depth){
+    const v = look(s);
+    if(v != null) return v;
+    for(let i = depth; i < SEPS.length; i++){
+      const sp = SEPS[i];
+      if(s.indexOf(sp) < 0) continue;
+      const parts = s.split(sp);
+      const out = [];
+      let ok = true;
+      for(const p of parts){
+        const t = p.trim();
+        if(!t || !H.test(t)){ out.push(p); continue; }
+        const r = trParts(t, i + 1);
+        if(r == null){ ok = false; break; }
+        out.push(p.replace(t, r));
+      }
+      if(ok) return out.join(sp);
+    }
+    return null;
+  }
+  const SEP = /( — | · | \/ | → |: |\n)/;
+  function tr(raw){
+    if(!raw || !H.test(raw)) return null;
+    const lead = raw.match(/^\s*/)[0], tail = raw.match(/\s*$/)[0];
+    const core = raw.slice(lead.length, raw.length - tail.length);
+    if(!core) return null;
+    if(SEEN){ const [k] = norm(core); if(!SEEN.has(k)) SEEN.set(k, core); }
+    if(!DICT) return null;
+    let v = look(core);
+    if(v == null && SEP.test(core)) v = trParts(core, 0);
+    if(v == null){ MISS.add(norm(core)[0]); return null; }
+    return lead + v + tail;
+  }
+  const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
+  const DONE = new WeakMap();   // 노드 → 우리가 써 넣은 값(같은 값이면 다시 안 바꿈)
+  function doText(n){
+    const v = n.nodeValue;
+    if(DONE.get(n) === v) return;
+    const p = n.parentNode;
+    if(p && (p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || p.nodeName === 'TEXTAREA' || (p.closest && p.closest(SKIP)))) return;
+    const t = tr(v);
+    if(t != null && t !== v){ n.nodeValue = t; DONE.set(n, t); }
+  }
+  function doEl(el){
+    if(el.closest && el.closest(SKIP)) return;
+    for(const a of ATTRS){
+      const v = el.getAttribute && el.getAttribute(a);
+      if(v && H.test(v)){ const t = tr(v); if(t != null && t !== v) el.setAttribute(a, t); }
+    }
+    if((el.nodeName === 'INPUT' || el.nodeName === 'BUTTON') && el.type !== 'text' && el.value && H.test(el.value) && el.type !== 'search'){
+      const t = tr(el.value); if(t != null) el.value = t;
+    }
+  }
+  // 글 중간에 <b> 등 꾸밈 태그가 낀 문단은 태그째 한 번에 번역(조각마다 번역하면 어순이 깨짐). 키 = 'html:' + 정리한 innerHTML
+  const INLINE = {B:1, I:1, EM:1, STRONG:1, CODE:1, BR:1, KBD:1};
+  function mixedKey(el){
+    if(el.nodeType !== 1 || !el.firstElementChild) return null;
+    let hasText = false;
+    for(const c of el.childNodes){
+      if(c.nodeType === 3){ if(H.test(c.nodeValue)) hasText = true; }
+      else if(c.nodeType === 1){ if(c.firstElementChild) return null; if(INLINE[c.nodeName] && !c.attributes.length) continue; if(CFG.mixSpan && c.nodeName === 'SPAN' && c.attributes.length === 1 && c.hasAttribute('class')) continue; return null; }
+    }
+    if(!hasText) return null;
+    return el.innerHTML.replace(/\s+/g, ' ').trim();
+  }
+  function doMixed(el, html){
+    if(DONE.get(el) === html) return true;
+    const [k, nums] = norm(html);
+    if(SEEN && !SEEN.has('html:' + k)) SEEN.set('html:' + k, html);
+    if(!DICT) return !!SEEN;
+    const v = DICT['html:' + k];
+    if(v == null){ MISS.add('html:' + k); return false; }
+    const out = v.replace(/\{(\d+)\}/g, (m, n) => nums[+n] != null ? nums[+n] : m);
+    el.innerHTML = out; DONE.set(el, out.replace(/\s+/g, ' ').trim());
+    return true;
+  }
+  function walk(root){
+    if(!root) return;
+    if(root.nodeType === 3){ const p = root.parentNode; const mk = p && mixedKey(p); if(mk && doMixed(p, mk)) return; doText(root); return; }
+    if(root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+    if(root.nodeName === 'SCRIPT' || root.nodeName === 'STYLE') return;
+    if(root.nodeType === 1){ if(root.closest(SKIP)) return; doEl(root); const mk = mixedKey(root); if(mk && doMixed(root, mk)) return; }
+    const it = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(n){
+        if(n.nodeType === 1 && (n.nodeName === 'SCRIPT' || n.nodeName === 'STYLE' || n.matches(SKIP))) return NodeFilter.FILTER_REJECT;
+        if(n.nodeType === 1 && n !== root){ const mk = mixedKey(n); if(mk && doMixed(n, mk)){ doEl(n); return NodeFilter.FILTER_REJECT; } }
+        return NodeFilter.FILTER_ACCEPT;
+      }});
+    let n;
+    while((n = it.nextNode())){ if(n.nodeType === 3) doText(n); else doEl(n); }
+  }
+  const ACTIVE = lang !== 'ko' || COLLECT;
+  if(ACTIVE){
+    const mo = new MutationObserver(list => {
+      for(const m of list){
+        if(m.type === 'childList'){ m.addedNodes.forEach(walk); }
+        else if(m.type === 'characterData'){ doText(m.target); }
+        else if(m.type === 'attributes'){ doEl(m.target); }
+      }
+    });
+    mo.observe(document.documentElement, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:ATTRS});
+    document.addEventListener('DOMContentLoaded', () => {
+      walk(document.body);
+      if(DICT && document.title && H.test(document.title)){ const t = tr(document.title); if(t) document.title = t; }
+    });
+  }
+  // 검색(모든 위키 공통, 12-19): 위키 검색은 "한국어 이름".includes(검색어) 로 걸러서 EN/JP 화면에서 영어·일본어 이름을 치면 안 나옴.
+  // EN/JP 일 때만, 검색어에 한글이 없고 비교 대상이 한글이 든 이름이면 그 이름의 번역문(소문자)에도 검색어가 있는지 함께 본다. 한국어 화면은 그대로.
+  if(lang !== 'ko' && DICT){
+    let LC = null; const CACHE = new Map();
+    const QRE = /[A-Za-z\u3040-\u30ff\u4e00-\u9fff]/;
+    const trLow = s => {
+      let v = CACHE.get(s); if(v !== undefined) return v;
+      if(!LC){ LC = new Map(); for(const k in DICT){ if(k.length <= 80 && k.indexOf('{') < 0 && k.indexOf('html:') !== 0 && DICT[k]) LC.set(k.toLowerCase(), String(DICT[k]).toLowerCase()); } }
+      v = LC.get(s.toLowerCase().trim()) || null;
+      if(CACHE.size > 50000) CACHE.clear(); CACHE.set(s, v); return v;
+    };
+    const orig = String.prototype.includes;
+    String.prototype.includes = function(q, pos){
+      const r = orig.call(this, q, pos);
+      if(r || typeof q !== 'string' || pos || q.length < 1 || q.length > 60) return r;
+      const s = String(this);
+      if(s.length > 200 || !H.test(s) || H.test(q) || !QRE.test(q)) return r;
+      const t = trLow(s);
+      return t ? orig.call(t, q.toLowerCase()) : r;
+    };
+  }
+  // 검색: 번역된 이름으로도 찾게(화면에 보이는 이름 = 번역 이름)
+  if(lang !== 'ko' && DICT){
+    window.addEventListener('DOMContentLoaded', () => {
+      try{
+        if(typeof window.buildSearchIndex === 'function'){
+          const orig = window.buildSearchIndex;
+          window.buildSearchIndex = function(){
+            const idx = orig.apply(this, arguments);
+            if(!idx.__i18n){ idx.forEach(it => { const t = tr(it.name); if(t) it.name = t; }); idx.__i18n = true; }
+            return idx;
+          };
+        }
+      }catch(e){}
+    });
+  }
+  // 언어 버튼: 왼쪽 목록의 판 선택(.ed-switch) 바로 아래에 같은 모양으로 넣는다(12-19 사용자: 화면 고정 버튼이 3D 화면 위쪽 버튼과 겹침).
+  // .ed-switch 가 없는 페이지에서만 오른쪽 아래 고정으로 둔다.
+  function addButtons(){
+    if(document.getElementById('i18n-switch')) return;
+    let anchor = null;
+    for(const sel of ANCHORS){ const el = document.querySelector(sel); if(el){ anchor = el; break; } }
+    if(!anchor && !document.body) return;
+    const box = document.createElement('div');
+    box.id = 'i18n-switch';
+    box.className = 'i18n-skip' + (anchor ? (anchor.matches('.ed-switch') ? ' ed-switch' : ' i18n-inline') : ' i18n-float');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Language');
+    box.innerHTML = '<span class="i18n-lbl">LANG</span>' + LANGS.map(([k, l]) => `<button type="button" class="ed-sw${k === lang ? ' on' : ''}" data-lang="${k}" aria-pressed="${k === lang}">${l}</button>`).join('');
+    box.addEventListener('click', e => {
+      e.stopPropagation();
+      const b = e.target.closest('button[data-lang]');
+      if(!b || b.dataset.lang === lang) return;
+      try{ localStorage.setItem(KEY, b.dataset.lang); }catch(err){}
+      const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.toString();
+    });
+    if(anchor) anchor.insertAdjacentElement('afterend', box); else document.body.appendChild(box);
+    if(!document.getElementById('i18n-style')){
+      const st = document.createElement('style');
+      st.id = 'i18n-style';
+      st.textContent = '#i18n-switch{align-items:center}#i18n-switch .i18n-lbl{font-size:11px;color:var(--paper-faint,#8a8478);margin-right:2px}'
+        + '#i18n-switch.ed-switch{margin-top:6px}#i18n-switch .ed-sw{min-width:34px;text-align:center}'
+        + '#i18n-switch.i18n-inline{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}'
+        + '#i18n-switch.i18n-inline .ed-sw{font:inherit;font-size:11.5px;padding:5px 8px;background:transparent;color:inherit;opacity:.75;border:1px solid currentColor;cursor:pointer}'
+        + '#i18n-switch.i18n-inline .ed-sw.on{opacity:1;font-weight:700}'
+        + '#i18n-switch.i18n-float{position:fixed;right:12px;bottom:12px;z-index:50;display:flex;gap:4px;background:rgba(20,20,20,.85);padding:4px;border:1px solid rgba(255,255,255,.18)}'
+        + '#i18n-switch.i18n-float button{font:600 12px/1 "IBM Plex Sans KR",sans-serif;color:#cfc8b8;background:transparent;border:1px solid transparent;padding:5px 8px;cursor:pointer}'
+        + '#i18n-switch.i18n-float button.on{border-color:#c9a14a;color:#fff}';
+      document.head.appendChild(st);
+    }
+  }
+  function ensureButtons(){
+    addButtons();
+    // 목록을 다시 그리면 버튼이 사라지므로 다시 넣는다(가벼운 확인만)
+    new MutationObserver(() => { const b = document.getElementById('i18n-switch'); if(!b) addButtons(); else if(b.classList.contains('i18n-float') && ANCHORS.some(sel => document.querySelector(sel))){ b.remove(); addButtons(); } }).observe(document.body, {childList:true, subtree:true});
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureButtons); else ensureButtons();
+  if(lang !== 'ko') document.documentElement.lang = lang;
+  window.__i18n = {lang, tr, norm, miss: MISS, seen: SEEN, walk};
+})();
+</script>
+<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><!--ss-theme--><style id="ss-theme-css">
+html[data-ss-theme=arona]{--ink:#eaf4fb;--panel:#ffffff;--panel-2:#dcecf8;--panel-3:#cde2f2;--line:#9fc3de;--line-soft:#c9dfef;--paper:#132a3d;--paper-dim:#3f5f78;--paper-faint:#6f8aa2;--stamp:#1a86cf;--stamp-dim:#7fb9e2;--stamp-glow:rgba(26,134,207,.14);--brass:#b0790c;--brass-dim:#d9b56a;--steel:#4a6b7e;--ok:#4b7a27;--danger:#b5402a;--blood:#a8352d;--water:#2f7fa3;--water-dim:#9cc7da;--bad:#b5402a;--neutral:#3f5f78;--r-silver:#5f6472;--r-silver-dim:#aab0bd;--r-gold:#a8760c;--r-gold-dim:#dcc07a;--r-diamond:#14837c;--r-diamond-dim:#8fd0cb;color-scheme:light}
+html[data-ss-theme=plana]{--ink:#0e1024;--panel:#161937;--panel-2:#1e2246;--panel-3:#262b56;--line:#363b70;--line-soft:#22264b;--paper:#e7e7f6;--paper-dim:#a4a6cb;--paper-faint:#6d7099;--stamp:#8f7ff7;--stamp-dim:#4f45a3;--stamp-glow:rgba(143,127,247,.18);--brass:#c4b5ff;--brass-dim:#6c61b5;--steel:#9aa6cc;--ok:#8fb77a;--danger:#e0705a;color-scheme:dark}
+html[data-ss-theme] body{background:var(--ink)!important;color:var(--paper)}
+#ss-theme-btn{position:fixed;right:12px;bottom:12px;z-index:2147483000;font:600 12px 'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif;padding:6px 11px;border-radius:999px;border:1px solid var(--line,#3a3f2c);background:var(--panel,#1d2016);color:var(--paper,#ece7d6);cursor:pointer;opacity:.88;white-space:nowrap}
+#ss-theme-btn:hover{opacity:1;border-color:var(--stamp,#c9622a)}
+@media print{#ss-theme-btn{display:none}}
+</style><script id="ss-theme-js">(function(){
+var K='ss_wiki_theme',L=['','arona','plana'],N={'':'기본','arona':'아로나','plana':'프라나'},d=document.documentElement,mo=null,q=false,pend=[];
+function g(){try{var v=localStorage.getItem(K)||'';return L.indexOf(v)<0?'':v}catch(e){return''}}
+function rgb(c){var m=c&&c.match(/[\d.]+/g);return m?m.map(Number):null}
+function lum(a){return(.2126*a[0]+.7152*a[1]+.0722*a[2])/255}
+function bgOf(el){for(var e=el;e&&e.nodeType===1;e=e.parentElement){var b=rgb(getComputedStyle(e).backgroundColor);if(b&&(b.length<4||b[3]>.5))return b}return rgb(getComputedStyle(document.body).backgroundColor)||[255,255,255]}
+function dark(a){var r=a[0]/255,g2=a[1]/255,b=a[2]/255,mx=Math.max(r,g2,b),mn=Math.min(r,g2,b),l=(mx+mn)/2,s=mx===mn?0:(l>.5?(mx-mn)/(2-mx-mn):(mx-mn)/(mx+mn)),h=0;if(mx!==mn){h=mx===r?(g2-b)/(mx-mn)+(g2<b?6:0):mx===g2?(b-r)/(mx-mn)+2:(r-g2)/(mx-mn)+4;h*=60}if(s<.15)return'var(--paper)';return'hsl('+Math.round(h)+','+Math.round(Math.max(s,.45)*100)+'%,'+Math.round(Math.min(l,.36)*100)+'%)'}
+function fix(root){if(d.getAttribute('data-ss-theme')!=='arona'||!root||root.nodeType!==1)return;var els=[root].concat(Array.prototype.slice.call(root.querySelectorAll('*'),0,20000));for(var i=0;i<els.length;i++){var e=els[i];if(e.hasAttribute('data-ss-oc')||e.id==='ss-theme-btn')continue;var t=false;for(var n=e.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&n.nodeValue.trim()){t=true;break}if(!t)continue;var c=rgb(getComputedStyle(e).color);if(!c||lum(c)<.42)continue;if(lum(bgOf(e))<.5)continue;e.setAttribute('data-ss-oc',e.style.color||'');e.style.color=dark(c)}}
+function unfix(){var els=document.querySelectorAll('[data-ss-oc]');for(var i=0;i<els.length;i++){els[i].style.color=els[i].getAttribute('data-ss-oc');els[i].removeAttribute('data-ss-oc')}}
+function sched(ms){for(var i=0;i<ms.length;i++)for(var j=0;j<ms[i].addedNodes.length;j++){var n=ms[i].addedNodes[j];pend.push(n.nodeType===1?n:n.parentElement)}if(q)return;q=true;requestAnimationFrame(function(){q=false;var p=pend;pend=[];for(var k=0;k<p.length;k++)if(p[k]&&p[k].isConnected)fix(p[k])})}
+function a(v){if(v)d.setAttribute('data-ss-theme',v);else d.removeAttribute('data-ss-theme');unfix();if(v==='arona'&&document.body){fix(document.body);if(!mo){mo=new MutationObserver(sched);mo.observe(document.body,{childList:true,subtree:true})}}else if(mo){mo.disconnect();mo=null}var b=document.getElementById('ss-theme-btn');if(b){b.textContent='테마: '+N[v];b.title='누를 때마다 기본 → 아로나(밝은 하늘색) → 프라나(어두운 남색)'}}
+if(g())d.setAttribute('data-ss-theme',g());
+function m(){if(!document.getElementById('ss-theme-btn')){var b=document.createElement('button');b.id='ss-theme-btn';b.type='button';b.onclick=function(){var v=L[(L.indexOf(g())+1)%L.length];try{localStorage.setItem(K,v)}catch(e){}a(v)};document.body.appendChild(b)}a(g())}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',m);else m();
+window.addEventListener('storage',function(e){if(e.key===K)a(g())})})();</script><!--/ss-theme--></head><body>
 <title>SharpSharp 위키 허브</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
