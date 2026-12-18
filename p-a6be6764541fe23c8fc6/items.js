@@ -83,7 +83,7 @@
     if (A && A.rune === 'conq' && A.cq.n > 0 && PL.t < A.cq.until) { const co = by === 'Q' || by === 'AA' || by === 'Rpop' ? 1.0 : by === 'E' ? 0.7 : 0; if (co) out += co * A.cq.n * cqPer(); } /* 정복자: 중첩당 추가 공격력(ZedStats 의 bonusAD) x 기술 계수(Q 1.0·E 0.7·평타 1.0·R 터짐 1.0, zedai.js dmgOf) */
     if (T.armor > 0) {
       let cut = 0, pct = 0, leth = 0;
-      if (A && A.has.cleaver && PL.t < A.carve.until) cut = K.CARVE_PCT * A.carve.n;
+      if (A && A.has.cleaver && T.carve && PL.t < T.carve.until) cut = K.CARVE_PCT * T.carve.n; /* 12-19 방깎 중첩은 대상마다(게임 ZedItems carve 맵과 같게) */
       if (A) { if (A.has.serylda) pct = K.ELEC_PEN; leth = (A.has.voltaic ? 10 : 0) + (A.has.serpent ? 15 : 0) + (A.has.collector ? 10 : 0) + (A.has.youmuu ? 18 : 0) + (A.has.voltaic && PL.t < A.lethUntil ? K.LETH_FIRM : 0); }
       const eff = Math.max(0, T.armor * (1 - pct) * (1 - cut) - leth);
       out *= 100 / (100 + eff);
@@ -112,6 +112,7 @@
     if (d.mark && by !== 'R' && by !== 'Rpop') d.stored = (d.stored || 0) + amt; /* 12-19 궁 저장 피해: 허수아비도 표식 동안 받은 피해(방어 전)를 저장 — 전엔 0 이라 터짐이 AD 부분만 */
     if (PLI.fast || !src || !src.zd || !src.zd.it || !(src.zd.it.n || (src.zd.it.rune && src.zd.it.rune !== 'none'))) { d.maxHp = (PL.duel && PL.duel.hp) || 3000; if (d.hp === undefined || PL.t - (d.hitT === undefined ? -99 : d.hitT) > 10) d.hp = d.maxHp; d.hitT = PL.t; d.hp = Math.max(0, d.hp - Math.max(0, amt)); /* 12-19 아이템 없어도 체력 줄어 체력 바에 보임 */ /* 12-19 리뷰: 룬만 골라도 허수아비에 룬 적용, 아무것도 안 골라도(fast) 숫자는 뜸 */ if (typeof plFloat === 'function' && amt > 0) plFloat(d.x, 2.7, d.z, '-' + Math.round(amt), '#ffffff'); return; } /* 12-19 사용자 "들어가는 데미지가 숫자로": 아이템 없을 때도 허수아비 피해 숫자 */
     if (!d.zd) d.zd = { it: mkIt('none', [], 0) };
+    d.zd.it.armor = (PLI.opt && PLI.opt.armA) || 0; /* 12-19 허수아비 방어력 = 옵션의 AI 방어력(0 이면 방깎이 효과 없음) */
     // 12-19 사용자 "허수아비들에 템 적용 되는지 잘 살펴보라": 허수아비도 체력이 줄어야 세릴다(50% 이하 둔화)·징수(5% 미만 처형)가 걸림
     //  → 가상 체력(대결 체력 칸 값)이 맞을 때마다 줄고, 4초 동안 안 맞거나 0이 되면 다시 가득.
     d.maxHp = (PL.duel && PL.duel.hp) || 3000;
@@ -170,7 +171,7 @@
     }
     if (H.cleaver) {
     A.fervorUntil = t + K.FERVOR_T; // 칠흑의 양날 도끼 Fervor
-    const c = A.carve; if (t >= c.until) c.n = 0; // Carve
+    const c = T.carve || (T.carve = { n: 0, until: 0 }); A.carve = c; if (t >= c.until) c.n = 0; // Carve: 대상마다 따로(A.carve = 마지막 대상, 상태 글자용)
     const n0 = c.n; c.n = Math.min(K.CARVE_MAX, c.n + 1); c.until = t + K.CARVE_T;
     if (n0 < K.CARVE_MAX && c.n >= K.CARVE_MAX) { snd('item_cleaver_max', 1); fxTar('item_3071_blackcleaver_full_stack_hit_effect', tg); fxTar('item_3071_blackcleaver_armor_shred_full', tg); }
     else if (c.n < K.CARVE_MAX) fxTar('item_3071_blackcleaver_armor_shred_small', tg);
