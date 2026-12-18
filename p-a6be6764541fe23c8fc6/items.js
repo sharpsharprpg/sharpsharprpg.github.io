@@ -109,6 +109,7 @@
   // 허수아비 피격도 같은 아이템 처리(쌓기·월식·벼락·독·이펙트·소리)를 거치게 함. 허수아비 체력은 대결 체력 칸 값으로 늘 가득(줄지 않음).
   PLI.dummy = function (d, src, amt, by, cid) {
     if (PL.rep || !d || d.zed) return;
+    if (d.mark && by !== 'R' && by !== 'Rpop') d.stored = (d.stored || 0) + amt; /* 12-19 궁 저장 피해: 허수아비도 표식 동안 받은 피해(방어 전)를 저장 — 전엔 0 이라 터짐이 AD 부분만 */
     if (PLI.fast || !src || !src.zd || !src.zd.it || !(src.zd.it.n || (src.zd.it.rune && src.zd.it.rune !== 'none'))) { d.maxHp = (PL.duel && PL.duel.hp) || 3000; if (d.hp === undefined || PL.t - (d.hitT === undefined ? -99 : d.hitT) > 10) d.hp = d.maxHp; d.hitT = PL.t; d.hp = Math.max(0, d.hp - Math.max(0, amt)); /* 12-19 아이템 없어도 체력 줄어 체력 바에 보임 */ /* 12-19 리뷰: 룬만 골라도 허수아비에 룬 적용, 아무것도 안 골라도(fast) 숫자는 뜸 */ if (typeof plFloat === 'function' && amt > 0) plFloat(d.x, 2.7, d.z, '-' + Math.round(amt), '#ffffff'); return; } /* 12-19 사용자 "들어가는 데미지가 숫자로": 아이템 없을 때도 허수아비 피해 숫자 */
     if (!d.zd) d.zd = { it: mkIt('none', [], 0) };
     // 12-19 사용자 "허수아비들에 템 적용 되는지 잘 살펴보라": 허수아비도 체력이 줄어야 세릴다(50% 이하 둔화)·징수(5% 미만 처형)가 걸림

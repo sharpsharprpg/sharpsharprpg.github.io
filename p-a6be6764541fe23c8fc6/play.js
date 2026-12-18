@@ -1077,8 +1077,9 @@ function plDmg(tg, src, amt, ranged, by, cid) { // 제드 대상 피해. 반환 
   if (by !== 'ITEM' && by !== 'EXEC' && zd.ai && zd.ai.onHurt({ ranged, projectile: by === 'Q', ax: src.x, az: src.z })) {
     PL.aiStat.blocked = (PL.aiStat.blocked || 0) + 1; plFloat(tg.x, 2.7, tg.z, '회피', '#8fd'); plRecAi({ ai: 'hurt', by, dmg: 0, blocked: true, hp: Math.round(tg.hp) }); return false;
   }
+  const raw = amt; /* 12-19 궁 저장 = 방어 전 피해(위키 pre-mitigation, 게임 items.lastBase 와 같게) */
   let loss = amt; if (typeof PLI !== 'undefined' && !PLI.fast) { amt = PLI.pre(tg, src, amt, by); loss = PLI.absorb(tg, amt, by); } // 12-19 아이템: 쇼진·방어력·월식 보호막(기본값은 건너뜀)
-  tg.hp = Math.max(0, tg.hp - loss); if (tg.mark && by !== 'R' && by !== 'Rpop') tg.stored += amt; tg.flash = PL.t;
+  tg.hp = Math.max(0, tg.hp - loss); if (tg.mark && by !== 'R' && by !== 'Rpop') tg.stored += raw; tg.flash = PL.t;
   plFloat(tg.x, 2.7, tg.z, '-' + Math.round(amt), by === 'ITEM' || by === 'EXEC' ? '#ff4040' : '#ffffff'); /* 12-19 사용자: 제드 피해 흰색, 아이템 피해 붉은색 */
   if (isMe) plRun(PL.zp, () => plRecPush({ r: 'hurt', by, dmg: Math.round(amt), hp: Math.round(tg.hp) }, null, null)); else plRecAi({ ai: 'hurt', by, dmg: Math.round(amt), hp: Math.round(tg.hp) });
   if (tg.hp <= 0) plDuelEnd(tg);
