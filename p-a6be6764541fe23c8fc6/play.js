@@ -473,7 +473,7 @@ function plE(g, keepAct) {
     for (const d of plFoes()) {
       if (d.dead) continue;
       const byBody = Math.hypot(d.x - m.x, d.z - m.z) - 0.3 <= 6.4; /* 12-19 E 범위 = 이펙트 크기(거리 배율 제외) */ let byShadow = 0;
-      for (const s of plLiveSh()) if (Math.hypot(d.x - s.x, d.z - s.z) - 0.3 <= 6.0) byShadow++;
+      for (const s of plLiveSh()) if (Math.hypot(d.x - s.x, d.z - s.z) - 0.3 <= 6.4) byShadow++;
       if (!byBody && !byShadow) { if (d.zed && d.zd && d.zd.ai && Math.hypot(d.x - m.x, d.z - m.z) < 11 * PL_RK) d.zd.ai.event({ type: 'miss', skill: 'E' }); continue; } // 12-18 빗나간 E 도 AI 에 알림
       if (d.zed) { // 제드 대상: 피해(AI 의 회피·그물이 막으면 없음), 그림자에 맞으면 둔화(본체에도 맞거나 그림자 둘이면 x1.5)
         if (!plDmg(d, m, PL.dm.e, false, 'E')) continue;
