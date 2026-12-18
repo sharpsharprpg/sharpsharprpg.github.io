@@ -350,7 +350,7 @@ function plCast(k, keepAct) {
   const m = PL.me, g = PL.rAim || plMouseGround();
   // 12-18 사용자 "W는 그림자가 도착한 후에 다시 W로 이동": 날아가는 W 그림자면 도착할 때까지 교체를 미룸
   if (k === 'W') { const fl = PL.shadows.find(s => s.kind === 'W' && s.dash && !s.swapped && !s.fade); if (fl) { PL.me.waitW = PL.t; return; } }
-  if (k === 'W' || k === 'R') { const sh = PL.shadows.find(s => s.kind === k && !s.swapped && !s.fade); if (sh) { plRecPush({ a: k + '2', ok: true }, null, g); return plSwap(sh, g); } } // 12-18 R 재시전 = R 그림자와 자리 교체(W 와 같은 방식, 쿨 없음)
+  if (k === 'W' || k === 'R') { const sh = PL.shadows.find(s => s.kind === k && !s.swapped && !s.fade && (k !== 'R' || s.born + s.life - PL.t > 1.25)); /* 12-19 위키: R 그림자 마지막 1.25초엔 R2 불가 */ if (sh) { plRecPush({ a: k + '2', ok: true }, null, g); return plSwap(sh, g); } } // 12-18 R 재시전 = R 그림자와 자리 교체(W 와 같은 방식, 쿨 없음)
   // 12-18 사용자 "WE를 하면 그림자가 무조건 생성 후에 E": 날아가는 W 그림자가 있으면 도착(생성)할 때까지 E 를 미뤘다가 같이 벰
   if (k === 'E' && plReady(k) && PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade)) { PL.me.waitE = PL.t; return; } // 다른 입력(Q 등)이 와도 지워지지 않게 예약 칸과 따로
   if (!plReady(k)) { plRecPush({ a: k, ok: false, why: 'cd' }, k === 'R' ? plPickR(g) : null, g); return; }
@@ -451,6 +451,7 @@ function plWShadow(m, aim) { // 판정 틱: 제드 자리에서 그림자 생성
 }
 // SwapAct: 교환 동작(swap), 몇 틱 뒤 제드와 그림자 위치 맞바꿈 + CloneSwap(두 자리)
 function plSwap(sh, g, delay) { // delay = AI 가 정한 교환 지연(틱), 없으면 5
+  if (sh && sh.kind === 'R' && sh.born + sh.life - PL.t <= 1.25) return; /* 12-19 위키: R 그림자 마지막 1.25초엔 교체 불가(AI 포함) */
   const m = PL.me; if (g) plFace(g);
   plMakeAct('SWAP', 'swap', { len: Z.index.swap.len, cancelAt: PL.t + 0.25 });
   m.tail = null;
@@ -508,7 +509,7 @@ function plPickR(g) {
 function plR(g) {
   const m = PL.me, tg = plPickR(g); if (!tg) return;
   const now = PL.t, from = { x: m.x, z: m.z }; let dx = tg.x - from.x, dz = tg.z - from.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-  const dest = { x: tg.x + dx * 2.5 * PL_RK, z: tg.z + dz * 2.5 * PL_RK };
+  const dest = { x: tg.x + dx * 2.78 * PL_RK, z: tg.z + dz * 2.78 * PL_RK }; /* 12-19 위키: 대상 너머 125유닛 */
   if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(tg.x, tg.z, dest.x, dest.z, 5 * PL_RK); dest.x = q[0]; dest.z = q[1]; } /* 12-19 대상 뒤가 벽이면 벽 너머 또는 대상 쪽 */
   const RJ = tmJudge('mark_vanish', 19), SJ = RJ - tmJudge('mark_strike', 10), VL = tmLen('mark_vanish', 14), SLEN = tmLen('mark_strike', 22);
   const yawTravel = FACE(dest.x - from.x, dest.z - from.z), yawStrike = FACE(tg.x - dest.x, tg.z - dest.z);
