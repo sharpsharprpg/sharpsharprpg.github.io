@@ -51,7 +51,9 @@
     for (const zd of [PL.zp, PL.za]) if (zd && zd.it && zd.it.tierSave !== undefined) { zd.me.tier = zd.it.tierSave; zd.it.tierSave = undefined; } // 12-19 리뷰: 유령검 질주 고정 중 아이템 바꾸기·재시작이면 원래 단계로
     const num = id => { const e = el(id); return e ? Math.max(0, Math.min(1000, +e.value || 0)) : 0; };
     const sp = !!(PL.duel && PL.duel.selfplay); // 자기 대전 학습은 항상 없음
-    const o = PLI.opt; o.P = sp ? 'none' : SEL.P.rune; o.A = sp ? 'none' : SEL.A.rune; o.iP = sp ? [] : SEL.P.items.slice(); o.iA = sp ? [] : SEL.A.items.slice(); o.armP = sp ? 0 : num('plArmP'); o.armA = sp ? 0 : num('plArmA');
+    const spi = PL.duel && PL.duel.spItems; /* 12-19 자기 대전 세트 대결(selfplay_m.js): D.spItems 가 있으면 그 룬·아이템·방어력을 씀(없으면 아래 기존 동작) */
+    const o = PLI.opt;
+    if (spi) { o.P = spi.P.rune; o.A = spi.A.rune; o.iP = spi.P.items.slice(); o.iA = spi.A.items.slice(); o.armP = spi.P.arm || 0; o.armA = spi.A.arm || 0; } else { o.P = sp ? 'none' : SEL.P.rune; o.A = sp ? 'none' : SEL.A.rune; o.iP = sp ? [] : SEL.P.items.slice(); o.iA = sp ? [] : SEL.A.items.slice(); o.armP = sp ? 0 : num('plArmP'); o.armA = sp ? 0 : num('plArmA'); }
     PLI.fast = o.P === 'none' && o.A === 'none' && !o.iP.length && !o.iA.length && o.armP === 0 && o.armA === 0;
     rs = 12345;
     if (PL.zp) PL.zp.it = PLI.fast ? null : mkIt(o.P, o.iP, o.armP);
