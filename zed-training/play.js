@@ -12,7 +12,7 @@ const PL = { on: false, ready: false, loading: null, prevMode: 'fx', paused: fal
 //  PL.me/PL.cd/PL.shadows/PL.aaReady/PL.pend 는 "지금 조작 중인 제드"를 가리킨다(plRun(zd, fn) 이 잠깐 바꿔 실행). 플레이어 = PL.zp, AI = PL.za(없으면 null). plAt 예약은 만든 제드 문맥으로 실행됨.
 PL.zp = null; PL.za = null; PL.cur = null; PL.foesP = []; PL.foesA = []; PL.shId = 0;
 PL.duel = { on: false, diff: 2, keep: false, hp: 3000, over: null }; PL.dm = null; PL.aiLog = []; PL.aiStat = null; PL.perf = { cpu: [], n: 0 };
-try { const j = JSON.parse(localStorage.getItem('zedPlayDuel') || 'null'); if (j && typeof j === 'object') Object.assign(PL.duel, { diff: j.diff || 2, keep: !!j.keep, hp: j.hp || 3000 }); } catch (e) { } // 켜짐 여부는 저장하지 않음(처음엔 허수아비)
+try { const j = JSON.parse(localStorage.getItem('zedPlayDuel') || 'null'); if (j && typeof j === 'object') Object.assign(PL.duel, { diff: j.diff || 2, keep: !!j.keep, hp: j.hp || 3000, noFz: !!j.noFz }); } catch (e) { } // 켜짐 여부는 저장하지 않음(처음엔 허수아비)
 const PL_RK = 0.7; /* 12-19 "Q 너무 짧은디" → 0.7 */ /* 12-19 사용자: 롤 거리 -> 블록 비율을 제드 몸(폭 1.6, 롤 130유닛) 기준으로 0.55배. 게임 ZedStats.RANGE_K, zedai.js RK, floor.js 지도 k 와 같은 값 */
 const PL_ARENA = 30 * PL_RK;
 const PL_CLONE_IDLE = true, PL_CLONE_DEATH = true; // 게임 spawnShadow 가 Clone_idle 을 붙이고 poof 가 CloneDeath 를 냄(기술 묶음 W·R 에는 없음 → 끄려면 false)
@@ -72,7 +72,7 @@ function plReset() {
   PL.dummies = (D.on && !D.keep ? [] : [{ x: 0, z: 9 }, { x: -8, z: 5 }, { x: 8, z: 6 }]).map((p, i) => ({ id: i, x: p.x, z: p.z, flash: -9, mark: false, hits: 0 }));
   PL.za = null; PL.aiLog.length = 0; PL.aiStat = { cmds: {}, casts: [], fails: [], viol: [], ready: {}, n: 0, perTick: 0 };
   if (D.on && PL.dm && typeof ZedAI !== 'undefined') {
-    const za = plNewZd('A', 0, PL_DUEL_GAP / 2, 180); za.me.hp = za.me.maxHp = D.hp; za.me.tier = 1; za.ai = ZedAI.create({ seed: D.seedA || 7, difficulty: D.diff, na: D.naA, newAi: D.newAiA, arena: { cx: 0, cz: 0, r: PL_ARENA }, log: l => { if (PL.aiLog.length < 400) PL.aiLog.push(l); } }); PL.za = za;
+    const za = plNewZd('A', 0, PL_DUEL_GAP / 2, 180); za.me.hp = za.me.maxHp = D.hp; za.me.tier = 1; za.ai = ZedAI.create({ seed: D.seedA || 7, difficulty: D.diff, frenzy: !D.noFz || !!D.selfplay, /* 12-19 사용자: 광란 끈 대결 */ na: D.naA, newAi: D.newAiA, arena: { cx: 0, cz: 0, r: PL_ARENA }, log: l => { if (PL.aiLog.length < 400) PL.aiLog.push(l); } }); PL.za = za;
     if (D.selfplay) PL.zp.ai = ZedAI.create({ seed: D.seedP || 11, difficulty: D.diff, na: D.naP, newAi: D.newAiP, arena: { cx: 0, cz: 0, r: PL_ARENA }, log: () => { } }); // 자기 대전(selfplay.js): 플레이어 쪽도 AI
   }
   PL.foesP.length = 0; for (const d of PL.dummies) PL.foesP.push(d); if (PL.za) PL.foesP.push(PL.za.me);
@@ -1192,17 +1192,17 @@ function plRecAiMove(c) { // 목적지가 바뀔 때만, 0.25초 간격
   R.alm = { x: c.x, z: c.z }; R.almt = PL.t; plRecAi({ ai: 'move', to: { x: plR2(c.x), z: plR2(c.z) }, tier: c.tier, why: c.why || null });
 }
 // ---- 옵션 칸·체력 바·결과 표시
-function plDuelSync() { const g = id => document.getElementById(id), D = PL.duel; if (!g('plDuel')) return; g('plDuel').checked = D.on; g('plDuelDiff').value = D.diff; g('plDuelKeep').checked = D.keep; g('plDuelHp').value = D.hp; }
+function plDuelSync() { const g = id => document.getElementById(id), D = PL.duel; if (!g('plDuel')) return; g('plDuel').checked = D.on; g('plDuelDiff').value = D.diff; g('plDuelKeep').checked = D.keep; g('plDuelNoFz').checked = !!D.noFz; g('plDuelHp').value = D.hp; }
 function plDuelApply() {
   const g = id => document.getElementById(id), D = PL.duel;
-  D.on = g('plDuel').checked; D.diff = plClamp(+g('plDuelDiff').value || 2, 1, 3); D.keep = g('plDuelKeep').checked; D.hp = plClamp(Math.round(+g('plDuelHp').value) || 3000, 100, 100000);
-  try { localStorage.setItem('zedPlayDuel', JSON.stringify({ diff: D.diff, keep: D.keep, hp: D.hp })); } catch (e) { }
+  D.on = g('plDuel').checked; D.diff = plClamp(+g('plDuelDiff').value || 2, 1, 3); D.keep = g('plDuelKeep').checked; D.noFz = g('plDuelNoFz').checked; D.hp = plClamp(Math.round(+g('plDuelHp').value) || 3000, 100, 100000);
+  try { localStorage.setItem('zedPlayDuel', JSON.stringify({ diff: D.diff, keep: D.keep, hp: D.hp, noFz: D.noFz })); } catch (e) { }
   plRecStop(); plRepStop(); plReset();
 }
 function plDuelBuildUI(opt, cv) {
   const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid #2c3350;padding-top:4px;margin-top:2px';
   row.innerHTML = '<label title="켜면 24블록 떨어져 게임과 같은 AI 제드가 나타나고 5초 카운트다운 뒤 서로 싸웁니다(반지름 30 경기장). 끄면 허수아비 연습"><input type="checkbox" id="plDuel"> AI 제드와 대결</label><label>난이도 <select id="plDuelDiff"><option>1</option><option>2</option><option>3</option></select></label>' +
-    '<label><input type="checkbox" id="plDuelKeep"> 허수아비 유지</label><label>체력 <input type="number" id="plDuelHp" min="100" max="100000" step="100" style="width:64px"></label>';
+    '<label><input type="checkbox" id="plDuelKeep"> 허수아비 유지</label><label title="켜면 AI 제드가 체력 30% 아래에서도 광란을 쓰지 않습니다"><input type="checkbox" id="plDuelNoFz"> AI 광란 끔</label><label>체력 <input type="number" id="plDuelHp" min="100" max="100000" step="100" style="width:64px"></label>';
   opt.insertBefore(row, PL.recMsg || null); plDuelSync();
   for (const e of row.querySelectorAll('input,select')) { e.addEventListener('change', () => { plDuelApply(); e.blur(); }); e.addEventListener('keydown', ev => ev.stopPropagation()); }
   const ov = document.createElement('div'); ov.id = 'plDuelEnd'; ov.style.cssText = 'position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);display:none;text-align:center;background:rgba(10,12,20,.88);border:1px solid #3a4468;border-radius:8px;padding:14px 28px;font-size:30px;font-weight:700;pointer-events:auto';
@@ -1220,19 +1220,20 @@ function plDrawBars() { // 머리 위 체력 바(DOM 2개, 값이 바뀔 때만 
   for (const zd of [PL.zp, PL.za]) {
     if (!zd) continue; const b = PL.bars[zd.id], m = zd.me, show = D.on && !m.hidden;
     if (!show || !VP) { if (b.on) { b.el.style.display = 'none'; b.on = false; } continue; }
-    const y = 2.95, w = VP[3] * m.x + VP[7] * y + VP[11] * m.z + VP[15]; if (w <= 0) { if (b.on) { b.el.style.display = 'none'; b.on = false; } continue; }
+    const y = plBarY(), w = VP[3] * m.x + VP[7] * y + VP[11] * m.z + VP[15]; if (w <= 0) { if (b.on) { b.el.style.display = 'none'; b.on = false; } continue; }
     const nx = (VP[0] * m.x + VP[4] * y + VP[8] * m.z + VP[12]) / w, ny = (VP[1] * m.x + VP[5] * y + VP[9] * m.z + VP[13]) / w;
     if (Math.abs(nx) > 1.05 || Math.abs(ny) > 1.05) { if (b.on) { b.el.style.display = 'none'; b.on = false; } continue; } /* 12-19 사용자 "화면 옮기면 체력 바는 지워줘야": 화면 밖이면 숨김 */
     if (!b.on) { b.el.style.display = ''; b.on = true; } b.el.style.left = ((nx + 1) / 2 * r.width) + 'px'; b.el.style.top = ((1 - ny) / 2 * r.height) + 'px';
     const k = Math.ceil(m.hp) + '/' + m.maxHp; if (k !== b.k) { b.k = k; b.t.textContent = (zd.id === 'P' ? '나 ' : 'AI ') + Math.ceil(m.hp) + ' / ' + m.maxHp; b.f.style.width = (m.maxHp > 0 ? m.hp / m.maxHp * 100 : 0) + '%'; if (b.s) b.s.style.width = b.f.style.width; }
   }
 }
+function plBarY() { /* 12-19 사용자 "체력 바 위치 조정": 제드 모델 머리(실제 높이 Z.h×배율) 바로 위 */ const zs = parseFloat(($('zedScale') || {}).value) || 1; return (Z.ready && Z.h ? Z.h * zs : 4.4) * 1.64; } /* 화면 대조: 1.64 배가 머리 바로 위 */
 function plDrawDummyBars() { /* 12-19 사용자 "허수아비들 체력 보이게": 허수아비 머리 위 노란 체력 바(4초 안 맞으면 가득) */
   const c = document.getElementById('plFloats'), VP = PL.VP; if (!c || !VP) return; const r = canvas.getBoundingClientRect(); PL.dbars = PL.dbars || [];
   for (let i = PL.dummies.length; i < PL.dbars.length; i++) { const b = PL.dbars[i]; if (b && b.on) { b.el.style.display = 'none'; b.on = false; } } /* 12-19 사용자 "허수아비 없으면 바도 안 보여야": 없어진 허수아비(대결 시작 등) 바 숨김 */
   PL.dummies.forEach((d, i) => {
     let b = PL.dbars[i]; if (!b) { const el = document.createElement('div'); el.className = 'plBar'; el.innerHTML = '<div class="plBarT"></div><div class="plBarB"><s></s><i style="background:#e0b040"></i></div>'; c.appendChild(el); b = PL.dbars[i] = { el, t: el.querySelector('.plBarT'), f: el.querySelector('i'), s: el.querySelector('s'), on: true, k: '' }; }
-    const y = 2.3, w = VP[3] * d.x + VP[7] * y + VP[11] * d.z + VP[15]; /* 12-19 사용자: 머리 바로 위 */
+    const y = plBarY(), w = VP[3] * d.x + VP[7] * y + VP[11] * d.z + VP[15]; /* 12-19 사용자: 머리 바로 위 */
     if (d.dead || d.zed || PL.cur !== PL.zp || w <= 0 || (PL.duel && PL.duel.on)) { /* 12-19: AI 대결 중엔 허수아비 바 숨김 */ if (b.on) { b.el.style.display = 'none'; b.on = false; } return; }
     const nx = (VP[0] * d.x + VP[4] * y + VP[8] * d.z + VP[12]) / w, ny = (VP[1] * d.x + VP[5] * y + VP[9] * d.z + VP[13]) / w;
     if (Math.abs(nx) > 1.05 || Math.abs(ny) > 1.05) { if (b.on) { b.el.style.display = 'none'; b.on = false; } return; } /* 화면 밖이면 숨김 */
