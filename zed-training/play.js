@@ -864,7 +864,7 @@ function playDraw() {
   let fl = [tgt[0] - eye[0], tgt[1] - eye[1], tgt[2] - eye[2]]; const fl_ = Math.hypot(fl[0], fl[1], fl[2]); fl = fl.map(x => x / fl_);
   PL.V = V; PL.VP = VP; PL.eye = eye; PL.fwdv = fl;
   gl.useProgram(LINE); gl.uniformMatrix4fv(uni(LINE, 'uVP'), false, VP); gl.bindVertexArray(lineVao);
-  gl.uniform3f(uni(LINE, 'uOff'), Math.round(m.x / 5) * 5, 0, Math.round(m.z / 5) * 5); gl.drawArrays(gl.LINES, 0, 164); // 바닥 격자(5 칸 단위로 따라옴)
+  if (!$('gridCk') || $('gridCk').checked) { gl.uniform3f(uni(LINE, 'uOff'), Math.round(m.x / 5) * 5, 0, Math.round(m.z / 5) * 5); gl.drawArrays(gl.LINES, 0, 164); } /* 12-19 사용자: 웹판은 격자 숨김(웹 index 에 꺼진 gridCk) */ // 바닥 격자(5 칸 단위로 따라옴)
   gl.uniform3f(uni(LINE, 'uOff'), 0, 0, 0);
   const v = [], L = (x0, y0, z0, x1, y1, z1, c) => v.push(x0, y0, z0, c[0], c[1], c[2], c[3], x1, y1, z1, c[0], c[1], c[2], c[3]);
   const circle = (cx, cz, r, c, y, n) => { n = n || 28; for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832; L(cx + Math.cos(a0) * r, y || 0.02, cz + Math.sin(a0) * r, cx + Math.cos(a1) * r, y || 0.02, cz + Math.sin(a1) * r, c); } };
