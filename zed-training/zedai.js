@@ -1353,7 +1353,8 @@
     }
     // ---- 광란(§3) / R2 ----
     function frenzyTick(t, n) { // true = 이 틱 AI 를 여기서 처리
-      if (!FZ.done && F && hpRatio() < NA.FRENZY_HP && b.vanish === 0) {
+      const netFirst = P.netPhase === 'FLY' || P.netPhase === 'QE' || (pc.netEnabled && hpRatio() < pc.netHp && (!P.netSeen || now >= P.netNext)); /* 12-19 분석: 광란이 그물을 가로채거나 끊어 새 AI 가 그물을 9/24판만 씀(옛 AI 16) → 그물이 먼저, 끝난 뒤 광란 */
+      if (!FZ.done && F && hpRatio() < NA.FRENZY_HP && b.vanish === 0 && !netFirst) {
         FZ.done = true; frenzyOn = true; FZ.ph = 1; NS.frenzy++; rule('frenzy_start');
         if (b.runner) { runnerAbort(b.runner); b.runner = null; } P.evading = false; P.netPhase = 'NONE'; ML.ph = 'IDLE';
         startRunner(COMBOS.frenzy_cycle, true); log('FRENZY start hp=' + hpRatio().toFixed(2)); return false;
@@ -1394,6 +1395,7 @@
       if (!t) return false;
       if (frenzyTick(t, n)) return true;
       if (frenzyOn) return false;
+      if (P.netPhase === 'FLY' || P.netPhase === 'QE') return false; /* 12-19 분석: 그물 날리기·Q E 일제 사격 중엔 회피·주력 연계가 끊지 않게(옛 AI 그물 1회 평균 2,560 피해 vs 새 AI 1,440) */
       dodgeTick(t);
       if (tryR2(t, n)) return false;
       mlTick(t, n);
