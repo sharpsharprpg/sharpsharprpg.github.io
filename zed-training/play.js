@@ -28,7 +28,7 @@ const PL_TIER = [{ k: 'walk', t: '걷기', anim: 'walk', inn: 'walk_in', v: 0.20
 // ---------------------------------------------------------------- 12-18 이음새 동작(겉모습만; 이동·시전·방향 전환·판정은 그대로 즉시). 대응표 = G/spec_move_transitions_20261218.md (게임 Java 로 옮김)
 // 근거: 뼈 회전 RMS(몸통 뼈 24개) — 첫/끝 프레임이 앞뒤 상태 반복 동작과 12도 미만이면 "맞음"(서로 다른 반복 동작끼리 기준 18~26도).
 const PL_SEAM = {
-  on: true, fade: 0.1, fadeAct: 0.15, fadeCast: 0.05, minIdle: 0.4, minMove: 0.4, grace: 0.05, // 크로스페이드 초 / 기술 끝 크로스페이드 / 이 시간 넘게 서 있다 움직일 때만 시작 동작 / 이 시간 넘게 움직이다 멈출 때만 멈춤 동작 / 멈춤 판정 유예
+  on: true, fade: 0.1, fadeAct: 0.15, fadeCast: 0.05, minIdle: 0.15, minMove: 0.2, /* 12-19 사용자 "시작·멈춤 동작 어디 갔나": 웹 실측 0.01~0.4초 짧은 서기·이동이 많아 생략됐음 → 기준 낮춤 */ grace: 0.05, // 크로스페이드 초 / 기술 끝 크로스페이드 / 이 시간 넘게 서 있다 움직일 때만 시작 동작 / 이 시간 넘게 움직이다 멈출 때만 멈춤 동작 / 멈춤 판정 유예
   start: { walk: 'walk_in', run: 'run_in', homeguard: 'homeguard_run_in', sprint: 'sprint_in' }, // 정지 -> 단계. walk_in 은 idle->walk, homeguard_run_in 은 idle->homeguard(첫 프레임이 idle 과 3~7도), run_in·sprint_in 은 끝이 반복 동작 0~2도(첫 프레임이 idle 과 맞지 않아 크로스페이드로 이어 붙임)
   stop: { walk: 'idle_in', run: 'idle_fast_in', homeguard: 'idle_fast_in', sprint: 'idle_haste_in' }, // 단계 -> 정지. idle_in·idle_fast_in 은 끝이 idle 과 0~2도. idle_haste_in 은 첫 프레임이 질주와 1도지만 끝이 idle 과 30도라 끝에 0.25초 크로스페이드
   out: { idle_haste_in: 0.25 }, // 끝 크로스페이드가 기본(0.1)보다 긴 동작
@@ -643,6 +643,7 @@ function plFinTail(m, fin, moving) {
   if (fin.natural && !m.atk) { const r = Z.recs[fin.base + '_to_idle']; if (r) return { name: fin.base + '_to_idle', until: now + r.len, kind: 'idle', out: PL_SEAM.fade }; }
   return null;
 }
+const PL_TURN_DPS = 900; /* 이동 중 몸 돌리는 속도(도/초): 뒤돌기 0.2초 */
 function plTurn(m, target, deg) { const diff = ((target - m.yaw + 540) % 360) - 180; m.yaw += Math.abs(diff) <= deg ? diff : Math.sign(diff) * deg; }
 /* 12-19 지도 켬: 목표까지 직선이 벽에 막히면 15도씩 돌려 본 우회점(최대 5블록)으로 걷는다. 지도 꺼짐이면 그대로 */
 function plLineFree(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.4); for (let i = 1; i <= n; i++) { const t = i / n; if (floorBlocked(ax + (bx - ax) * t, az + (bz - az) * t)) return false; } return true; }
@@ -691,7 +692,7 @@ function plStepMe(dt) {
     const l = Math.hypot(dir.x, dir.z), st = spd * dt, ox0 = m.x, oz0 = m.z;
     if (l <= st + 1e-6) { if (m.goal && !m.atk && !m.wayOn) { m.x = m.goal.x; m.z = m.goal.z; m.goal = null; } else { m.x += dir.x; m.z += dir.z; } }
     else { m.x += dir.x / l * st; m.z += dir.z / l * st; moving = true; }
-    if (!a && l > 1e-3) plTurn(m, FACE(dir.x, dir.z), 360);
+    if (!a && l > 1e-3) plTurn(m, FACE(dir.x, dir.z), PL_TURN_DPS * dt); /* 12-19 사용자 "우클릭 다른 방향이면 바로 보지 말고 빙글 돌게" */
     if (typeof floorMove === 'function') { const q = floorMove(ox0, oz0, m.x, m.z); m.x = q[0]; m.z = q[1]; } /* 12-19 지도 켬: 벽에 막힘·미끄러짐 */
     if (PL.duel.on) { const rr = Math.hypot(m.x, m.z); if (rr > PL_ARENA - 0.5) { const k = (PL_ARENA - 0.5) / rr; m.x *= k; m.z *= k; if (typeof floorBlocked === 'function' && floorBlocked(m.x, m.z)) { m.x = ox0; m.z = oz0; } } } // 경기장(반지름 30) 밖으로 못 나감
   }
@@ -726,7 +727,7 @@ function plStepMe(dt) {
   if (m.moving) { // 이동 -> 정지: 게임 tickShow — 8틱(0.4초) 넘게 움직였으면 멈춤 동작 한 번(걷기 idle_in / 달리기·homeguard idle_fast_in / 질주 idle_haste_in)
     m.moving = false; m.stopAt = now; m.seam = null;
     const k = PL_TIER[m.mvTier === undefined ? m.tier : m.mvTier].k, mv = m.tail && m.tail.kind === 'move';
-    if (SM.on && !mv && now - m.moveStart >= SM.minMove && Z.recs[SM.stop[k]]) { const r = Z.recs[SM.stop[k]]; m.tail = { name: SM.stop[k], until: now + r.len, kind: 'idle', out: SM.out[SM.stop[k]] || SM.fade }; }
+    if (SM.on && now - m.moveStart >= SM.minMove && Z.recs[SM.stop[k]]) { /* 기술 끝 이동 꼬리(_to_run 등) 중에 멈춰도 멈춤 동작 */ const r = Z.recs[SM.stop[k]]; m.tail = { name: SM.stop[k], until: now + r.len, kind: 'idle', out: SM.out[SM.stop[k]] || SM.fade }; }
     else if (mv) { m.tail = null; const fin = m.tailBase; m.tail = fin ? plFinTail(m, { base: fin, natural: true }, false) : null; }
     else m.tail = null;
   }
