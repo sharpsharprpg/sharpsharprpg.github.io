@@ -262,6 +262,7 @@ async function loadDef(file) {
   addAll(root, 0, 0, out, ctx);
   out.sort((a, b) => a.order - b.order);
   const nm = file === 'e_cas_orig' ? 'e_cas' : file;
+  if (nm === 'item_3071_blackcleaver_full_stack_hit_effect') for (let i = out.length - 1; i >= 0; i--) if (out[i].name === 'Spikes') out.splice(i, 1); /* 12-20 사용자: 방깎 방패 옆 붉은 삼각형(Spikes 메시) 빼기 */
   if (nm === 'perk_conqueror_activate') for (let i = out.length - 1; i >= 0; i--) if (/^(rays|raysBurst|skyRays)$/.test(out[i].name)) out.splice(i, 1); /* 12-19 사용자: 정복자 발동 때 주변에 날아다니는 노란 조각(빛살) 빼기 */
   const k = NAME_SCALE[nm];
   if (ABS_SCALE.has(nm)) { if (k) out.forEach(m => scaleEm(m, k)); } else { const kk = ZED_K * (k || 1); out.forEach(m => scaleAll(m, kk)); const yk = Y_KEEP[nm]; if (yk) out.forEach(m => { m.pos[1] *= yk / kk; m.spV[1] *= yk / kk; }); }
