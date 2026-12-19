@@ -76,6 +76,7 @@
     else if (m === 'hit' && (n === 'q_tar' || n === 'q_tar_double')) play('q_hit', 1);
     else if (m === 'hit' && n === 'e_tar') play('e_hit', 1);
     else if (m === 'hit' && n === 'ba_tar') play('attack_hit', 0.6);
+    else if (m === 'on' && n === 'passive_proc_tar') play('passive', 1); /* 12-20 사용자: 플레이 룸 약자 멸시 적중 소리(게임 ZedBoss 약자 멸시 = passive) */
   });
   wrap('plR', () => {
     const m = PL.me.act; if (!m || m.type !== 'R' || m.t0 !== PL.t) return; // 시작 안 됐으면(쿨·사거리) 건너뜀
