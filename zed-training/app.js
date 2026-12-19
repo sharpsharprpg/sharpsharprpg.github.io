@@ -262,6 +262,7 @@ async function loadDef(file) {
   addAll(root, 0, 0, out, ctx);
   out.sort((a, b) => a.order - b.order);
   const nm = file === 'e_cas_orig' ? 'e_cas' : file;
+  if (nm === 'perk_conqueror_activate') for (let i = out.length - 1; i >= 0; i--) if (/^(rays|raysBurst|skyRays)$/.test(out[i].name)) out.splice(i, 1); /* 12-19 사용자: 정복자 발동 때 주변에 날아다니는 노란 조각(빛살) 빼기 */
   const k = NAME_SCALE[nm];
   if (ABS_SCALE.has(nm)) { if (k) out.forEach(m => scaleEm(m, k)); } else { const kk = ZED_K * (k || 1); out.forEach(m => scaleAll(m, kk)); const yk = Y_KEEP[nm]; if (yk) out.forEach(m => { m.pos[1] *= yk / kk; m.spV[1] *= yk / kk; }); }
   if (nm === 'item_6692_shield') out.forEach(m => { if (m.mesh || ECL_RING.has(m.name)) for (let i = 0; i < 3; i++) { m.size[i] *= ECL_SHELL_K; m.spSize[i] *= ECL_SHELL_K; } }); // 12-19 월식 껍질(구 메시)만 보스 몸을 감싸게(게임 VfxDef 와 같음)
