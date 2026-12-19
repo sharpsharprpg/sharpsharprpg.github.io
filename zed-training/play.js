@@ -72,7 +72,7 @@ function plReset() {
   PL.dummies = (D.on && !D.keep ? [] : [{ x: 0, z: 9 }, { x: -8, z: 5 }, { x: 8, z: 6 }]).map((p, i) => ({ id: i, x: p.x, z: p.z, flash: -9, mark: false, hits: 0 }));
   PL.za = null; PL.aiLog.length = 0; PL.aiStat = { cmds: {}, casts: [], fails: [], viol: [], ready: {}, n: 0, perTick: 0 };
   if (D.on && PL.dm && typeof ZedAI !== 'undefined') {
-    const za = plNewZd('A', 0, PL_DUEL_GAP / 2, 180); za.me.hp = za.me.maxHp = D.hp; za.me.tier = 1; za.ai = ZedAI.create({ seed: D.seedA || 7, difficulty: D.diff, frenzy: !D.noFz || !!D.selfplay, /* 12-19 사용자: 광란 끈 대결 */ na: D.naA || (!D.selfplay && window.__AIW_BY && typeof PLI !== 'undefined' && window.__AIW_BY[PLI.SEL.A.rune] ? window.__AIW_BY[PLI.SEL.A.rune].na : undefined), /* 12-19 AI 룬별 학습 최고 개체 */ newAi: D.newAiA, arena: { cx: 0, cz: 0, r: PL_ARENA }, log: l => { if (PL.aiLog.length < 400) PL.aiLog.push(l); } }); PL.za = za;
+    const za = plNewZd('A', 0, PL_DUEL_GAP / 2, 180); za.me.hp = za.me.maxHp = D.hp; za.me.tier = 1; za.ai = ZedAI.create({ seed: D.seedA || 7, difficulty: D.diff, frenzy: !D.noFz || !!D.selfplay, net: !D.noFz || !!D.selfplay, /* 12-19 사용자: 광란 끈 대결 — 광란 D(6각형 그물)·F(쿨 없음) 둘 다 끔 */ na: D.naA || (!D.selfplay && window.__AIW_BY && typeof PLI !== 'undefined' && window.__AIW_BY[PLI.SEL.A.rune] ? window.__AIW_BY[PLI.SEL.A.rune].na : undefined), /* 12-19 AI 룬별 학습 최고 개체 */ newAi: D.newAiA, arena: { cx: 0, cz: 0, r: PL_ARENA }, log: l => { if (PL.aiLog.length < 400) PL.aiLog.push(l); } }); PL.za = za;
     if (D.selfplay) PL.zp.ai = ZedAI.create({ seed: D.seedP || 11, difficulty: D.diff, na: D.naP, newAi: D.newAiP, arena: { cx: 0, cz: 0, r: PL_ARENA }, log: () => { } }); // 자기 대전(selfplay.js): 플레이어 쪽도 AI
   }
   PL.foesP.length = 0; for (const d of PL.dummies) PL.foesP.push(d); if (PL.za) PL.foesP.push(PL.za.me);
@@ -1203,7 +1203,7 @@ function plDuelApply() {
 function plDuelBuildUI(opt, cv) {
   const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid #2c3350;padding-top:4px;margin-top:2px';
   row.innerHTML = '<label title="켜면 24블록 떨어져 게임과 같은 AI 제드가 나타나고 5초 카운트다운 뒤 서로 싸웁니다(반지름 30 경기장). 끄면 허수아비 연습"><input type="checkbox" id="plDuel"> AI 제드와 대결</label><label>난이도 <select id="plDuelDiff"><option>1</option><option>2</option><option>3</option></select></label>' +
-    '<label><input type="checkbox" id="plDuelKeep"> 허수아비 유지</label><label title="켜면 AI 제드가 체력 30% 아래에서도 광란을 쓰지 않습니다"><input type="checkbox" id="plDuelNoFz"> AI 광란 끔</label><label>체력 <input type="number" id="plDuelHp" min="100" max="100000" step="100" style="width:64px"></label>';
+    '<label><input type="checkbox" id="plDuelKeep"> 허수아비 유지</label><label title="켜면 AI 제드가 광란 두 가지(6각형 그림자 그물·재사용 대기 없음)를 모두 쓰지 않습니다"><input type="checkbox" id="plDuelNoFz"> AI 광란 끔</label><label>체력 <input type="number" id="plDuelHp" min="100" max="100000" step="100" style="width:64px"></label>';
   opt.insertBefore(row, PL.recMsg || null); plDuelSync();
   for (const e of row.querySelectorAll('input,select')) { e.addEventListener('change', () => { plDuelApply(); e.blur(); }); e.addEventListener('keydown', ev => ev.stopPropagation()); }
   const ov = document.createElement('div'); ov.id = 'plDuelEnd'; ov.style.cssText = 'position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);display:none;text-align:center;background:rgba(10,12,20,.88);border:1px solid #3a4468;border-radius:8px;padding:14px 28px;font-size:30px;font-weight:700;pointer-events:auto';
