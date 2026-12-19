@@ -178,6 +178,7 @@
     THREAT_HALFW: 1.4,          // 폭 = play.js 판정 상자 반폭(대상 반지름 0.3 + 1.1, plStepShots)
     THREAT_HORIZON: 30,         // 이 틱 안에 도착할 것만 봄
     DODGE_MARGIN: 0.4,          // 선에서 더 벗어날 여유
+    APM_GAP: 2, APM_MAX: 8, /* 12-19 사용자 "apm 은 사람과 비슷하게, 락": 사용자 기록 134판 스킬 간격 하위 5% 0.08초·1초 안 최대 8회(상위 1%) → 시전 사이 최소 2틱(0.1초)·20틱 안 8회 */
     REACT_TICKS: 1,             // 반응 여유(걷기 가능 판정)
     WALK_SLACK: 0.85,           // 걸어서 갈 수 있는 거리 = 최고 속도 × 남은 틱 × 이 값
     SWAP_LEAD: 3,               // 교체 회피: 도착 시각 − 이 틱에 교체 시작(교체 지연 2틱 + 반응 여유 1틱 ≈ 0.05~0.1초)
@@ -350,7 +351,7 @@
         if (r.skipRE && (s.kind === 'R' || s.kind === 'E')) continue;
         r.active.push(makeAct(r, s));
       }
-      for (let i = 0; i < r.active.length;) { const a = r.active[i]; a.tick(t); a.local++; if (a.done) r.active.splice(i, 1); else i++; }
+      for (let i = 0; i < r.active.length;) { const a = r.active[i]; if (a.local === 0 && apmLocked()) { i++; continue; } a.tick(t); a.local++; /* 사람 손 속도 락: 새 행동 시작을 미룸 */ if (a.done) r.active.splice(i, 1); else i++; }
       for (const p of r.pending) r.active.push(p); r.pending.length = 0;
       if (r.chasing && !r.noChase && !b.moveFree && b.anim !== A.COMBO) chase(t, true);
       r.tick++;
@@ -367,7 +368,7 @@
       for (const a of r.active) { if (!a.kind) return null; const ok = a.kind === 'SWAP' || a.kind === 'E' || (a.kind === 'R' && a.RJ !== undefined && a.local > a.RJ); if (!ok) return null; }
       const l = r.active.slice(); r.active.length = 0; return l;
     }
-    function bgTick(t) { for (let i = 0; i < b.bgActs.length;) { const a = b.bgActs[i]; a.bg = true; a.tick(t); a.local++; if (a.done) b.bgActs.splice(i, 1); else i++; } } // Acts.tickBg
+    function bgTick(t) { for (let i = 0; i < b.bgActs.length;) { const a = b.bgActs[i]; if (a.local === 0 && apmLocked()) { i++; continue; } a.bg = true; a.tick(t); a.local++; if (a.done) b.bgActs.splice(i, 1); else i++; } } // Acts.tickBg
     function bgAbort() { for (const a of b.bgActs) a.abort(); b.bgActs.length = 0; }
     function runnerAbort(r) { for (const a of r.active) a.abort(); r.active.length = 0; r.pending.length = 0; }
     function tailIfAny(r) { // ComboRunner.java:65-72
@@ -383,7 +384,9 @@
       if (early) b.gap = 0; /* 12-19 떼어낸 경우 빈틈 없음 */
       onFinish(r.def);
     }
-    function castCmd(key, extra) { return emit(Object.assign({ type: 'cast', key, target: F ? (F.id !== undefined ? F.id : 0) : null, combo: b.runner ? b.runner.def.name : null }, extra)); }
+    const apmLog = [];
+    function apmLocked() { while (apmLog.length && apmLog[0] <= now - 20) apmLog.shift(); return (apmLog.length && now - apmLog[apmLog.length - 1] < NA.APM_GAP) || apmLog.length >= NA.APM_MAX; }
+    function castCmd(key, extra) { apmLog.push(now); return emit(Object.assign({ type: 'cast', key, target: F ? (F.id !== undefined ? F.id : 0) : null, combo: b.runner ? b.runner.def.name : null }, extra)); }
 
     function makeAct(r, s) { const a = makeAct0(r, s); a.kind = s.kind; return a; } // 12-19 단계 종류 기억
     function makeAct0(r, s) { // Acts.java:32-42

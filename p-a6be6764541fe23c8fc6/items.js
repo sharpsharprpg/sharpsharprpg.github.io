@@ -9,7 +9,7 @@
     { id: 'eclipse', n: '월식', d: '서로 다른 시전 2번이 2초 안에 맞으면 최대 체력 8% 추가 피해 + 보호막(재사용 6초)', set: 'conq' },
     { id: 'cleaver', n: '칠흑의 양날 도끼', d: '맞출 때마다 방어구 6% 파쇄(5중첩), 맞으면 2초 이동속도 +20%', set: 'conq' },
     { id: 'shojin', n: '쇼진의 창', d: '스킬 피해 +3%×중첩(최대 4)', set: 'conq' },
-    { id: 'chempunk', n: '화공 펑크 사슬검', d: '룸에선 효과 없음(회복 없음)', set: 'conq' },
+    { id: 'chempunk', n: '화공 펑크 사슬검', d: '물리 피해를 준 대상 3초 중상(받는 회복 40% 감소, 정복자 회복에 적용)', set: 'conq' },
     { id: 'hunger', n: '끝없는 갈망', d: '룸에선 효과 없음(처치하면 대결 끝)', set: 'conq' },
     { id: 'voltaic', n: '벼락폭풍검', d: '이동·평타로 충전, 가득 차면 대상 현재 체력 8% 추가 + 물리 관통력', set: 'elec' },
     { id: 'serpent', n: '독사의 송곳니', d: '맞은 대상의 보호막 50% 감소(3초)', set: 'elec' },
@@ -27,6 +27,7 @@
     'item_3116_slow_hit', 'item_3116_slow_duration', 'perk_conqueror_buff', 'perk_conqueror_activate', 'perk_electrocute_aoe'];
   const K = {
     ECL_WIN: 2, ECL_CD: 6, ECL_PCT: 0.08, ECL_SHIELD: 150, ECL_SHIELD_AD: 0.40, ECL_SHIELD_T: 2,
+    GW_T: 3, GW_CUT: 0.40, /* 12-19 화공 펑크 중상(게임 ZedItems GW_TICKS 60·GW_CUT 0.40) */
     CARVE_MAX: 5, CARVE_T: 6, CARVE_PCT: 0.06, FERVOR_T: 2, FERVOR_SPD: 1.2,
     SHOJIN_MAX: 4, SHOJIN_T: 6, SHOJIN_GAP: 1, SHOJIN_PCT: 0.03,
     EN_MAX: 100, EN_AA: 6, EN_STEP: 24 * 0.0215, FIRM_PCT: 0.08, LETH_T: 4, LETH_FIRM: 15,
@@ -42,6 +43,7 @@
   const mkIt = (rune, list, armor) => ({ rune, list, n: list.length, has: hasOf(list), armor, shield: 0, shieldUntil: -1, venomUntil: -1, srlUntil: -1, lastDealt: 0, lastTaken: -99, cq: { n: 0, until: -1, casts: {}, buff: false, actStop: -1 }, elReady: 0, elTr: new Map(), elPend: [],
     ecl: null, eclReady: 0, eclAnn: true, carve: { n: 0, until: 0 }, sj: { n: 0, until: -1 }, sjCast: {}, fervorUntil: -1,
     en: 0, moveAcc: 0, lx: null, lz: null, lethUntil: -1, wraithReady: 0, wraithUntil: -1, nextTry: 0 });
+  const cfx = []; /* 12-19 칠흑 방깎 이펙트: 대상마다 1개({tg, c, n}), 중첩이 끝나면 멈춤 */
   const sfx = []; /* 12-19 세릴다 둔화 빙결 지속 이펙트 추적: {tg, T} — 둔화가 끝나면 방출을 멈춤 */
   const live = () => (typeof PL !== 'undefined' && PL.zp && !PL.rep);
   function loadFx() { if (typeof loadDef !== 'function') return; for (const f of FX) { try { loadDef(f).catch(() => { }); } catch (e) { } } }
@@ -58,7 +60,7 @@
     rs = 12345;
     if (PL.zp) PL.zp.it = PLI.fast ? null : mkIt(o.P, o.iP, o.armP);
     if (PL.za) PL.za.it = PLI.fast ? null : mkIt(o.A, o.iA, o.armA);
-    sfx.length = 0;
+    sfx.length = 0; cfx.length = 0;
     if (!PLI.fast) loadFx();
     PLI.hud(true);
   };
@@ -66,6 +68,7 @@
 
   // ---- 효과 보조
   const bodyAt = tg => plAtPos(tg.x, 0.9, tg.z, tg.yaw);
+  function shredFx(n, tg) { return typeof plFx === 'function' ? plFx(n, 'on', () => (tg.dead ? null : { x: tg.x, y: 0.9, z: tg.z, yaw: tg.yaw || 0 }), false, tg) : null; }
   function fxTar(n, tg) { if (typeof plFx === 'function') plFx(n, 'on', () => (tg.dead ? null : { x: tg.x, y: 0.9, z: tg.z, yaw: tg.yaw || 0 }), false, tg); } // 12-19 대상 따라감
   function fxSelf(n, me) { const y = /^item_6692/.test(n) ? 2.25 : 0; if (typeof plFx === 'function') plFx(n, 'on', () => (me.dead ? null : { x: me.x, y, z: me.z, yaw: me.yaw }), false, me); } // 12-19 월식 효과는 몸 가운데(게임 보스 키 4.5의 절반)
   const note = (me, text, color) => { if (typeof plFloat === 'function') plFloat(me.x, 3.2, me.z, text, color || '#ffe9a8'); };
@@ -138,7 +141,7 @@
       if (last === undefined || t - last >= K.CQ_GAP) { c.casts[key] = t; const n0 = c.n; c.n = Math.min(K.CQ_MAX, c.n + K.CQ_ADD);
         if (c.n > n0) { if (n0 < K.CQ_MAX && c.n >= K.CQ_MAX) { fxSelf('perk_conqueror_activate', me); c.actStop = t + 1.6; } note(me, '정복자 ' + c.n + '/' + K.CQ_MAX, '#ffd27a'); } }
       c.until = t + K.CQ_KEEP;
-      if (c.n >= K.CQ_MAX && amt > 0 && me.hp > 0) me.hp = Math.min(me.maxHp, me.hp + amt * K.CQ_HEAL);
+      if (c.n >= K.CQ_MAX && amt > 0 && me.hp > 0) me.hp = Math.min(me.maxHp, me.hp + amt * K.CQ_HEAL * (t < (A.gwUntil || 0) ? 1 - K.GW_CUT : 1)); /* 중상이면 회복 40% 감소 */
       const ks = Object.keys(c.casts); if (ks.length > 24) for (const k of ks) if (t - c.casts[k] >= K.CQ_GAP) delete c.casts[k];
     } else if (A.rune === 'elec' && t >= A.elReady) {
       let r = A.elTr.get(tg); if (!r || t - r.first > K.EL_WIN) { r = { first: t, ids: new Set() }; A.elTr.set(tg, r); }
@@ -163,7 +166,7 @@
 
   // ---- 정복자
   function landedConq(A, me, tg, T, by, key) {
-    const H = A.has; if (!(H.eclipse || H.cleaver || H.shojin)) return;
+    const H = A.has; if (!(H.eclipse || H.cleaver || H.shojin || H.chempunk)) return;
     const t = PL.t, aa = by === 'AA';
     if (H.shojin && !aa) { // 쇼진의 창: 같은 시전은 1초에 한 번만 쌓임
       const l = A.sjCast[key];
@@ -171,12 +174,14 @@
       A.sj.until = t + K.SHOJIN_T;
       const ks = Object.keys(A.sjCast); if (ks.length > 24) for (const k of ks) if (t - A.sjCast[k] > K.SHOJIN_GAP) delete A.sjCast[k];
     }
+    if (H.chempunk && T) T.gwUntil = t + K.GW_T; /* 12-19 화공 펑크 사슬검 중상 */
     if (H.cleaver) {
     A.fervorUntil = t + K.FERVOR_T; // 칠흑의 양날 도끼 Fervor
     const c = T.carve || (T.carve = { n: 0, until: 0 }); A.carve = c; if (t >= c.until) c.n = 0; // Carve: 대상마다 따로(A.carve = 마지막 대상, 상태 글자용)
     const n0 = c.n; c.n = Math.min(K.CARVE_MAX, c.n + 1); c.until = t + K.CARVE_T;
-    if (n0 < K.CARVE_MAX && c.n >= K.CARVE_MAX) { snd('item_cleaver_max', 1); fxTar('item_3071_blackcleaver_full_stack_hit_effect', tg); fxTar('item_3071_blackcleaver_armor_shred_full', tg); }
-    else if (c.n < K.CARVE_MAX) fxTar('item_3071_blackcleaver_armor_shred_small', tg);
+    { const e = cfx.find(x => x.tg === tg), want = c.n >= K.CARVE_MAX ? 'item_3071_blackcleaver_armor_shred_full' : 'item_3071_blackcleaver_armor_shred_small'; /* 대상당 1개: 같은 단계면 그대로, 최대가 되면 작은 것 → 큰 것으로 교체 */
+      if (n0 < K.CARVE_MAX && c.n >= K.CARVE_MAX) { snd('item_cleaver_max', 1); fxTar('item_3071_blackcleaver_full_stack_hit_effect', tg); }
+      if (e) { plStopFx(e.n, tg, true); cfx.splice(cfx.indexOf(e), 1); } cfx.push({ tg, c, n: want, L: shredFx(want, tg) }); } /* 맞을 때마다 옛것을 지우고 새로(대상당 항상 1개) */
     }
     if (H.eclipse && t >= A.eclReady) { // 월식: 서로 다른 시전 2번이 2초 안에
       const e = A.ecl;
@@ -249,6 +254,7 @@
   PLI.tick = function (dt) {
     if (PLI.fast || PL.rep) return;
     const t = PL.t, D = PL.duel;
+    for (let i = cfx.length - 1; i >= 0; i--) { const e = cfx[i]; if (t >= e.c.until || e.tg.dead) { cfx.splice(i, 1); if (typeof plStopFx === 'function') plStopFx(e.n, e.tg, false); } else if (e.L && PL.fxs.indexOf(e.L) < 0) e.L = shredFx(e.n, e.tg); } /* 이펙트 길이(4초)가 중첩(6초)보다 짧아 끝나면 다시 붙임 */ /* 칠흑 중첩이 끝나면 방깎 이펙트도 멈춤 */
     for (let i = sfx.length - 1; i >= 0; i--) { const e = sfx[i]; if (t >= e.T.srlUntil || e.tg.dead) { sfx.splice(i, 1); if (typeof plStopFx === 'function') plStopFx('item_3116_slow_duration', e.tg, false); } } /* 12-19 세릴다 둔화가 끝나면 지속 이펙트 방출 멈춤 */
     for (const zd of [PL.zp, PL.za]) {
       const A = zd && zd.it; if (!A || zd.me.dead) continue; const me = zd.me;

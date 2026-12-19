@@ -1222,6 +1222,7 @@ function plDrawBars() { // 머리 위 체력 바(DOM 2개, 값이 바뀔 때만 
     if (!show || !VP) { if (b.on) { b.el.style.display = 'none'; b.on = false; } continue; }
     const y = 2.95, w = VP[3] * m.x + VP[7] * y + VP[11] * m.z + VP[15]; if (w <= 0) { if (b.on) { b.el.style.display = 'none'; b.on = false; } continue; }
     const nx = (VP[0] * m.x + VP[4] * y + VP[8] * m.z + VP[12]) / w, ny = (VP[1] * m.x + VP[5] * y + VP[9] * m.z + VP[13]) / w;
+    if (Math.abs(nx) > 1.05 || Math.abs(ny) > 1.05) { if (b.on) { b.el.style.display = 'none'; b.on = false; } continue; } /* 12-19 사용자 "화면 옮기면 체력 바는 지워줘야": 화면 밖이면 숨김 */
     if (!b.on) { b.el.style.display = ''; b.on = true; } b.el.style.left = ((nx + 1) / 2 * r.width) + 'px'; b.el.style.top = ((1 - ny) / 2 * r.height) + 'px';
     const k = Math.ceil(m.hp) + '/' + m.maxHp; if (k !== b.k) { b.k = k; b.t.textContent = (zd.id === 'P' ? '나 ' : 'AI ') + Math.ceil(m.hp) + ' / ' + m.maxHp; b.f.style.width = (m.maxHp > 0 ? m.hp / m.maxHp * 100 : 0) + '%'; if (b.s) b.s.style.width = b.f.style.width; }
   }
@@ -1231,8 +1232,9 @@ function plDrawDummyBars() { /* 12-19 사용자 "허수아비들 체력 보이�
   PL.dummies.forEach((d, i) => {
     let b = PL.dbars[i]; if (!b) { const el = document.createElement('div'); el.className = 'plBar'; el.innerHTML = '<div class="plBarT"></div><div class="plBarB"><s></s><i style="background:#e0b040"></i></div>'; c.appendChild(el); b = PL.dbars[i] = { el, t: el.querySelector('.plBarT'), f: el.querySelector('i'), s: el.querySelector('s'), on: true, k: '' }; }
     const y = 2.3, w = VP[3] * d.x + VP[7] * y + VP[11] * d.z + VP[15]; /* 12-19 사용자: 머리 바로 위 */
-    if (d.dead || d.zed || PL.cur !== PL.zp || w <= 0) { if (b.on) { b.el.style.display = 'none'; b.on = false; } return; }
+    if (d.dead || d.zed || PL.cur !== PL.zp || w <= 0 || (PL.duel && PL.duel.on)) { /* 12-19: AI 대결 중엔 허수아비 바 숨김 */ if (b.on) { b.el.style.display = 'none'; b.on = false; } return; }
     const nx = (VP[0] * d.x + VP[4] * y + VP[8] * d.z + VP[12]) / w, ny = (VP[1] * d.x + VP[5] * y + VP[9] * d.z + VP[13]) / w;
+    if (Math.abs(nx) > 1.05 || Math.abs(ny) > 1.05) { if (b.on) { b.el.style.display = 'none'; b.on = false; } return; } /* 화면 밖이면 숨김 */
     if (!b.on) { b.el.style.display = ''; b.on = true; } b.el.style.left = ((nx + 1) / 2 * r.width) + 'px'; b.el.style.top = ((1 - ny) / 2 * r.height) + 'px';
     const mx = d.maxHp || (PL.duel && PL.duel.hp) || 3000, hp = d.hp === undefined || PL.t - (d.hitT === undefined ? -99 : d.hitT) > 10 ? mx : d.hp, k = Math.ceil(hp) + '/' + mx;
     if (k !== b.k) { b.k = k; b.t.textContent = String(Math.ceil(hp)); b.f.style.width = (hp / mx * 100) + '%'; b.s.style.width = b.f.style.width; }
