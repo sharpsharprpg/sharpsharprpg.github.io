@@ -591,7 +591,7 @@ function plSwing(d, ac) { // ac = AI 의 AA 명령(동작·사거리·반각·�
         if (pOn) { (m.pNext = m.pNext || {})[t.id] = PL.t + 10 * (1 - plCdr() / 100); const tg2 = t; plFx('passive_proc_tar', 'on', () => (tg2.dead ? null : { x: tg2.x, y: 0.9, z: tg2.z, yaw: m.yaw }), false, tg2); plFloat(t.x, 3.0, t.z, '약자 멸시', '#c58bff'); }
         if (PL.cur.ai) PL.cur.ai.event({ type: 'landed', skill: 'AA' });
       }
-      plRecPush({ r: 'AA_hit', an }, t, null); t.flash = PL.t; t.hits++; if (!t.zed && typeof PLI !== 'undefined') PLI.dummy(t, m, PL.dm.ad * (crit ? PL.dm.critDmg : 1), 'AA'); plFx('ba_tar', 'hit', plAtPos(t.x, 0.9, t.z, m.yaw), false, null); plFloat(t.x, 2.2, t.z, crit ? '평타 치명' : '평타', '#ffffff');
+      plRecPush({ r: 'AA_hit', an }, t, null); t.flash = PL.t; t.hits++; if (!t.zed && typeof PLI !== 'undefined') { /* 12-20 사용자 "약자멸시 챙 소리 없음": 허수아비엔 약자 멸시가 아예 없었음 → 제드 대상과 같은 규칙(50% 이하·대상별 10초 쿨) */ const mx = (PL.duel && PL.duel.hp) || 3000, hpNow = (t.hp === undefined || PL.t - (t.hitT === undefined ? -99 : t.hitT) > 10) ? mx : t.hp; const pOnD = passive && !PL.rep && hpNow > 0 && hpNow <= mx * 0.5 && PL.t >= ((m.pNext || {})[t.id] || 0); PLI.dummy(t, m, PL.dm.ad * (crit ? PL.dm.critDmg : 1) + (pOnD ? PL.dm.passive * mx : 0), 'AA'); if (pOnD) { (m.pNext = m.pNext || {})[t.id] = PL.t + 10 * (1 - plCdr() / 100); const tg2 = t; plFx('passive_proc_tar', 'on', () => (tg2.dead ? null : { x: tg2.x, y: 0.9, z: tg2.z, yaw: m.yaw }), false, tg2); plFloat(t.x, 3.0, t.z, '약자 멸시', '#c58bff'); } } plFx('ba_tar', 'hit', plAtPos(t.x, 0.9, t.z, m.yaw), false, null); plFloat(t.x, 2.2, t.z, crit ? '평타 치명' : '평타', '#ffffff');
     }
   });
 }
