@@ -425,7 +425,8 @@ function plStepShots(dt) {
       const q = PL.qHit[d.id], twice = q && q.cid === s.cid && PL.t - q.t <= 2.0; PL.qHit[d.id] = { cid: s.cid, t: PL.t };
       plFx(twice ? 'q_tar_double' : 'q_tar', 'hit', plAtPos(d.x, 0.9, d.z, s.yaw), false, null);
       if (mine) plRecPush({ r: 'Q_hit', first, twice: !!twice, pierced: s.pierced }, d, null);
-      if (d.zed && plDmg(d, own.me, PL.dm.q * (first ? 1 : 0.6), true, 'Q', s.icid) && own.ai) own.ai.event({ type: 'landed', skill: 'Q', onTarget: true, targetId: 0 });
+      const qOk = d.zed && plDmg(d, own.me, PL.dm.q * (first ? 1 : 0.6), true, 'Q', s.icid); if (qOk && own.ai) own.ai.event({ type: 'landed', skill: 'Q', onTarget: true, targetId: 0 });
+      if (qOk && PL.duel && PL.duel.rcdQ) { if (own.ai) own.ai.event({ type: 'rcd', ticks: 100 }); else if (own === PL.zp) PL.cd.R = Math.max(PL.t, PL.cd.R - 5); } /* 12-20 사용자 "마크 인게임 규칙: 표창 1개 적중마다(그림자 표창 따로) R 쿨 5초 감소, 학습에도, 3D 룸엔 안 넣음": 자기 대전(selfplay_m 의 D.rcdQ)에서만 */
       plFloat(d.x, 2.2, d.z, twice ? 'Q 적중 (두 번째)' : first ? 'Q 적중' : 'Q 관통 60%', '#e0b8ff');
     }
     s.x = p1[0]; s.y = p1[1]; s.z = p1[2]; s.trav += st;
@@ -675,7 +676,7 @@ function plStepMe(dt) {
   let a = m.act;
   if (a && a.type === 'AA' && m.atk && now >= a.nextAt) { if (plEdge(m.atk) <= PL_AA.attack1[0]) { plSwing(m.atk); a = m.act; } }
   if (a && now >= a.t0 + a.len) { plEndAct(true); a = null; }
-  if (a && a.strafe && m.goal && now >= a.cancelAt) { plEndAct(false); a = null; }
+  if (a && (a.strafe || ((a.type === 'AA' || a.type === 'R') && PL.cur && PL.cur.ai && (m.goalT || 0) > a.t0)) && m.goal && now >= a.cancelAt) { plEndAct(false); a = null; } /* 12-20 사용자 "궁 쓰고 멍때리는 현상 지워": AI 평타·R 은 판정(cancelAt) 뒤 새 이동 명령이 오면 끝내고 움직임(사용자 이동 명령 plCmd 와 같은 규칙). 측정: R 일격 뒤 12틱·평타 뒤 10틱 제자리 */
   m.hidden = false;
   if (a && a.type === 'R') { const p = a.pos((now - a.t0) * 20); m.x = p.x; m.z = p.z; m.yaw = p.yaw; m.hidden = !p.vis; m.moving = false; m.tail = null; m.fin = null; m.seam = null;
     const sg = a.segs.filter(x => x.at <= now).pop(); if (sg) plClip(m.clip, sg.anim, !!sg.loop, 1, false); return; }
@@ -1126,7 +1127,7 @@ function plAiExec(c, za, zf) {
   za = za || PL.za; zf = zf || PL.zp; const m = za.me, st = PL.aiStat, p = zf.me, ty = c.type;
   st.cmds[ty] = (st.cmds[ty] || 0) + 1;
   if (m.dead) return;
-  if (ty === 'move') { m.goal = { x: c.x, z: c.z }; m.tier = c.tier | 0; m.atk = null; plRecAiMove(c); }
+  if (ty === 'move') { m.goal = { x: c.x, z: c.z }; m.goalT = PL.t; m.tier = c.tier | 0; m.atk = null; plRecAiMove(c); }
   else if (ty === 'stop') { m.goal = null; plRecAi({ ai: 'stop' }); }
   else if (ty === 'face') { if ((!m.act || m.act.type !== 'R') && Math.hypot(c.x - m.x, c.z - m.z) > 1e-3) plTurn(m, FACE(c.x - m.x, c.z - m.z), c.maxDeg || 360); }
   else if (ty === 'aim') {

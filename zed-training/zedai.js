@@ -110,7 +110,7 @@
     add(new Combo('shadow', 20, 20).wSlow(0, 'TOWARD'));
     add(new Combo('swap', 10, 10).swap(0, 8, 'NEAREST'));
     add(new Combo('slash', 26, 30).eSlow(0));
-    add(new Combo('mark', 34, 40).r(0, 0));
+    add(new Combo('mark', 22, 0).r(0, 0)); /* 12-20 사용자 "궁 쓰고 멍때리는 현상 지워": 34·대기 40 → R 일격 판정+3틱(22)에 끝, 대기 0(측정: 도착 뒤 0.6초 서 있음) */
     add(new Combo('q_poke', 22, 6).q(0, true));
     add(new Combo('wq_poke', 26, 8).w(0, 'TOWARD').qA(2, true));
     add(new Combo('aa1_poke', 20, 4).comboHits(0, 1));
@@ -233,7 +233,7 @@
     add(new Combo('wq_cross', 26, 8).w(0, 'CROSS').qA(2, true));   // 12-19 상대 옆걸음 방향 옆으로 W → 본체·그림자 Q 가 십자로 교차(옆걸음으로 못 피함)
     add(new Combo('wq_cut', 26, 8).w(0, 'CUT').qA(2, true));       // 12-19 물러나는 상대의 앞길(예측 위치 앞)에 W → 가까운 그림자 Q             // 장거리 WE 둔화 → 둔화 남은 동안 Q(예측)
     add(new Combo('wqwr', 80, 0).w(0, 'TOWARD').qA(2, true).swapA(1, 3, 'W_SHADOW').rA(0, 14).eA(1).comboA(6, 0)); // 초장거리 W→Q→W2→R(R 무적 0.95초로 반격 전에 진입)→E·평타, 이후 R2 판단은 tryR2
-    add(new Combo('r_dodge', 30, 0).r(0, 0));                                                     // 궁극기 돌파(위협 피해 무시) — 뒤엔 R2 판단(tryR2)
+    add(new Combo('r_dodge', 22, 0).r(0, 0)); /* 12-20 30→22 같은 이유 */                                                     // 궁극기 돌파(위협 피해 무시) — 뒤엔 R2 판단(tryR2)
     add(new Combo('swap_dodge', 8, 0).swap(0, NA.SWAP_DELAY, 'DODGE'));                           // 그림자 교체 회피
     add(new Combo('ww_out_qe', 40, 0).w(0, 'AWAY').swapA(4, 3, 'W_SHADOW').qA(7, false).eA(2));   // §6 이탈: W 뒤/옆 → W2 → 이탈 직후 Q>E
     add(new Combo('qe_ww_out', 60, 0).q(0, false).eA(2).wA(4, 'AWAY').swapA(4, 3, 'W_SHADOW'));    // §6 3~6블록: Q>E 선공 후 W 로 이탈
@@ -369,7 +369,7 @@
       for (const p of r.pending) r.active.push(p); r.pending.length = 0;
       if (r.chasing && !r.noChase && !b.moveFree && b.anim !== A.COMBO) chase(t, true);
       r.tick++;
-      return r.next >= r.def.steps.length && r.active.length === 0 && r.tick > r.def.end;
+      return r.next >= r.def.steps.length && r.active.length === 0 && (r.tick > r.def.end || (NEW && !frenzyOn && r.def.ultimate)); /* 12-20 사용자 "궁 쓰고 멍때리는 현상 지워": 궁 콤보는 마지막 동작이 끝나면 def.end 를 안 기다림(측정 wwreq 마지막 Q 뒤 20틱 서 있음) */
     }
     function runnerMoveMode(r) { // ComboRunner.java:48-54
       if (r.def.ultimate) return 0;
@@ -395,7 +395,7 @@
       const tail = tailIfAny(r);
       if (tail) { startRunner(tail, false); return; }
       b.gap = (NEW && !frenzyOn) ? Math.round(r.def.gap * NA.GAP_MUL) : r.def.gap;   // 12-19 콤보 뒤 대기 = 배율 유전자(광란은 그대로)
-      if (early) b.gap = 0; /* 12-19 떼어낸 경우 빈틈 없음 */
+      if (early || (NEW && !frenzyOn && r.def.ultimate)) b.gap = 0; /* 12-19 떼어낸 경우 빈틈 없음. 12-20 궁 콤보 뒤도 대기 0 */
       onFinish(r.def);
     }
     const apmLog = [];
@@ -545,7 +545,7 @@
             if (caught && t.hp > 0) { b.markTicks = 60; }
             struck = true; emit({ type: 'note', what: 'R_strike', caught });
           }
-          if (a.local >= RJ + 3) a.done = true;                   // Acts.java:378
+          if (a.local >= RJ + 3) { if (NEW && !frenzyOn && b.anim === A.MARK_STRIKE) b.anim = 0; a.done = true; } // Acts.java:378. 12-20 궁 멍때림: 일격 뒤 남은 일격 동작(22틱 중 12틱)을 판단 대기로 쓰지 않음(측정: R 뒤 명령 0 12틱)
         } };
       return a;
     }
@@ -1504,6 +1504,7 @@
           if (!b._eCdr) b._eCdr = new Set();
           if (!b._eCdr.has(key)) { b._eCdr.add(key); b.wCd = Math.max(0, b.wCd - 60); emit({ type: 'cd', key: 'W', ticks: b.wCd }); }
         }
+      } else if (e.type === 'rcd') { b.rCd = Math.max(0, b.rCd - e.ticks); emit({ type: 'cd', key: 'R', ticks: b.rCd }); /* 12-20 게임 규칙: 표창 적중 R 쿨 감소(학습 전용) */
       } else if (e.type === 'miss') { lastMissAt = now; NS['miss' + e.skill] = (NS['miss' + e.skill] || 0) + 1;
       } else if (e.type === 'foeDied') { F = null; }
     }
