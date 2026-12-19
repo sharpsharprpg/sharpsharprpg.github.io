@@ -1400,7 +1400,18 @@
       dodgeTick(t);
       if (tryR2(t, n)) return false;
       mlTick(t, n);
+      if ((typeof opts.stick === 'function' ? opts.stick() : opts.stick) && stickTick(t)) return true;
       return false;
+    }
+    function stickTick(t) { /* 12-19 사용자: 정복자 = 정복자 최대 중첩 유지가 핵심, 끝까지 들러붙어 스킬·평타 최대한 적중. 멀거나 R 준비·연계 중이면 원래 판단 */
+      if (b.runner || b.vanish !== 0 || ML.ph !== 'IDLE' || P.netPhase !== 'NONE' || isUltReady()) return false;
+      const d = distTo(t);
+      if (d > W_MAX) return false;
+      if (b.eCd <= 0 && edgeDist3(t) <= 5.5) { startRunner(COMBOS.e_brawl, false); return false; }
+      if (b.qCd <= 0 && d >= 2 * RK && d <= 13 * RK) { startRunner(COMBOS.q_brawl, false); return false; }
+      if (b.cbCd <= 0 && d <= AA_RANGE + 0.5 && (b.anim === 0 || isAA(b.anim))) { startRunner(COMBOS.aa1_brawl, false); return false; }
+      if (d > AA_RANGE - 0.6) { face(V(t.x, t.z), 25, 'stick'); moveTowards(V(t.x, t.z), MOD_RUN, { why: 'stick' }); } else { face(t, 60, 'stick'); freeze(); }
+      return true;
     }
 
     // ================================================================== 메인 틱 (ZedBoss.customServerAiStep:702-758 의 AI 부분)
