@@ -1405,7 +1405,9 @@
     }
     function stickTick(t) { /* 12-19 사용자: 정복자 = 정복자 최대 중첩 유지가 핵심, 끝까지 들러붙어 스킬·평타 최대한 적중. 멀거나 R 준비·연계 중이면 원래 판단 */
       if (b.runner || b.vanish !== 0 || ML.ph !== 'IDLE' || P.netPhase !== 'NONE' || isUltReady()) return false;
+      if (now < dodgeHold || b.moveFree) return false; /* 리뷰 높음: 걷기 회피 중엔 덮지 않음 */
       const d = distTo(t);
+      if (b.wCd <= 0 && d > AA_RANGE + 1) return false; /* 리뷰 높음: 평타 거리 밖인데 W 준비면 원래 판단(추격·진입 W) */
       if (d > W_MAX) return false;
       if (b.eCd <= 0 && edgeDist3(t) <= 5.5) { startRunner(COMBOS.e_brawl, false); return false; }
       if (b.qCd <= 0 && d >= 2 * RK && d <= 13 * RK) { startRunner(COMBOS.q_brawl, false); return false; }

@@ -640,7 +640,7 @@ function plSeamMk(name, tier, kind) { const r = Z.recs[name]; if (!r || !PL_SEAM
 function plFinTail(m, fin, moving) {
   if (!PL_SEAM.on) return null; const now = PL.t;
   if (moving) { for (const x of PL_SEAM.fin[PL_TIER[m.tier].k]) { const r = Z.recs[fin.base + x]; if (r) return { name: fin.base + x, until: now + r.len, kind: 'move', out: PL_SEAM.fade }; } return null; }
-  if (fin.natural && !m.atk) { const r = Z.recs[fin.base + '_to_idle']; if (r) return { name: fin.base + '_to_idle', until: now + r.len, kind: 'idle', out: PL_SEAM.fade }; }
+  if (fin.natural && !m.atk) { const r = Z.recs[fin.base + '_to_idle']; if (r) return { name: fin.base + '_to_idle', until: now + r.len, kind: 'idle', out: PL_SEAM.fade, fromFin: true }; }
   return null;
 }
 const PL_TURN_DPS = 900; /* 이동 중 몸 돌리는 속도(도/초): 뒤돌기 0.2초 */
@@ -708,6 +708,7 @@ function plStepMe(dt) {
     if (!m.holdMove) m.lastMoveAt = now;
     if (!m.moving) { // 정지 -> 이동
       m.moveStart = now;
+      if (SM.on && m.tail && m.tail.fromFin && now < m.tail.until && m.tailBase) { const tl = plFinTail(m, { base: m.tailBase }, true); if (tl) m.tail = tl; } /* 12-19 사용자 "달리다 E 뒤 달리기 복귀 동작 빠짐": 기술 끝에 잠깐 섰다(새 클릭·AI 멈칫) 바로 움직이면 _to_idle 대신 _to_run/_to_fast 로 복귀 */
       if (SM.on && !(m.tail && m.tail.kind === 'move') && now - (m.stopAt || 0) >= SM.minIdle && SM.start[T.k]) { m.seam = plSeamMk(SM.start[T.k], m.tier, 'start'); m.tail = null; }
       else if (!(m.tail && m.tail.kind === 'move')) { m.tail = null; m.seam = null; }
       m.mvTier = m.tier;
@@ -728,7 +729,7 @@ function plStepMe(dt) {
     m.moving = false; m.stopAt = now; m.seam = null;
     const k = PL_TIER[m.mvTier === undefined ? m.tier : m.mvTier].k, mv = m.tail && m.tail.kind === 'move';
     if (SM.on && now - m.moveStart >= SM.minMove && Z.recs[SM.stop[k]]) { /* 기술 끝 이동 꼬리(_to_run 등) 중에 멈춰도 멈춤 동작 */ const r = Z.recs[SM.stop[k]]; m.tail = { name: SM.stop[k], until: now + r.len, kind: 'idle', out: SM.out[SM.stop[k]] || SM.fade }; }
-    else if (mv) { m.tail = null; const fin = m.tailBase; m.tail = fin ? plFinTail(m, { base: fin, natural: true }, false) : null; }
+    else if (mv) { m.tail = null; const fin = m.tailBase; m.tail = fin ? plFinTail(m, { base: fin, natural: true }, false) : null; if (m.tail) m.tail.fromFin = true; }
     else m.tail = null;
   }
   if (m.tail && now < m.tail.until) plClip(c, m.tail.name, false, 1, false, SM.fadeAct);
