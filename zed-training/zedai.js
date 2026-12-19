@@ -223,7 +223,7 @@
     WQWR_KILL_P: 0.4, R_DODGE_P: 0.7,   // 사용자 팁 = 선택지+처음 가중치(고정 아님): 확률로 다른 선택지와 경쟁, 자기 대전이 조정
     WQWR_D_LO: 14.2 * RK, WQWR_D_HI: 26 * RK, WQWR_KILL: 0.7, WQWR_P: 0.2,
     R_DODGE: true, R_RANGE: 13.9 * RK, R_DODGE_LEAD: 3, R_DODGE_HP: 0.5,   // 궁극기 돌파: R 은 시전~일격 0.95초 동안 대상 지정 불가·피해 무시(play.js rUntil). 이동·교체·WW 가 안 되고 W 쿨 중이거나 체력이 R_DODGE_HP 미만일 때만(쿨이 길어서)
-    R2_HP_DEFICIT: 0.05, R2_CLOSE: 8 * RK, R2_GAP: 60, MARK_TICKS: 60
+    R2_HP_DEFICIT: 0.05, R2_CLOSE: 8 * RK, R2_GAP: 60, MARK_TICKS: 60, R_BURST: 0.2, R_BURST_T: 60, MARK_EVADE_R: 6.5 * RK, MARK_EVADE_STEP: 5
   };
   // 새 규칙 전용 연계 (QE_PATTERN 과 같은 방식으로 Combo 로 정의)
   (function () {
@@ -291,7 +291,7 @@
     const edgeDist3 = t => edge(t);                                      // util/Combat.java:85-91
     const hpRatio = () => (b.maxHp > 0 ? clamp(b.hp / b.maxHp, 0, 1) : 1); // ZedBoss.java:157
     const lowHealth = () => b.hp <= b.maxHp * DEATH_MARK_RATIO;           // ZedBoss.java:225
-    const isUltReady = () => b.rCd <= 0 && b.hp <= b.maxHp * DEATH_MARK_RATIO; // ZedBoss.java:224
+    const isUltReady = () => b.rCd <= 0 && (b.hp <= b.maxHp * DEATH_MARK_RATIO || !!b.rUrgent); // ZedBoss.java:224 /* 12-20 분석: 표식·짧은 시간 큰 피해면 체력 무관 R(rUrgent) */
     const inArena = (x, z) => { const a = opts.arena; if (!a) return true; if (a.r !== undefined) return hyp(x - (a.cx || 0), z - (a.cz || 0)) <= a.r; return x >= a.minX && x <= a.maxX && z >= a.minZ && z <= a.maxZ; };
     // util/Spots.java:35-41 ground / :44-62 march — 평지: 경기장 안이면 서 있을 수 있음. march 는 0.5블록씩 걸으며 경기장 밖에서 멈춤.
     const ground = (x, z) => (inArena(x, z) ? V(x, z) : null);
@@ -1091,7 +1091,7 @@
     let frenzyOn = false;
     const FZ = { done: false, ph: 0, t2: 0, nextAt: 0 };
     const ML = { ph: 'IDLE', t0: 0, hit: false, next: 0 };
-    let lastMissAt = -999, jitKind = -1, jitNext = 0, jitSign = 1, jitDir = null, jitRunStart = 0, orbitSign = 1, orbitR = 9, dodgeHold = 0, dodgeShadowId = -1, wSide = V(0, 1), wwEta = -1;
+    let lastMissAt = -999, jitKind = -1, jitNext = 0, jitSign = 1, jitDir = null, jitRunStart = 0, orbitSign = 1, orbitR = 9, dodgeHold = 0, dodgeShadowId = -1, wSide = V(0, 1), wwEta = -1, hpHist = [], markMoveAt = 0;
     let cdkOn = false, cdkT0 = 0, cdkNext = 0;
     let band36Since = -1, exitNext = 0, markedUntil = 0, lastR2 = -999, pend = null, swapLoss = null, foePrev = null, foeRadial = 0, foePN = 0, fq = 0, fw = 0, fe = 0, fr = 0;
     const foeRatio = () => (F && F.maxHp > 0 ? clamp(F.hp / F.maxHp, 0, 1) : 1);
@@ -1308,9 +1308,10 @@
     }
     // ---- 진입(§6) ----
     function entryNewOk(t, d, n) {
+      if (b.rUrgent && isUltReady() && d <= NA.ENTRY_MAXD) { rule('r_urgent'); return true; } /* 12-20 분석: 표식 맞음·큰 피해 중이면 R 로 맞받기 */
       if (!(isUltReady() || b.wCd <= 0) || d < NA.CLOSE || d > NA.ENTRY_MAXD) return false;
       if (entryAt < 0) entryAt = n + NA.ENTRY_FALLBACK[di()] + rnd.int(NA.ENTRY_FALLBACK_RAND + 1);
-      const foeWdown = fw - n >= NA.ENTRY_FOE_W_TICKS, low = t.hp <= t.maxHp * LOW_HP;
+      const foeWdown = fw - n >= NA.ENTRY_FOE_W_TICKS && (NA.OFF.foeR || !F || !F.cd || fr - n >= NA.ENTRY_FOE_W_TICKS || isUltReady()), low = t.hp <= t.maxHp * LOW_HP;
       return foeWdown || low || n >= entryAt;
     }
     function chooseEngageNew(t) {
@@ -1418,14 +1419,32 @@
       if (!((deficit && d < NA.R2_CLOSE) || marked || (th && th.eta <= NA.SWAP_LEAD + 2 && !sidePlans(th).some(p => p.ok && p.need <= maxSpeed() * th.eta * NA.WALK_SLACK)))) return false;
       lastR2 = n; startRunner(COMBOS.r2_back, false); if (b.runner) b.runner.noChase = true; rule(marked ? 'r2_marked' : deficit ? 'r2_deficit' : 'r2_threat'); return true;
     }
+    function markEvade(t, n) { /* 12-20 분석: 표식이 붙은 동안 상대 본체뿐 아니라 상대 그림자들의 표창·E 범위에서도 벗어남(R 준비면 R 이 먼저) */
+      if (NA.OFF.markEvade || n >= markedUntil || !F || b.runner || b.vanish !== 0 || isUltReady()) return false;
+      const thr = [V(F.x, F.z)]; for (const s of F.shadows || []) if (!s.hidden) thr.push(s);
+      const minD = (x, z) => { let m = 1e9; for (const q of thr) m = Math.min(m, hyp(x - q.x, z - q.z)); return m; };
+      const cur = minD(b.x, b.z); if (cur >= NA.MARK_EVADE_R) return false;
+      let best = null, bs = cur;
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, dst = march(pos(), V(b.x + Math.cos(a) * NA.MARK_EVADE_STEP, b.z + Math.sin(a) * NA.MARK_EVADE_STEP)), sc = minD(dst.x, dst.z); if (sc > bs + 0.3) { bs = sc; best = dst; } }
+      if (!best) return false;
+      if (b.wCd <= 0 && cur < NA.MARK_EVADE_R * 0.6 && thr.length > 1) { wSide = vnorm(vsub(best, pos())); wwEta = 10; startRunner(COMBOS.ww_dodge, false); if (b.runner) b.runner.noChase = true; rule('mark_ww'); return true; }
+      if (now >= markMoveAt) { moveTowards(best, MOD_SPRINT, { why: 'mark_evade' }); markMoveAt = now + 5; }
+      b.moveFree = true; rule('mark_evade'); return true;
+    }
     function newPre(t, n) { // 패턴보다 먼저: 광란 > 위협 회피 > R2 > 주력 연계 진행. true 면 이 틱 AI 건너뜀
       evalPend();
+      { /* 12-20 분석: 최근 R_BURST_T 틱 최고 체력에서 최대 체력 R_BURST 이상 잃었거나 표식이 붙었으면 R 급함(게임 ZedAiNew 와 같은 규칙) */
+        if (hpHist.length && hpHist[hpHist.length - 2] > n) hpHist.length = 0; /* 리뷰: 새 판·틱 되감김이면 비움 */
+        hpHist.push(n, b.hp); while (hpHist.length > 2 && hpHist[0] < n - NA.R_BURST_T) hpHist.splice(0, 2);
+        let mx = b.hp; for (let i = 1; i < hpHist.length; i += 2) if (hpHist[i] > mx) mx = hpHist[i];
+        b.rUrgent = !!t && !NA.OFF.rUrgent && !frenzyOn && (n < markedUntil || mx - b.hp >= NA.R_BURST * b.maxHp); }
       if (!t) return false;
       if (frenzyTick(t, n)) return true;
       if (frenzyOn) return false;
       if (P.netPhase === 'FLY' || P.netPhase === 'QE') return false; /* 12-19 분석: 그물 날리기·Q E 일제 사격 중엔 회피·주력 연계가 끊지 않게(옛 AI 그물 1회 평균 2,560 피해 vs 새 AI 1,440) */
       dodgeTick(t);
       if (tryR2(t, n)) return false;
+      if (markEvade(t, n)) return true;
       mlTick(t, n);
       const stk = typeof opts.stick === 'function' ? opts.stick() : opts.stick;
       if ((stk || (NEW && NA.BRAWL && distTo(t) <= AA_RANGE + 1)) && stickTick(t, stk)) return true; /* 12-20 붙어 싸움: 정복자는 끝까지, 감전은 평타 거리 안에서만 */
