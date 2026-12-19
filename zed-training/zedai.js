@@ -143,6 +143,7 @@
   const ENTRY_MIN = [300, 190, 120], ENTRY_MAX = [420, 260, 180], CLOSE_GRACE = [30, 20, 12];
   const BAND_LO = 7, BAND_HI = 11, BAND_MID = 9.5, HARD = 5, LOW_HP = 0.5;
   const SPD_WALK = 0.2, SPD_RUN = 0.3, SPD_HOME = 0.36, LOOKAHEAD = 14, LOCK_MIN = 40, LOCK_RANGE = 21;
+  const W_MAX = 10.3; /* 12-19 사용자: W 최대 거리 10.3블록(게임 Acts.WMAX 와 같음) */
   const BRAWL_D = 6.0, BRAWL_FLEE_AFTER = 140, REACT_WINDOW = 60, KITE_HI = 6.0, PROBE_LO = 8 * RK, PROBE_HI = 14 * RK;
   const ENGAGE = new Set(['wqe_ret', 'we_q', 'weq_fast', 'wwqe', 'weqw', 'weqw_tail', 'r_weq', 'r_qe_ww_e', 'wwreq', 'wrqwere_aa', 'aa_w_trade', 'aa_w_trade_b']);
   const ULT_PICKS = new Set(['r_weq', 'r_qe_ww_e', 'wwreq', 'wrqwere_aa']);
@@ -433,11 +434,11 @@
         case 'BEYOND': { if (R.sgn === undefined) R.sgn = rnd.bool(); const a = (R.sgn ? 35 : -35) * D2R; dest = vadd(to, vmul(V(dir.x * Math.cos(a) - dir.z * Math.sin(a), dir.x * Math.sin(a) + dir.z * Math.cos(a)), 3.5 * RK)); break; }
         case 'AT': dest = to; break;
         case 'CROSS': { // 상대 옆걸음 쪽으로 WCROSS_ANG 도 틀어 min(14, d) 거리 → 그림자→상대 선이 본체→상대 선과 크게 엇갈림
-          if (R.sgn === undefined) R.sgn = foeLat >= 0; const a = (R.sgn ? 1 : -1) * NA.WCROSS_ANG * D2R, L = Math.min(14 * RK, d);
+          if (R.sgn === undefined) R.sgn = foeLat >= 0; const a = (R.sgn ? 1 : -1) * NA.WCROSS_ANG * D2R, L = Math.min(W_MAX, d);
           dest = vadd(from, vmul(V(dir.x * Math.cos(a) - dir.z * Math.sin(a), dir.x * Math.sin(a) + dir.z * Math.cos(a)), L)); break; }
         case 'CUT': { const lead = vadd(to, vmul(vadd(vmul(dir, foeRadial), vmul(V(-dir.z, dir.x), foeLat)), NA.WCUT_LEAD)); const u = vsub(lead, from), ul = vlen(u); dest = ul > 6 * RK ? vsub(lead, vmul(u, 5 * RK / ul)) : lead; break; }
         case 'SIDE': { // 12-19 리뷰3: 그림자 2.5칸/틱 → W 판정 틱 + 교체 지연 2틱 안에 도착하도록 위협 eta 로 거리 제한(eta 모르면 WW_DIST)
-          if (R.sd === undefined) { R.sd = NA.WW_DIST; if (fullD && wwEta > 0) R.sd = Math.min(14 * RK, Math.max(NA.WW_DIST, 2.5 * (wwEta - (judgeT || 0) - 2))); wwEta = -1; }
+          if (R.sd === undefined) { R.sd = NA.WW_DIST; if (fullD && wwEta > 0) R.sd = Math.min(W_MAX, Math.max(NA.WW_DIST, 2.5 * (wwEta - (judgeT || 0) - 2))); wwEta = -1; }
           dest = vadd(from, vmul(wSide, R.sd)); break; }
         case 'OUTER': dest = vadd(from, vmul(V(-dir.x, -dir.z), NA.OUTER_DIST)); break;
         case 'FLANK': { if (R.sgn === undefined) R.sgn = rnd.bool(); dest = vadd(to, vmul(V(-dir.z, dir.x), (R.sgn ? 1 : -1) * NA.FLANK_R)); break; }
@@ -445,14 +446,14 @@
         case 'ORBIT': { // 12-18 사용자: 광란 W 난사 = 근접 공격이 닿지 않는 거리(평타 최대 사거리 6.0 + 1)에서 상대 둘레를 한 방향으로 돌며 W
           if (R.ang === undefined) { if (b.orbSgn === undefined || b.orbSgn === 0) b.orbSgn = rnd.bool() ? 1 : -1; const cur = Math.atan2(from.z - to.z, from.x - to.x); R.ang = cur + b.orbSgn * NA.FRENZY_ORBIT_STEP * D2R; }
           dest = vadd(to, V(Math.cos(R.ang) * NA.FRENZY_ORBIT_R, Math.sin(R.ang) * NA.FRENZY_ORBIT_R)); break; }
-        case 'AWAY': { if (R.sgn === undefined) R.sgn = rnd.bool(); const a = (R.sgn ? 25 : -25) * D2R; dest = vadd(from, vmul(V(-dir.x * Math.cos(a) + dir.z * Math.sin(a), -dir.x * Math.sin(a) - dir.z * Math.cos(a)), fullD ? 14 * RK : 9 * RK)); break; }
+        case 'AWAY': { if (R.sgn === undefined) R.sgn = rnd.bool(); const a = (R.sgn ? 25 : -25) * D2R; dest = vadd(from, vmul(V(-dir.x * Math.cos(a) + dir.z * Math.sin(a), -dir.x * Math.sin(a) - dir.z * Math.cos(a)), fullD ? W_MAX : 9 * RK)); break; }
         case 'FAN': { // 대상 반대쪽 120도 부채꼴 호(거리 14) 위 무작위 한 점, 직전 부채꼴 W 와 20도 이상 다르게(Acts.java:88-95)
           if (R.deg === undefined) { let deg = rnd.int(121) - 60; for (let k = 0; k < 8 && Math.abs(deg - b.lastFanDeg) < 20; k++) deg = rnd.int(121) - 60; b.lastFanDeg = deg; R.deg = deg; }
-          const a = R.deg * D2R; dest = vadd(from, vmul(V(-dir.x * Math.cos(a) + dir.z * Math.sin(a), -dir.x * Math.sin(a) - dir.z * Math.cos(a)), 14 * RK)); break; }
-        default: dest = vadd(from, vmul(dir, fullD ? 14 * RK : Math.min(14 * RK, d + 3 * RK)));  // TOWARD
+          const a = R.deg * D2R; dest = vadd(from, vmul(V(-dir.x * Math.cos(a) + dir.z * Math.sin(a), -dir.x * Math.sin(a) - dir.z * Math.cos(a)), W_MAX)); break; }
+        default: dest = vadd(from, vmul(dir, fullD ? W_MAX : Math.min(W_MAX, d + 3 * RK)));  // TOWARD
       }
       let off = V(dest.x - from.x, dest.z - from.z);
-      if (vlen(off) > 14 * RK) dest = vadd(from, vmul(vnorm(off), 14 * RK));
+      if (vlen(off) > W_MAX) dest = vadd(from, vmul(vnorm(off), W_MAX));
       let end = march(from, V(dest.x, dest.z));
       const baseD = md === 'SIDE' ? NA.WW_DIST : md === 'AWAY' ? 9 * RK : -1;   // 12-19 리뷰3 막힘 폴백: full 이 기존 거리보다 짧게 막히면 기존 거리로 한 번 더, 더 먼 쪽
       if (R.full && baseD > 0 && vlen(vsub(end, from)) < baseD) { const ud = V(dest.x - from.x, dest.z - from.z); if (vlen(ud) > 1e-6) { const e2 = march(from, vadd(from, vmul(vnorm(ud), baseD))); if (vlen(vsub(e2, from)) > vlen(vsub(end, from))) end = e2; } }
@@ -805,7 +806,7 @@
         const last = b.history.length === 0 ? '' : b.history[b.history.length - 1];
         const retreating = (b.targetVel.x * b.targetVel.x + b.targetVel.z * b.targetVel.z) > 0.0004 && vdot(b.targetVel, V(t.x - b.x, t.z - b.z)) > 0;
         const wWw = (d >= 8 * RK || (retreating && d > 5 * RK)) ? 5 : 2;
-        const wWq = (d >= 5 * RK && d <= 14 * RK) ? 5 : 2.5;
+        const wWq = (d >= 5 * RK && d <= W_MAX) ? 5 : 2.5;
         const wFast = (d < 5 || last === 'we_q') ? 4 : 2.5;
         const w = [wWq, wFast, wWw], names = ['we_q', 'weq_fast', 'wwqe'];
         let sameRun = 0; for (let i = b.history.length - 1; i >= 0 && b.history[i] === last; i--) sameRun++;

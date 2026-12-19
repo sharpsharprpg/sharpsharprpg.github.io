@@ -13,7 +13,7 @@ const PL = { on: false, ready: false, loading: null, prevMode: 'fx', paused: fal
 PL.zp = null; PL.za = null; PL.cur = null; PL.foesP = []; PL.foesA = []; PL.shId = 0;
 PL.duel = { on: false, diff: 2, keep: false, hp: 3000, over: null }; PL.dm = null; PL.aiLog = []; PL.aiStat = null; PL.perf = { cpu: [], n: 0 };
 try { const j = JSON.parse(localStorage.getItem('zedPlayDuel') || 'null'); if (j && typeof j === 'object') Object.assign(PL.duel, { diff: j.diff || 2, keep: !!j.keep, hp: j.hp || 3000, noFz: !!j.noFz }); } catch (e) { } // 켜짐 여부는 저장하지 않음(처음엔 허수아비)
-const PL_RK = 0.7; /* 12-19 "Q 너무 짧은디" → 0.7 */ /* 12-19 사용자: 롤 거리 -> 블록 비율을 제드 몸(폭 1.6, 롤 130유닛) 기준으로 0.55배. 게임 ZedStats.RANGE_K, zedai.js RK, floor.js 지도 k 와 같은 값 */
+const PL_W_MAX = 10.3; /* 12-19 사용자 "10.3 ㄱㄱ": W 그림자 최대 거리(블록, 롤 650 기준 10.1 → 10.3) */ const PL_RK = 0.7; /* 12-19 "Q 너무 짧은디" → 0.7 */ /* 12-19 사용자: 롤 거리 -> 블록 비율을 제드 몸(폭 1.6, 롤 130유닛) 기준으로 0.55배. 게임 ZedStats.RANGE_K, zedai.js RK, floor.js 지도 k 와 같은 값 */
 const PL_ARENA = 30 * PL_RK;
 const PL_CLONE_IDLE = true, PL_CLONE_DEATH = true; // 게임 spawnShadow 가 Clone_idle 을 붙이고 poof 가 CloneDeath 를 냄(기술 묶음 W·R 에는 없음 → 끄려면 false)
 const PL_FX = ['q_mis', 'q_tar', 'q_tar_double', 'w_mis', 'w_tar', 'w_cloneswap_buf', 'clone_idle', 'clonedeath', 'cloneswap', 'e_cas', 'e_tar', 'r_cas', 'r_cloneswap_buf', 'r_dash',
@@ -442,11 +442,11 @@ function plW(g) {
   if (!PL.cur.ai) plWShadow(m, aim); /* 12-19 사용자 "W 명령이 눌리자 마자 W가 나가게": 그림자 즉시 발사 */ // AI 는 판정 틱의 aim 명령(목적지 확정)이 그림자를 만든다
 }
 function plWShadow(m, aim) { // 판정 틱: 제드 자리에서 그림자 생성, 목적지로 날려 보냄(거리 2.5~14)
-  const f = aim && Math.hypot(aim.x - m.x, aim.z - m.z) > 1e-3 ? (() => { const l = Math.hypot(aim.x - m.x, aim.z - m.z); return { x: (aim.x - m.x) / l, z: (aim.z - m.z) / l, d: l }; })() : Object.assign(plFwd(m.yaw), { d: 14 * PL_RK });
-  const D = plClamp(f.d, 2.5, 14 * PL_RK);
+  const f = aim && Math.hypot(aim.x - m.x, aim.z - m.z) > 1e-3 ? (() => { const l = Math.hypot(aim.x - m.x, aim.z - m.z); return { x: (aim.x - m.x) / l, z: (aim.z - m.z) / l, d: l }; })() : Object.assign(plFwd(m.yaw), { d: PL_W_MAX });
+  const D = plClamp(f.d, 2.5, PL_W_MAX);
   const s = plSpawnShadow(m.x, m.z, FACE(f.x, f.z), 'W', 105);
   s.hide = true; s.dash = { x: m.x + f.x * D, z: m.z + f.z * D };
-  if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(m.x, m.z, s.dash.x, s.dash.z, 14 * PL_RK); s.dash.x = q[0]; s.dash.z = q[1]; } /* 12-19 W 목적지가 벽이면 벽 너머(사거리 14 안) 또는 벽 앞 */
+  if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(m.x, m.z, s.dash.x, s.dash.z, PL_W_MAX); s.dash.x = q[0]; s.dash.z = q[1]; } /* 12-19 W 목적지가 벽이면 벽 너머(사거리 14 안) 또는 벽 앞 */
   plFx('w_mis', 'on', plShOwn(s), true, s); return s;
 }
 // SwapAct: 교환 동작(swap), 몇 틱 뒤 제드와 그림자 위치 맞바꿈 + CloneSwap(두 자리)
@@ -1154,7 +1154,7 @@ function plAiExec(c, za, zf) {
     if (m.act && m.act.type !== 'R') plEndAct(false);
     plMakeAct('W', 'shadow_cast_fast', {}); m.goal = null; if (c.face) m.yaw = FACE(c.face.x - c.from.x, c.face.z - c.from.z);
     const sh = plSpawnShadow(c.from.x, c.from.z, m.yaw, 'W', c.life); plShArrive(sh);
-    if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(c.from.x, c.from.z, c.to.x, c.to.z, Math.max(14 * PL_RK, Math.hypot(c.to.x - c.from.x, c.to.z - c.from.z))); c.to = { x: q[0], z: q[1] }; } /* 12-19 회피 순간이동 목적지가 벽이면 */
+    if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(c.from.x, c.from.z, c.to.x, c.to.z, Math.max(PL_W_MAX, Math.hypot(c.to.x - c.from.x, c.to.z - c.from.z))); c.to = { x: q[0], z: q[1] }; } /* 12-19 회피 순간이동 목적지가 벽이면 */
     plFx('cloneswap', 'hit', plAtPos(c.from.x, 0, c.from.z, m.yaw), false, null); m.x = c.to.x; m.z = c.to.z; plFx('cloneswap', 'hit', plAtPos(c.to.x, 0, c.to.z, m.yaw), false, null);
     st.dodges = (st.dodges || 0) + 1; plRecAi({ ai: 'dodge', to: { x: plR2(c.to.x), z: plR2(c.to.z) } });
   } else if (ty === 'net') { // 그물: 기존 그림자는 사라지고 대상 둘레로 그림자 6개가 날아감
