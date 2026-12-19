@@ -72,7 +72,7 @@ function plReset() {
   PL.dummies = (D.on && !D.keep ? [] : [{ x: 0, z: 9 }, { x: -8, z: 5 }, { x: 8, z: 6 }]).map((p, i) => ({ id: i, x: p.x, z: p.z, flash: -9, mark: false, hits: 0 }));
   PL.za = null; PL.aiLog.length = 0; PL.aiStat = { cmds: {}, casts: [], fails: [], viol: [], ready: {}, n: 0, perTick: 0 };
   if (D.on && PL.dm && typeof ZedAI !== 'undefined') {
-    const za = plNewZd('A', 0, PL_DUEL_GAP / 2, 180); za.me.hp = za.me.maxHp = D.hp; za.me.tier = 1; za.ai = ZedAI.create({ seed: D.seedA || 7, difficulty: D.diff, frenzy: !D.noFz || !!D.selfplay, /* 12-19 사용자: 광란 끈 대결 */ na: D.naA, newAi: D.newAiA, arena: { cx: 0, cz: 0, r: PL_ARENA }, log: l => { if (PL.aiLog.length < 400) PL.aiLog.push(l); } }); PL.za = za;
+    const za = plNewZd('A', 0, PL_DUEL_GAP / 2, 180); za.me.hp = za.me.maxHp = D.hp; za.me.tier = 1; za.ai = ZedAI.create({ seed: D.seedA || 7, difficulty: D.diff, frenzy: !D.noFz || !!D.selfplay, /* 12-19 사용자: 광란 끈 대결 */ na: D.naA || (!D.selfplay && window.__AIW_BY && typeof PLI !== 'undefined' && window.__AIW_BY[PLI.SEL.A.rune] ? window.__AIW_BY[PLI.SEL.A.rune].na : undefined), /* 12-19 AI 룬별 학습 최고 개체 */ newAi: D.newAiA, arena: { cx: 0, cz: 0, r: PL_ARENA }, log: l => { if (PL.aiLog.length < 400) PL.aiLog.push(l); } }); PL.za = za;
     if (D.selfplay) PL.zp.ai = ZedAI.create({ seed: D.seedP || 11, difficulty: D.diff, na: D.naP, newAi: D.newAiP, arena: { cx: 0, cz: 0, r: PL_ARENA }, log: () => { } }); // 자기 대전(selfplay.js): 플레이어 쪽도 AI
   }
   PL.foesP.length = 0; for (const d of PL.dummies) PL.foesP.push(d); if (PL.za) PL.foesP.push(PL.za.me);
@@ -1245,4 +1245,4 @@ function plDrawDummyBars() { /* 12-19 사용자 "허수아비들 체력 보이�
 }
 function plPerf() { const a = PL.perf.cpu.slice(0, Math.min(PL.perf.n, 600)).sort((x, y) => x - y), n = a.length; if (!n) return null; return { n, avg: a.reduce((s, v) => s + v, 0) / n, p95: a[Math.floor(n * 0.95)], max: a[n - 1] }; }
 // 12-18: 자기 대전 학습 최고 개체 가중치를 AI 대결에 적용(data/zed_ai_weights.json). ?aiw=0 이면 끔. 학습용 iframe(selfplay)에서는 읽지 않음(그쪽은 개체마다 na 를 직접 줌).
-(function () { if (/[?&]aiw=0/.test(location.search) || window.parent !== window) return; fetch('data/zed_ai_weights.json?_=' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { if (j && window.ZedAI) { ZedAI.loadWeights(j); window.__AIW = j.gen; console.log('[ai-weights] 학습 가중치 적용: 세대 ' + j.gen); } }).catch(() => { }); })();
+(function () { if (/[?&]aiw=0/.test(location.search) || window.parent !== window) return; fetch('data/zed_ai_weights.json?_=' + Date.now()).then(r => r.ok ? r.json() : null).then(j => { if (j && window.ZedAI) { ZedAI.loadWeights(j); window.__AIW_BY = j.byRune || null; window.__AIW = j.gen; console.log('[ai-weights] 학습 가중치 적용: 세대 ' + j.gen); } }).catch(() => { }); })();
