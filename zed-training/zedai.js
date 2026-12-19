@@ -1353,7 +1353,7 @@
     }
     // ---- 광란(§3) / R2 ----
     function frenzyTick(t, n) { // true = 이 틱 AI 를 여기서 처리
-      const netFirst = P.netPhase === 'FLY' || P.netPhase === 'QE' || (pc.netEnabled && hpRatio() < pc.netHp && (!P.netSeen || now >= P.netNext)); /* 12-19 분석: 광란이 그물을 가로채거나 끊어 새 AI 가 그물을 9/24판만 씀(옛 AI 16) → 그물이 먼저, 끝난 뒤 광란 */
+      const netFirst = P.netPhase !== 'NONE' || ( pc.netEnabled && hpRatio() < pc.netHp && (!P.netSeen || now >= P.netNext)); /* 12-19 분석: 광란이 그물을 가로채거나 끊어 새 AI 가 그물을 9/24판만 씀(옛 AI 16) → 그물이 먼저, 끝난 뒤 광란 */
       if (!FZ.done && F && hpRatio() < NA.FRENZY_HP && b.vanish === 0 && !netFirst) {
         FZ.done = true; frenzyOn = true; FZ.ph = 1; NS.frenzy++; rule('frenzy_start');
         if (b.runner) { runnerAbort(b.runner); b.runner = null; } P.evading = false; P.netPhase = 'NONE'; ML.ph = 'IDLE';
