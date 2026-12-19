@@ -1229,6 +1229,7 @@ function plDrawBars() { // 머리 위 체력 바(DOM 2개, 값이 바뀔 때만 
 }
 function plDrawDummyBars() { /* 12-19 사용자 "허수아비들 체력 보이게": 허수아비 머리 위 노란 체력 바(4초 안 맞으면 가득) */
   const c = document.getElementById('plFloats'), VP = PL.VP; if (!c || !VP) return; const r = canvas.getBoundingClientRect(); PL.dbars = PL.dbars || [];
+  for (let i = PL.dummies.length; i < PL.dbars.length; i++) { const b = PL.dbars[i]; if (b && b.on) { b.el.style.display = 'none'; b.on = false; } } /* 12-19 사용자 "허수아비 없으면 바도 안 보여야": 없어진 허수아비(대결 시작 등) 바 숨김 */
   PL.dummies.forEach((d, i) => {
     let b = PL.dbars[i]; if (!b) { const el = document.createElement('div'); el.className = 'plBar'; el.innerHTML = '<div class="plBarT"></div><div class="plBarB"><s></s><i style="background:#e0b040"></i></div>'; c.appendChild(el); b = PL.dbars[i] = { el, t: el.querySelector('.plBarT'), f: el.querySelector('i'), s: el.querySelector('s'), on: true, k: '' }; }
     const y = 2.3, w = VP[3] * d.x + VP[7] * y + VP[11] * d.z + VP[15]; /* 12-19 사용자: 머리 바로 위 */
