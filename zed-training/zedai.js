@@ -179,6 +179,9 @@
     THREAT_HALFW: 1.4,          // 폭 = play.js 판정 상자 반폭(대상 반지름 0.3 + 1.1, plStepShots)
     THREAT_HORIZON: 30,         // 이 틱 안에 도착할 것만 봄
     DODGE_MARGIN: 0.4,          // 선에서 더 벗어날 여유
+    QHOLD: 1, QHOLD_NEAR: 4.5, /* 12-20 사용자 "상대에게 옮겨 갈 그림자가 있으면 Q 를 아끼다 진정 피할 수 없을 때 결정타": 상대 그림자(W·R, 도착·교환 전)가 있고 내 표창 줄(본체·내 그림자)이 그 그림자를 안 덮으면 Q 보류. 가까우면(4.5블록 = 표창 3틱 = 교환 반응보다 빠름) 쏨 */
+    BRAWL: 1, /* 12-20 사용자 기록 12판(광란 뺌): 이긴 쪽은 평타 거리(0~4.4) 안에서 평타 1.4/s·E 0.9/s 섞어 치기 → 감전도 평타 거리 안이면 붙어 싸움(1=켬) */
+    MV_GAP: 2, MV_MAX: 9, /* 12-20 사용자 "봇이 덜덜 떨어, 내 최대 빈도로 락": 사용자 이동 명령 간격 하위 1% 0.1초·1초 안 최대 9회 → 방향·속도 단계가 바뀌는 이동/정지 명령 사이 최소 2틱·20틱 안 9회(같은 방향 갱신은 제외) */
     APM_GAP: 2, APM_MAX: 8, /* 12-19 사용자 "apm 은 사람과 비슷하게, 락": 사용자 기록 134판 스킬 간격 하위 5% 0.08초·1초 안 최대 8회(상위 1%) → 시전 사이 최소 2틱(0.1초)·20틱 안 8회 */
     REACT_TICKS: 1,             // 반응 여유(걷기 가능 판정)
     WALK_SLACK: 0.85,           // 걸어서 갈 수 있는 거리 = 최고 속도 × 남은 틱 × 이 값
@@ -315,11 +318,21 @@
       const low = b.maxHp > 0 && b.hp < b.maxHp * 0.8, lv = low ? Math.max(1, b.hitSpeedLv) : b.hitSpeedLv;
       const r = Math.min(m, lv <= 0 ? MOD_WALK : lv === 1 ? MOD_RUN : MOD_SPRINT); return low ? Math.max(MOD_RUN, r) : r; };
     const tierOf = m => (m >= MOD_SPRINT - 1e-9 ? 3 : m >= MOD_HOMEGUARD - 1e-9 ? 2 : m >= MOD_RUN - 1e-9 ? 1 : 0);
+    const mvLog = []; let mvLast = null, mvStopPend = false; /* 리뷰 중간: 막힌 정지는 보류했다가 락 풀리면 냄(한 번만 부르는 그물·R 정지) */
+    function mvLocked() { while (mvLog.length && mvLog[0] <= now - 20) mvLog.shift(); return (mvLog.length && now - mvLog[mvLog.length - 1] < NA.MV_GAP) || mvLog.length >= NA.MV_MAX; }
+    function mvIsChange(p, tier) { if (stopped || !mvLast || tier !== mvLast.tier) return true;
+      const ax = mvLast.x - b.x, az = mvLast.z - b.z, cx = p.x - b.x, cz = p.z - b.z, la = hyp(ax, az), lc = hyp(cx, cz);
+      if (la < 0.3 || lc < 0.3) return false; return (ax * cx + az * cz) / (la * lc) < 0.94; } /* 약 20도 넘게 바뀌면 새 명령 */
+    function mvOk(p, tier, why) { /* 12-20 이동 락: 새 방향·속도 명령만 셈, 회피는 막지 않고 횟수만 셈. 막히면 앞 명령 유지 */
+      if (NEW && mvIsChange(p, tier)) { const dg = typeof why === 'string' && why.startsWith('dodge'); if (!dg && mvLocked()) return false; mvLog.push(now); }
+      mvLast = { x: p.x, z: p.z, tier }; mvStopPend = false; return true; }
     function moveTowards(p, mod, extra) { // ZedBoss.moveTowards(:816-818): 항상 capMod 적용
-      const m = capMod(mod), tier = tierOf(m); stopped = false;
+      const m = capMod(mod), tier = tierOf(m);
+      if (!mvOk(p, tier, extra && extra.why)) return;
+      stopped = false;
       emit(Object.assign({ type: 'move', x: p.x, z: p.z, tier, speed: TIER_SPEED[tier], mod: m, face: faceTo ? V(faceTo.x, faceTo.z) : null }, extra || {}));
     }
-    function freeze() { if (stopped) return; stopped = true; emit({ type: 'stop' }); } // ZedBoss.freeze(:257-261) — 같은 정지는 한 번만
+    function freeze() { if (stopped) return; if (NEW) { if (mvLocked()) { mvStopPend = true; return; } mvLog.push(now); } mvStopPend = false; stopped = true; emit({ type: 'stop' }); } // ZedBoss.freeze(:257-261) — 같은 정지는 한 번만
     function face(p, maxDeg, why) { emit({ type: 'face', x: p.x, z: p.z, maxDeg, why }); }   // ZedBoss.face(:250-255)
 
     // ---- 동작 상태 (ZedBoss.playAnim / customServerAiStep:711-715) ----
@@ -489,6 +502,7 @@
         tick(t) {
           if (a.local === 0) {
             if (NEW && skipCd(r, 'Q')) { a.done = true; return; }
+            if (qHold()) { rule('q_hold'); b.qCd = Math.max(b.qCd, 8); a.done = true; return; } /* 12-20 Q 아끼기. 리뷰: 8틱 다시 안 고르게(다른 행동 굶김 방지, 쿨 표시 없음) */
             playAnim(fast ? A.SHURIKEN_FAST : A.SHURIKEN); b.qCd = cdSkill('Q'); count('Q'); b.castId.Q = nextCastId(); cdFree('Q');
             castCmd('Q', { aim: null, anim: NAME[fast ? A.SHURIKEN_FAST : A.SHURIKEN], predict, lock, fire, cdTicks: b.qCd, castId: b.castId.Q });
           }
@@ -655,7 +669,7 @@
       dir = vnorm(dir);
       const end = march(pos(), vadd(pos(), vmul(dir, 2.5)));
       if (vlen(vsub(end, pos())) < 1.0) { castSign = -castSign; castUntil = now + 20 + rnd.int(21); dir = vmul(dir, -1); }
-      const m = capMod(MOD_RUN), tier = tierOf(m); stopped = false;
+      const m = capMod(MOD_RUN), tier = tierOf(m); if (!mvOk(V(b.x + dir.x * 2.5, b.z + dir.z * 2.5), tier, 'castMove')) return; stopped = false;
       emit({ type: 'move', x: b.x + dir.x * 2.5, z: b.z + dir.z * 2.5, tier, speed: TIER_SPEED[tier], mod: m, strafe: true, face: V(t.x, t.z), why: 'castMove' });
     }
     function chase(t, forceRun) { // ZedBoss.java:869-882
@@ -663,7 +677,7 @@
       face(t, 25, 'chase'); b.moveFree = true;
       if (d <= 3.0) { freeze(); return; }
       const mod = capMod(d > SPRINT_DIST ? MOD_SPRINT : d > HOME_DIST ? MOD_HOMEGUARD : MOD_RUN);
-      stopped = false; const tier = tierOf(mod);
+      const tier = tierOf(mod); if (!mvOk(V(t.x, t.z), tier, 'chase')) return; stopped = false;
       emit({ type: 'move', x: t.x, z: t.z, tier, speed: TIER_SPEED[tier], mod, face: V(t.x, t.z), why: 'chase' });
     }
 
@@ -1083,6 +1097,19 @@
     const foeRatio = () => (F && F.maxHp > 0 ? clamp(F.hp / F.maxHp, 0, 1) : 1);
     const ahead = () => NA.OFF.ahead || hpRatio() >= foeRatio() - NA.AHEAD_TOL;
     const foeRetreating = () => foeRadial > NA.FOE_RETREAT_V;
+    function qHold() { /* 12-20 상대가 그림자로 피할 수 있으면 true(Q 보류). 광란 중엔 안 아낌 */
+      if (!NEW || frenzyOn || !NA.QHOLD || !F || P.netPhase !== 'NONE') return false; /* 리뷰: 그물 일제 사격은 안 막음 */
+      const esc = (F.shadows || []).filter(s => !s.swapped && !s.hidden && (s.kind === 'W' || s.kind === 'R'));
+      if (!esc.length || distTo(F) <= NA.QHOLD_NEAR) return false;
+      const thr = [V(b.x, b.z)]; for (const s of shadows) if (!s.fading && !s.swapped && s.kind !== 'DASH') thr.push(s); /* 리뷰: 날아가는 중인 내 W(wq 콤보)도 던지는 곳으로 */
+      const QR = 20 * RK;
+      for (const e of esc) { let cov = false;
+        for (const p of thr) { const ux = F.x - p.x, uz = F.z - p.z, L = hyp(ux, uz); if (L < 1e-3 || L > QR) continue;
+          const nx = ux / L, nz = uz / L, ex = e.x - p.x, ez = e.z - p.z, along = ex * nx + ez * nz, off = Math.abs(ex * nz - ez * nx);
+          if (along >= 0 && along <= QR && off <= 1.0) { cov = true; break; } }
+        if (!cov) return true; }
+      return false;
+    }
     let aaTradeNext = 0, lastCloseT = -999, exitPokeEp = -1, sideNext = 0, foeLat = 0, wHitNext = 0, closeSkNext = 0;   /* 허점 3개 상태 */
     function skipCd(r, k) { // 새 규칙: 쿨이 안 돈 단계는 건너뜀(궁극기 연계·광란은 원본대로 쿨 무시). W 는 회피 구간에 쿨이 풀림
       if (frenzyOn || r.def.ultimate) return false;
@@ -1400,15 +1427,17 @@
       dodgeTick(t);
       if (tryR2(t, n)) return false;
       mlTick(t, n);
-      if ((typeof opts.stick === 'function' ? opts.stick() : opts.stick) && stickTick(t)) return true;
+      const stk = typeof opts.stick === 'function' ? opts.stick() : opts.stick;
+      if ((stk || (NEW && NA.BRAWL && distTo(t) <= AA_RANGE + 1)) && stickTick(t, stk)) return true; /* 12-20 붙어 싸움: 정복자는 끝까지, 감전은 평타 거리 안에서만 */
       return false;
     }
-    function stickTick(t) { /* 12-19 사용자: 정복자 = 정복자 최대 중첩 유지가 핵심, 끝까지 들러붙어 스킬·평타 최대한 적중. 멀거나 R 준비·연계 중이면 원래 판단 */
+    function stickTick(t, stk) { /* 12-19 사용자: 정복자 = 정복자 최대 중첩 유지가 핵심, 끝까지 들러붙어 스킬·평타 최대한 적중. 멀거나 R 준비·연계 중이면 원래 판단 */
       if (b.runner || b.vanish !== 0 || ML.ph !== 'IDLE' || P.netPhase !== 'NONE' || isUltReady()) return false;
       if (now < dodgeHold || b.moveFree) return false; /* 리뷰 높음: 걷기 회피 중엔 덮지 않음 */
       const d = distTo(t);
       if (b.wCd <= 0 && d > AA_RANGE + 1) return false; /* 리뷰 높음: 평타 거리 밖인데 W 준비면 원래 판단(추격·진입 W) */
       if (d > W_MAX) return false;
+      if (!stk && d > AA_RANGE + 1) return false;
       if (b.eCd <= 0 && edgeDist3(t) <= 5.5) { startRunner(COMBOS.e_brawl, false); return false; }
       if (b.qCd <= 0 && d >= 2 * RK && d <= 13 * RK) { startRunner(COMBOS.q_brawl, false); return false; }
       if (b.cbCd <= 0 && d <= AA_RANGE + 0.5 && (b.anim === 0 || isAA(b.anim))) { startRunner(COMBOS.aa1_brawl, false); return false; }
@@ -1420,6 +1449,7 @@
     function tick(w) {
       out = [];
       now = w.t | 0;
+      if (mvLog.length && mvLog[mvLog.length - 1] > now) mvLog.length = 0; /* 리뷰: 틱이 되돌아가면 락 기록 비움 */
       const s = w.self; b.x = s.x; b.z = s.z; b.yaw = s.yaw || 0; b.hp = s.hp; b.maxHp = s.maxHp;
       if (s.lastMeleeAt !== undefined) b.lastMeleeAt = s.lastMeleeAt; if (s.lastRangedAt !== undefined) b.lastRangedAt = s.lastRangedAt;
       shadows = (s.shadows || []).map(x => Object.assign({ hidden: false, fading: false, swapped: false }, x));
