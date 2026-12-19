@@ -305,7 +305,7 @@
     const cdBase = base => Math.max(1, jround(base * opts.cooldownMult));                       // ZedBoss.cd
     function hpCdr() { const n = Math.floor((1 - hpRatio()) / 0.10 + 1e-9); return Math.min(0.45, Math.max(0, n) * 0.05); } // ZedBoss.hpCdr (step 0.10, per 0.05, cap 0.45)
     function cdSkill(k) { const sec = opts.cdSeconds && opts.cdSeconds[k] >= 0 && opts.cdSeconds[k] !== undefined ? opts.cdSeconds[k] : stats.cooldownSec(k); return Math.max(1, jround(cdBase(jround(sec * 20)) * (1 - hpCdr()))); }
-    const cdAttack = () => cdBase(stats.attackInterval * 3);                                    // ZedBoss.cdAttack
+    const cdAttack = () => cdBase(stats.attackInterval); /* 12-19 사용자: 평타 대기 = 공격 속도대로(×3 없앰, 난이도 3 약 초당 1.2회) */                                    // ZedBoss.cdAttack
     const count = n => { b.counts[n] = (b.counts[n] || 0) + 1; };
     const nextCastId = () => ++b.castSeq;
 
