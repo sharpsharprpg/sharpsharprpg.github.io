@@ -6,7 +6,8 @@
 //  z 를 이어 붙여 base64 → gzip 풀면 기록 JSON(형식 v1, RECORD_FORMAT.md) 그대로. web:{id} 필드만 덧붙음(중복 제거용).
 // 규칙(declare_capabilities): records 는 owner·Editor 만 읽고 owner 만 고친다, records/{self} 는 자기 것만 Contributor(interact) 이상이 쓴다. 로그인 안 한 방문자·조직 밖 보기 전용 방문자는 못 쓴다 → 「기록 복사」(ZEDREC1: 코드).
 
-{ const b = buildPlayList; buildPlayList = function (L) { b(L); for (const r of L.querySelectorAll('.row')) if (/위쪽 체크/.test(r.textContent)) r.remove(); }; } // 숨긴 이펙트 룸 조작 설명 줄 빼기
+{ const b = buildPlayList; buildPlayList = function (L) { b(L); for (const r of L.querySelectorAll('.row')) if (/위쪽 체크/.test(r.textContent)) r.remove(); else if (/시점 회전 체크/.test(r.textContent)) r.innerHTML = r.innerHTML.replace(/\s*\(시점 회전 체크[^)]*\)/, ''); }; } // 숨긴 이펙트 룸 조작 설명 줄 빼기
+{ const b = plBuildUI; plBuildUI = function () { const r = b.apply(this, arguments); PL.rotate = false; const c = document.getElementById('plRot'); if (c) { c.checked = false; c.closest('label').style.display = 'none'; } return r; }; } // 12-20 사용자: 연습장에선 끌어서 시점 돌리기 끔
 // 불러오기 속도: 원본 playEnter 는 이펙트·동작 파일 200여 개를 하나씩 차례로 받는다(로컬은 0.7초지만 인터넷에선 왕복 지연 × 200).
 // 동작(zLoadAnim: 받는 중인 것을 공유하므로 동시에 불러도 안전)은 한꺼번에, 이펙트(loadDef: 받는 중 공유가 없음)는 원본처럼 차례로 — 둘을 동시에 진행.
 // app.js getJSON 은 cache:'no-store' 라 브라우저 캐시를 안 쓴다 → 미리 받은 JSON(SH_PRE)이 있으면 그것을 한 번 쓴다(없거나 실패면 원래대로 받음)
@@ -37,9 +38,9 @@ const shCanSend = () => shDbOn() ? !SH.denied : !!SINK;
 function shPlayer() { try { let p = localStorage.getItem('zedPlayerId'); if (!p) { p = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('zedPlayerId', p); } return p; } catch (e) { return SH.pmem || (SH.pmem = 'p' + Math.random().toString(36).slice(2, 12)); } }
 
 function shStateText() {
+  if (!shDbOn() && window.ZED_SINK_PENDING && !SINK) return ''; /* 수집 잠깐 끔(12-20 사용자) */
   if (!SH.ready) return '기록 저장소 확인 중…';
   if (!shDbOn() && SINK) return '자동 전송 켜짐: 기록을 정지하면 자동으로 제작자에게 보내집니다. 못 보낸 기록은 다음 방문 때 다시 보냅니다.';
-  if (!shDbOn() && window.ZED_SINK_PENDING) return '자동 전송 준비 중: 기록은 이 브라우저에 보관했다가, 전송이 열리면 다음 방문 때 자동으로 보냅니다.';
   if (!SH.db || !SH.uid) return '공유 저장 안 됨: claude.ai 에 로그인한 상태로 열어야 기록이 제작자에게 모입니다. 지금은 이 브라우저에만 남으니, 기록 목록의 「기록 복사」로 코드를 보내 주세요.';
   if (SH.denied || SH.canWrite === false) return '공유 저장 권한 없음(보기 전용 초대). 기록은 이 브라우저에만 남습니다. 기록 목록의 「기록 복사」로 코드를 보내 주세요.';
   return SH.owner ? '공유 저장 켜짐(제작자 보기): 기록 목록에서 모인 기록을 받을 수 있습니다.' : '공유 저장 켜짐: 기록을 정지하면 자동으로 제작자에게 보내집니다.';
@@ -133,7 +134,7 @@ function shErrMsg(e) {
   if (c === 'no_gzip') return '이 브라우저는 기록 압축을 지원하지 않아 자동 전송 안 됨 — 최신 크롬·엣지·파이어폭스·사파리로 열어 주세요';
   if (c === 'rejected') return '서버가 이 기록을 받지 않음 — 「기록 복사」로 보내 주세요';
   if (c === 'too_big') return '기록이 너무 커서 자동 전송 안 됨 — 「기록 복사」로 보내 주세요';
-  if (!shDbOn() && window.ZED_SINK_PENDING && !SINK) return '자동 전송 준비 중 — 이 브라우저에 보관했다가 다음 방문 때 자동으로 보냅니다';
+  if (!shDbOn() && window.ZED_SINK_PENDING && !SINK) return '이 브라우저에 저장됨';
   if (c === 'not_granted' || (c === 'invalid_argument' && SH.canWrite !== true)) { SH.denied = true; shSync(); return '공유 저장 권한이 없어 이 브라우저에만 저장됨 — 「기록 복사」로 보내 주세요'; }
   if (c === 'quota_exceeded') return '공유 저장소가 가득 참 — 「기록 복사」로 보내 주세요';
   if (c === 'no_db') return '로그인하지 않아 이 브라우저에만 저장됨 — 「기록 복사」로 보내 주세요';

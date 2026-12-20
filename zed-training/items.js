@@ -139,7 +139,7 @@
       const c = A.cq; if (c.n > 0 && t >= c.until) c.n = 0;
       const last = c.casts[key];
       if (last === undefined || t - last >= K.CQ_GAP) { c.casts[key] = t; const n0 = c.n; c.n = Math.min(K.CQ_MAX, c.n + K.CQ_ADD);
-        if (c.n > n0) { if (n0 < K.CQ_MAX && c.n >= K.CQ_MAX) { fxSelf('perk_conqueror_activate', me); c.actStop = t + 1.6; } note(me, '정복자 ' + c.n + '/' + K.CQ_MAX, '#ffd27a'); } }
+        if (c.n > n0) { if (c.n < K.CQ_MAX) snd('rune_conq_stack', 0.6); else snd('rune_conq_full', 0.9); /* 12-20 쌓임 / 풀스택 */ if (n0 < K.CQ_MAX && c.n >= K.CQ_MAX) { fxSelf('perk_conqueror_activate', me); c.actStop = t + 1.6; } note(me, '정복자 ' + c.n + '/' + K.CQ_MAX, '#ffd27a'); } }
       c.until = t + K.CQ_KEEP;
       if (c.n >= K.CQ_MAX && amt > 0 && me.hp > 0) me.hp = Math.min(me.maxHp, me.hp + amt * K.CQ_HEAL * (t < (A.gwUntil || 0) ? 1 - K.GW_CUT : 1)); /* 중상이면 회복 40% 감소 */
       const ks = Object.keys(c.casts); if (ks.length > 24) for (const k of ks) if (t - c.casts[k] >= K.CQ_GAP) delete c.casts[k];
@@ -153,14 +153,14 @@
     if (A.rune === 'conq') {
       const c = A.cq; if (c.n > 0 && t >= c.until) { c.n = 0; }
       if (c.n >= K.CQ_MAX && !c.buff) { c.buff = true; fxSelf('perk_conqueror_buff', me); }
-      if (c.n < K.CQ_MAX && c.buff) { c.buff = false; if (typeof plStopFx === 'function') plStopFx('perk_conqueror_buff', me, false); }
+      if (c.n < K.CQ_MAX && c.buff) { c.buff = false; snd('rune_conq_end', 1); /* 12-20 사용자: 풀스택에서 풀릴 때만 */ if (typeof plStopFx === 'function') plStopFx('perk_conqueror_buff', me, false); }
       if (c.actStop >= 0 && (t >= c.actStop || c.n < K.CQ_MAX)) { c.actStop = -1; if (typeof plStopFx === 'function') plStopFx('perk_conqueror_activate', me, false); }
     } else if (A.rune === 'elec') {
       for (const [k, r] of A.elTr) if (t - r.first > K.EL_WIN) A.elTr.delete(k);
       for (let i = A.elPend.length - 1; i >= 0; i--) { const e = A.elPend[i]; if (t < e.at) continue; A.elPend.splice(i, 1); const tg = e.tg;
         if (tg.dead || PL.duel.over) continue;
         const d = lerpL(K.EL_D1, K.EL_D18) + K.EL_BONUS * (PL.dm ? PL.dm.bonusAD : 0);
-        fxTar('perk_electrocute_aoe', tg); itemHit(tg, me, d); note(me, '감전', '#bfe0ff'); }
+        fxTar('perk_electrocute_aoe', tg); snd('rune_elec', 0.8); itemHit(tg, me, d); note(me, '감전', '#bfe0ff'); }
     }
   }
 
@@ -314,17 +314,18 @@
     const wrap = document.createElement('div'); wrap.id = 'plItemUI'; wrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;border-top:1px solid #2c3350;padding-top:4px;margin-top:2px';
     wrap.title = '게임 제드의 롤 아이템 효과. 아이콘을 눌러 최대 ' + MAXIT + '개까지 고릅니다(마우스를 올리면 설명). 룬은 게임과 같은 규칙으로 작동합니다(정복자: 중첩당 추가 공격력, 감전: 3번 시전을 3초 안에 맞히면 번개). 바꾸면 판이 처음부터 다시 시작합니다. 방어력은 LoL 값(피해×100/(100+방어력))';
     const style = document.createElement('style');
-    style.textContent = '#plItemUI .ic{width:34px;height:34px;border:2px solid transparent;border-radius:5px;opacity:.38;cursor:pointer;display:block;background:#10131f}#plItemUI .ic.on{opacity:1;border-color:#ffd27a;box-shadow:0 0 6px #ffd27a88}#plItemUI .qb{font:inherit;font-size:11px;padding:1px 6px;cursor:pointer}';
+    style.textContent = '#plOpt .ig{display:grid;grid-template-columns:repeat(5,38px);gap:4px}#plOpt .qs{display:grid;grid-template-columns:1fr 1fr auto;gap:4px}#plOpt .ic{width:34px;height:34px;border:2px solid transparent;border-radius:5px;opacity:.38;cursor:pointer;display:block;background:#10131f}#plOpt .ic.on{opacity:1;border-color:#ffd27a;box-shadow:0 0 6px #ffd27a88}#plOpt .qb{font-size:11px;padding:3px 4px}';
     wrap.appendChild(style);
     const msg = document.createElement('span'); msg.style.cssText = 'color:#ff9a9a;font-size:11px'; let mt = 0;
     const say = t => { msg.textContent = t; clearTimeout(mt); mt = setTimeout(() => { msg.textContent = ''; }, 2500); };
     const changed = () => { saveSel(); if (typeof plRecStop === 'function') plRecStop(); if (typeof plRepStop === 'function') plRepStop(); plReset(); };
-    const sides = { P: '내', A: 'AI' }, refresh = [];
+    const refresh = [];
     for (const k of ['P', 'A']) {
-      const line = document.createElement('div'); line.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
-      const lab = document.createElement('span'); lab.textContent = sides[k] + ' 아이템'; line.appendChild(lab);
-      const rl = document.createElement('label'); rl.append('룬 '); const rs_ = document.createElement('select'); rs_.id = k === 'P' ? 'plRuneP' : 'plRuneA';
-      rs_.innerHTML = '<option value="none">없음</option><option value="conq">정복자</option><option value="elec">감전</option>'; rl.appendChild(rs_); line.appendChild(rl);
+      const line = document.createElement('div'); line.id = 'plIt' + k; line.style.cssText = 'display:flex;flex-direction:column;gap:5px'; line.title = wrap.title;
+      const sets = document.createElement('div'), lab = document.createElement('span'), grid = document.createElement('div'); sets.className = 'qs'; grid.className = 'ig'; /* 12-20 세트 버튼 → 룬 → 아이템 순서. play.js plOptLayout 이 제드별 칸으로 옮김 */
+      line.appendChild(sets);
+      const rl = document.createElement('label'); rl.className = 'pf'; rl.innerHTML = '<span>룬</span>'; const rs_ = document.createElement('select'); rs_.id = k === 'P' ? 'plRuneP' : 'plRuneA';
+      rs_.innerHTML = '<option value="none">없음</option><option value="conq">정복자</option><option value="elec">감전</option>'; rl.appendChild(rs_); line.append(rl, lab, grid);
       const icons = {};
       for (const x of ITEMS) {
         const im = document.createElement('img'); im.className = 'ic'; im.src = 'data/item_icons/' + x.id + '.png'; im.alt = x.n; im.title = x.n + ' — ' + x.d; im.draggable = false;
@@ -333,20 +334,20 @@
           if (i >= 0) a.splice(i, 1); else { if (a.length >= MAXIT) { say('아이템은 최대 ' + MAXIT + '개까지 고를 수 있습니다'); return; } a.push(x.id); }
           refresh.forEach(f => f()); changed();
         });
-        icons[x.id] = im; line.appendChild(im);
+        icons[x.id] = im; grid.appendChild(im);
       }
-      const qb = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'qb'; b.textContent = t; b.addEventListener('click', () => { fn(); refresh.forEach(f => f()); changed(); b.blur(); }); line.appendChild(b); };
+      const qb = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'qb'; b.textContent = t; b.addEventListener('click', () => { fn(); refresh.forEach(f => f()); changed(); b.blur(); }); sets.appendChild(b); };
       qb('정복자 세트', () => { SEL[k].rune = 'conq'; SEL[k].items = ITEMS.filter(x => x.set === 'conq').map(x => x.id); });
       qb('감전 세트', () => { SEL[k].rune = 'elec'; SEL[k].items = ITEMS.filter(x => x.set === 'elec').map(x => x.id); });
       qb('비우기', () => { SEL[k].rune = 'none'; SEL[k].items = []; });
       rs_.addEventListener('change', () => { SEL[k].rune = rs_.value; changed(); rs_.blur(); });
       rs_.addEventListener('keydown', ev => ev.stopPropagation());
-      refresh.push(() => { rs_.value = SEL[k].rune; for (const x of ITEMS) icons[x.id].classList.toggle('on', SEL[k].items.indexOf(x.id) >= 0); });
+      refresh.push(() => { lab.textContent = '아이템 (' + SEL[k].items.length + '/' + MAXIT + ')'; rs_.value = SEL[k].rune; for (const x of ITEMS) icons[x.id].classList.toggle('on', SEL[k].items.indexOf(x.id) >= 0); });
       wrap.appendChild(line);
     }
     refresh.forEach(f => f());
     const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
-    row.innerHTML = '<label>내 방어력 <input type="number" id="plArmP" min="0" max="1000" step="10" value="0" style="width:52px"></label><label>AI 방어력 <input type="number" id="plArmA" min="0" max="1000" step="10" value="0" style="width:52px"></label>';
+    row.innerHTML = '<label class="pf"><span>방어력</span><input type="number" id="plArmP" min="0" max="1000" step="10" value="0"></label><label class="pf"><span>방어력</span><input type="number" id="plArmA" min="0" max="1000" step="10" value="0"></label>';
     row.appendChild(msg); wrap.appendChild(row);
     const at = PL.recMsg || null; PL.opt.insertBefore(wrap, at && at.parentNode === PL.opt ? at : null);
     for (const e of row.querySelectorAll('input')) {

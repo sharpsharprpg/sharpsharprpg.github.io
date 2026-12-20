@@ -4,7 +4,7 @@
   'use strict';
   const FILES = { // 12-19 원본 소리(롤 skin13 이벤트, ref_lol_sounds/tools/apply_orig.py 가 만든 개수)
     attack: 4, attack_hit: 16, crit: 2, crit_hit: 3, passive: 3, passive_hit: 4 /* 12-20 원본 ZedMarker_hit = 약자 멸시 '챙'(영상 2:00 대조) */, q_cast: 4, q_cast_shadow: 4, q_fly: 3, q_fly_cast: 3, q_hit: 4, q_hit2: 3, w: 3, w_fly: 3, w_shadow: 2, w_swap: 3, e: 4, e_cast: 3, e_hit: 4, r_cast: 1, r_hit: 1, r_mark_appear: 3, r_mark: 1, r_marker: 1, r_pop_burst: 1, r_pop2: 1, r_swap: 2, recall: 1, death: 1, voice_q: 3, voice_w: 9, voice_w2: 2, voice_e: 4, voice_r: 5, voice_aa: 10, voice_crit: 5, voice_kill: 8, voice_move: 46, voice_taunt: 3, voice_laugh: 4, voice_joke: 3, voice_death: 5, voice_first: 5, we: 'e_5',
-    item_eclipse_proc: 1, item_eclipse_shield: 1, item_youmuu: 1 /* 12-19 롤 게임 파일(Common.wad)에서 꺼낸 소리로: 월식 발동=6692_hit+buffactivate, 유령검=YoumusBlade_OnCast */, item_cleaver_max: 3, item_collector: 1, item_voltaic_ready: 3, item_voltaic_proc: 3 // 12-19 아이템 소리(items.js 가 SND.play 로 부름)
+    item_eclipse_proc: 1, item_eclipse_shield: 1, item_youmuu: 1 /* 12-19 롤 게임 파일(Common.wad)에서 꺼낸 소리로: 월식 발동=6692_hit+buffactivate, 유령검=YoumusBlade_OnCast */, item_cleaver_max: 3, item_collector: 1, item_voltaic_ready: 3, item_voltaic_proc: 3, rune_conq_stack: 1, rune_conq_full: 1, rune_conq_end: 1, rune_elec: 3 /* 12-20 사용자가 준 룬 소리(3D 룸·웹만). 감전은 셋 중 무작위 하나 */ // 12-19 아이템 소리(items.js 가 SND.play 로 부름)
   };
   const VOICE = {}; // 12-19 대사도 FILES(voice_*_N)로
   const pick = n => { if (VOICE[n]) return VOICE[n]; const f = FILES[n]; if (typeof f === 'string') return [f]; const a = []; for (let i = 1; i <= f; i++) a.push(n + '_' + i); return a; };

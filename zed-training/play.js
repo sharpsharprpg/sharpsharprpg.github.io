@@ -11,8 +11,8 @@ const PL = { on: false, ready: false, loading: null, prevMode: 'fx', paused: fal
 // 12-18 AI 제드 대결(2단계): 제드 한 명 = zd {id, me, cd, aaReady, shadows, pend, ai}. 기술 함수(plQ·plW·plE·plR·plSwap·plSwing·plStepMe …)는 전역 이름·인자 그대로이고
 //  PL.me/PL.cd/PL.shadows/PL.aaReady/PL.pend 는 "지금 조작 중인 제드"를 가리킨다(plRun(zd, fn) 이 잠깐 바꿔 실행). 플레이어 = PL.zp, AI = PL.za(없으면 null). plAt 예약은 만든 제드 문맥으로 실행됨.
 PL.zp = null; PL.za = null; PL.cur = null; PL.foesP = []; PL.foesA = []; PL.shId = 0;
-PL.duel = { on: false, diff: 2, keep: false, hp: 3000, over: null }; PL.dm = null; PL.aiLog = []; PL.aiStat = null; PL.perf = { cpu: [], n: 0 };
-try { const j = JSON.parse(localStorage.getItem('zedPlayDuel') || 'null'); if (j && typeof j === 'object') Object.assign(PL.duel, { diff: j.diff || 2, keep: !!j.keep, hp: j.hp || 3000, noFz: !!j.noFz }); } catch (e) { } // 켜짐 여부는 저장하지 않음(처음엔 허수아비)
+PL.duel = { on: false, diff: 2, keep: false, hp: 3000, hpP: 3000, cdrA: 0, over: null }; /* 12-20 hp = 상대(AI·허수아비), hpP = 내 제드, cdrA = AI 쿨타임 감소 % */ PL.dm = null; PL.aiLog = []; PL.aiStat = null; PL.perf = { cpu: [], n: 0 };
+try { const j = JSON.parse(localStorage.getItem('zedPlayDuel') || 'null'); if (j && typeof j === 'object') Object.assign(PL.duel, { diff: j.diff || 2, keep: !!j.keep, hp: j.hp || 3000, hpP: j.hpP || j.hp || 3000, cdrA: Math.max(0, Math.min(90, +j.cdrA || 0)), noFz: !!j.noFz }); } catch (e) { } // 켜짐 여부는 저장하지 않음(처음엔 허수아비)
 const PL_W_MAX = 10.3; /* 12-19 사용자 "10.3 ㄱㄱ": W 그림자 최대 거리(블록, 롤 650 기준 10.1 → 10.3) */ const PL_RK = 0.7; /* 12-19 "Q 너무 짧은디" → 0.7 */ /* 12-19 사용자: 롤 거리 -> 블록 비율을 제드 몸(폭 1.6, 롤 130유닛) 기준으로 0.55배. 게임 ZedStats.RANGE_K, zedai.js RK, floor.js 지도 k 와 같은 값 */
 const PL_ARENA = 30 * PL_RK;
 const PL_CLONE_IDLE = true, PL_CLONE_DEATH = true; // 게임 spawnShadow 가 Clone_idle 을 붙이고 poof 가 CloneDeath 를 냄(기술 묶음 W·R 에는 없음 → 끄려면 false)
@@ -68,11 +68,11 @@ function plReset() {
   const D = PL.duel; D.over = null; PL.dm = typeof ZedAI !== 'undefined' && ZedAI.dmgOf ? ZedAI.dmgOf(D.diff) : null;
   // 12-18 사용자: 시작 전 거리 더 벌리고 5초 카운트다운
   D.startAt = D.on ? PL_DUEL_CD : 0; PL.cur = null; PL.zp = plNewZd('P', 0, D.on ? -PL_DUEL_GAP / 2 : 0, 0); plSwitch(PL.zp); PL.aaReady = 0;
-  PL.pend = null; PL.marker = null; PL.zp.me.hp = PL.zp.me.maxHp = D.on ? D.hp : 0;
+  PL.pend = null; PL.marker = null; PL.zp.me.hp = PL.zp.me.maxHp = D.on ? (D.selfplay ? D.hp : D.hpP || D.hp) : 0;
   PL.dummies = (D.on && !D.keep ? [] : [{ x: 0, z: 9 }, { x: -8, z: 5 }, { x: 8, z: 6 }]).map((p, i) => ({ id: i, x: p.x, z: p.z, flash: -9, mark: false, hits: 0 }));
   PL.za = null; PL.aiLog.length = 0; PL.aiStat = { cmds: {}, casts: [], fails: [], viol: [], ready: {}, n: 0, perTick: 0 };
   if (D.on && PL.dm && typeof ZedAI !== 'undefined') {
-    const za = plNewZd('A', 0, PL_DUEL_GAP / 2, 180); za.me.hp = za.me.maxHp = D.hp; za.me.tier = 1; za.ai = ZedAI.create({ seed: D.seedA || 7, difficulty: D.diff, frenzy: !D.noFz || !!D.selfplay, net: !D.noFz || !!D.selfplay, /* 12-19 사용자: 광란 끈 대결 — 광란 D(6각형 그물)·F(쿨 없음) 둘 다 끔 */ na: D.naA || (!D.selfplay && window.__AIW_BY && typeof PLI !== 'undefined' && window.__AIW_BY[PLI.SEL.A.rune] ? window.__AIW_BY[PLI.SEL.A.rune].na : undefined), /* 12-19 AI 룬별 학습 최고 개체 */ newAi: D.newAiA, stick: () => typeof PLI !== 'undefined' && PLI.opt.A === 'conq', /* 12-19 정복자 = 끝까지 붙기 */ arena: { cx: 0, cz: 0, r: PL_ARENA }, log: l => { if (PL.aiLog.length < 400) PL.aiLog.push(l); } }); PL.za = za;
+    const za = plNewZd('A', 0, PL_DUEL_GAP / 2, 180); za.me.hp = za.me.maxHp = D.hp; za.me.tier = 1; za.ai = ZedAI.create({ seed: D.seedA || 7, difficulty: D.diff, cooldownMult: D.selfplay ? 1 : 1 - (D.cdrA || 0) / 100, frenzy: !D.noFz || !!D.selfplay, net: !D.noFz || !!D.selfplay, /* 12-19 사용자: 광란 끈 대결 — 광란 D(6각형 그물)·F(쿨 없음) 둘 다 끔 */ na: D.naA || (!D.selfplay && window.__AIW_BY && typeof PLI !== 'undefined' && window.__AIW_BY[PLI.SEL.A.rune] ? window.__AIW_BY[PLI.SEL.A.rune].na : undefined), /* 12-19 AI 룬별 학습 최고 개체 */ newAi: D.newAiA, stick: () => typeof PLI !== 'undefined' && PLI.opt.A === 'conq', /* 12-19 정복자 = 끝까지 붙기 */ arena: { cx: 0, cz: 0, r: PL_ARENA }, log: l => { if (PL.aiLog.length < 400) PL.aiLog.push(l); } }); PL.za = za;
     if (D.selfplay) PL.zp.ai = ZedAI.create({ seed: D.seedP || 11, difficulty: D.diff, na: D.naP, newAi: D.newAiP, stick: () => typeof PLI !== 'undefined' && PLI.opt.P === 'conq', arena: { cx: 0, cz: 0, r: PL_ARENA }, log: () => { } }); // 자기 대전(selfplay.js): 플레이어 쪽도 AI
   }
   PL.foesP.length = 0; for (const d of PL.dummies) PL.foesP.push(d); if (PL.za) PL.foesP.push(PL.za.me);
@@ -145,7 +145,7 @@ function plBuildUI() {
   ui.innerHTML = '<div id="plTier"></div><div id="plSkills">' + ['Q', 'W', 'E', 'R'].map(k => '<div class="plK" id="plK' + k + '"><b>' + k + '</b><small>' + PL_NAME[k] + '</small><div class="cdv"></div><div class="cdt"></div></div>').join('') + '</div>';
   cv.appendChild(ui); PL.ui = ui;
   const opt = document.createElement('div'); opt.id = 'plOpt';
-  opt.innerHTML = '<label><input type="checkbox" id="plNoCd"> 쿨타임 없음</label><label><input type="checkbox" id="plKill"> R 터짐: 처치 효과</label><label>스킬 레벨 <select id="plRank"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="plCdReset" title="Q W E R 쿨타임을 지금 바로 0으로">쿨타임 초기화</button>';
+  opt.innerHTML = '<label><input type="checkbox" id="plNoCd"> 쿨타임 없음</label><label><input type="checkbox" id="plKill"> 궁이 터질 때 항상 처치 연출</label><label class="pf"><span>스킬 레벨</span><select id="plRank"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="plCdReset" title="Q W E R 쿨타임을 지금 바로 0으로">지금 쿨타임 초기화</button>';
   ui.appendChild(opt); opt.style.pointerEvents = 'auto'; opt.parentNode.removeChild(opt); cv.appendChild(opt); PL.opt = opt;
   opt.querySelector('#plCdReset').addEventListener('click', e => { e.stopPropagation(); PL.cd = { Q: 0, W: 0, E: 0, R: 0 }; e.currentTarget.blur(); }); // 12-18 사용자 "쿨타임 초기화 버튼"(버튼 포커스가 Q/W 키를 먹지 않게 blur)
   plRecBuildUI(opt, cv); plDuelBuildUI(opt, cv);
@@ -154,10 +154,10 @@ function plBuildUI() {
   const ch = document.createElement('div'); ch.style.cssText = 'color:#9aa4c4;font-size:11px'; ch.textContent = '카메라: 화면 끝 = 맵 이동 · Space 누름 = 제드 중심'; opt.insertBefore(ch, fb.nextSibling);
   const fl = document.createElement('div'); fl.id = 'plFloats'; cv.appendChild(fl);
   opt.addEventListener('mousedown', e => e.stopPropagation()); opt.addEventListener('contextmenu', e => e.stopPropagation());
-  { const fr = document.createElement('div'); fr.innerHTML = '<label><input type="checkbox" id="plFltDmg"> 피해 숫자 (흰색 제드 · 붉은색 아이템)</label> <label><input type="checkbox" id="plFltFb"> 적중·평타 문구</label>';
+  { const fr = document.createElement('div'); fr.innerHTML = '<label><input type="checkbox" id="plFltDmg"> 피해 숫자 보기 (흰색 = 제드, 붉은색 = 아이템)</label><label><input type="checkbox" id="plFltFb"> 적중·평타 글자 보기</label>';
     for (const [id, k] of [['plFltDmg', 'dmg'], ['plFltFb', 'fb']]) { const c = fr.querySelector('#' + id); c.checked = PL_FLT[k]; c.addEventListener('change', () => { PL_FLT[k] = c.checked; try { localStorage.setItem('plFloatOpt', JSON.stringify(PL_FLT)); } catch (_) {} c.blur(); }); }
     opt.insertBefore(fr, ch.nextSibling); } /* 12-19 피해 숫자·문구 켜고 끄기 */
-  { const pr = document.createElement('div'); pr.innerHTML = '<label>화면 끝 맵 이동 속도 <input type="range" id="plPanK" min="0.3" max="4" step="0.1" style="width:110px;vertical-align:middle"> <span id="plPanKv"></span></label>';
+  { const pr = document.createElement('div'); pr.innerHTML = '<label class="pf"><span>화면 끝 맵 이동 속도</span><span><input type="range" id="plPanK" min="0.3" max="4" step="0.1" style="width:110px;vertical-align:middle"> <span id="plPanKv"></span></span></label>';
     const r = pr.querySelector('#plPanK'), v = pr.querySelector('#plPanKv'); r.value = PL_PANK; v.textContent = (+PL_PANK).toFixed(1) + '배';
     r.addEventListener('input', () => { PL_PANK = +r.value; v.textContent = PL_PANK.toFixed(1) + '배'; try { localStorage.setItem('plPanK', String(PL_PANK)); } catch (_) {} });
     r.addEventListener('change', () => r.blur()); opt.insertBefore(pr, ch.nextSibling); } /* 12-19 맵 이동 속도 */
@@ -167,7 +167,7 @@ function plBuildUI() {
   const setFold = f => { opt.classList.toggle('plFold', f); hd.textContent = f ? '▸ 옵션 펼치기' : '▾ 옵션 접기'; try { localStorage.setItem('plOptFold', f ? '1' : '0'); } catch (_) {} };
   hd.addEventListener('click', e => { e.stopPropagation(); setFold(!opt.classList.contains('plFold')); if (opt.firstChild !== hd) opt.insertBefore(hd, opt.firstChild); e.currentTarget.blur(); });
   opt.insertBefore(hd, opt.firstChild); let f0 = false; try { f0 = localStorage.getItem('plOptFold') === '1'; } catch (_) {} setFold(f0);
-  setTimeout(() => { if (opt.firstChild !== hd) opt.insertBefore(hd, opt.firstChild); }, 1500); /* 소리·아이템 줄이 나중에 앞에 붙어도 머리 버튼이 맨 위 */
+  setTimeout(() => { try { plOptLayout(opt, hd, fb, ch); } catch (e) { ERRS.push('옵션 배치 ' + e); } }, 0); /* 12-20 소리·아이템 줄까지 다 만들어진 뒤 묶음으로 다시 배치 */
 }
 function plSetOptVis(v) { if (PL.opt) PL.opt.style.display = v ? '' : 'none'; }
 
@@ -820,7 +820,7 @@ const PL_EDGE = 12; let PL_PANK = (() => { try { const v = parseFloat(localStora
 PL.cr = { l: 0, t: 0, r: 0, b: 0 }; PL.space = false; PL.out = true;
 function plUpdRect() { const r = canvas.getBoundingClientRect(); PL.cr.l = r.left; PL.cr.t = r.top; PL.cr.r = r.right; PL.cr.b = r.bottom; }
 function plCamStep(dtReal) {
-  if (PL.space) { const k = Math.min(1, dtReal * 10); PL.camx += (PL.me.x - PL.camx) * k; PL.camz += (PL.me.z - PL.camz) * k; return; }
+  if (PL.space) { PL.camx = PL.me.x; PL.camz = PL.me.z; return; } /* 12-20 사용자: 부드럽게 말고 바로 딱 */
   const c = PL.cr, x = PL.mx, y = PL.my; if (PL.out || x < c.l || x > c.r || y < c.t || y > c.b) return;
   let hx = 0, hy = 0; if (x < c.l + PL_EDGE) hx = -1; else if (x > c.r - PL_EDGE) hx = 1; if (y < c.t + PL_EDGE) hy = 1; else if (y > c.b - PL_EDGE) hy = -1; // hy +1 = 화면 위쪽
   if (!hx && !hy) return;
@@ -941,7 +941,7 @@ function plRecStart() {
 }
 function plRecBegin() { // 기록 상태 만들기(판 초기화 없이)
   const m = PL.me, ck = id => { const e = document.getElementById(id); return !!(e && e.checked); };
-  PL.rec = { on: true, t0: 0, ev: [], n: 0, lm: null, lmt: -9, created: new Date(), targets: PL.dummies.map(d => ({ id: d.id, x: d.x, z: d.z })), ai: PL.za ? { aiw: window.__AIW || null, diff: PL.duel.diff, hp: PL.duel.hp, keepDummies: PL.duel.keep, x: PL.za.me.x, z: PL.za.me.z, yaw: PL.za.me.yaw } : null,
+  PL.rec = { on: true, t0: 0, ev: [], n: 0, lm: null, lmt: -9, created: new Date(), targets: PL.dummies.map(d => ({ id: d.id, x: d.x, z: d.z })), ai: PL.za ? { aiw: window.__AIW || null, diff: PL.duel.diff, hp: PL.duel.hp, hpP: PL.duel.hpP, cdrA: PL.duel.cdrA, keepDummies: PL.duel.keep, x: PL.za.me.x, z: PL.za.me.z, yaw: PL.za.me.yaw } : null,
     start: { x: m.x, z: m.z, yaw: m.yaw, tier: m.tier }, opts: { noCd: ck('plNoCd'), rank: plRank(), kill: ck('plKill'), cdr: plCdr(), as: plAs() } };
   if (typeof PLI !== 'undefined' && !PLI.fast) Object.assign(PL.rec.opts, PLI.recOpts());
 }
@@ -1013,12 +1013,12 @@ function plRecBuildUI(opt, cv) {
   PL.recEl = mk('span', '', 'font-weight:700;min-width:70px');
   const lb = mk('button', '기록 목록'); const stp = mk('button', '■ 다시 보기 중지'); stp.style.display = 'none'; PL.repBtn = stp;
   row.append(PL.recBtn, note, PL.recEl, lb, stp); opt.appendChild(row);
-  const rot = mk('label'); rot.innerHTML = '<input type="checkbox" id="plRot"> 시점 회전(왼쪽 끌기)'; opt.insertBefore(rot, row);
-  const cd = mk('label'); cd.innerHTML = '쿨타임 감소 <input type="number" id="plCdr" min="0" max="100" step="5" value="0" style="width:52px">% <small style="color:#9aa4c4">(단순 % 감소)</small>'; opt.insertBefore(cd, row);
+  const rot = mk('label'); rot.innerHTML = '<input type="checkbox" id="plRot"> 왼쪽 버튼으로 끌어 시점 회전'; opt.insertBefore(rot, row);
+  const cd = mk('label'); cd.innerHTML = '<span>쿨타임 감소</span><span><input type="number" id="plCdr" min="0" max="100" step="5" value="0"> %</span>'; cd.className = 'pf'; opt.insertBefore(cd, row);
   const ci = cd.querySelector('input'); try { const v = localStorage.getItem('zedPlayCdr'); if (v !== null) ci.value = plClamp(+v || 0, 0, 100); } catch (e) { }
   ci.addEventListener('change', () => { ci.value = plCdr(); try { localStorage.setItem('zedPlayCdr', ci.value); } catch (e) { } plRecPush({ a: 'cdr', ok: true, v: +ci.value }, null, null); });
   ci.addEventListener('keydown', e => e.stopPropagation());
-  const asl = mk('label'); asl.innerHTML = '공격 속도 <input type="number" id="plAs" min="0.5" max="2.5" step="0.1" value="1.2" style="width:52px">회/초'; opt.insertBefore(asl, row);
+  const asl = mk('label'); asl.innerHTML = '<span>공격 속도</span><span><input type="number" id="plAs" min="0.5" max="2.5" step="0.1" value="1.2"> 회/초</span>'; asl.className = 'pf'; opt.insertBefore(asl, row);
   const ai = asl.querySelector('input'); try { const v = localStorage.getItem('zedPlayAs'); if (v !== null) ai.value = plClamp(+v || 1.2, 0.5, 2.5); } catch (e) { }
   ai.addEventListener('change', () => { ai.value = plAs(); try { localStorage.setItem('zedPlayAs', ai.value); } catch (e) { } plRecPush({ a: 'as', ok: true, v: +ai.value }, null, null); });
   ai.addEventListener('keydown', e => e.stopPropagation());
@@ -1201,23 +1201,67 @@ function plRecAiMove(c) { // 목적지가 바뀔 때만, 0.25초 간격
   R.alm = { x: c.x, z: c.z }; R.almt = PL.t; plRecAi({ ai: 'move', to: { x: plR2(c.x), z: plR2(c.z) }, tier: c.tier, why: c.why || null });
 }
 // ---- 옵션 칸·체력 바·결과 표시
-function plDuelSync() { const g = id => document.getElementById(id), D = PL.duel; if (!g('plDuel')) return; g('plDuel').checked = D.on; g('plDuelDiff').value = D.diff; g('plDuelKeep').checked = D.keep; g('plDuelNoFz').checked = !!D.noFz; g('plDuelHp').value = D.hp; }
+function plDuelSync() { const g = id => document.getElementById(id), D = PL.duel; if (!g('plDuel')) return; g('plDuel').checked = D.on; g('plDuelDiff').value = D.diff; g('plDuelKeep').checked = D.keep; g('plDuelNoFz').checked = !!D.noFz; g('plDuelHp').value = D.hp; g('plDuelHpP').value = D.hpP || D.hp; g('plDuelCdrA').value = D.cdrA || 0; plOptSync(); }
 function plDuelApply() {
   const g = id => document.getElementById(id), D = PL.duel;
-  D.on = g('plDuel').checked; D.diff = plClamp(+g('plDuelDiff').value || 2, 1, 3); D.keep = g('plDuelKeep').checked; D.noFz = g('plDuelNoFz').checked; D.hp = plClamp(Math.round(+g('plDuelHp').value) || 3000, 100, 100000);
-  try { localStorage.setItem('zedPlayDuel', JSON.stringify({ diff: D.diff, keep: D.keep, hp: D.hp, noFz: D.noFz })); } catch (e) { }
-  plRecStop(); plRepStop(); plReset();
+  D.on = g('plDuel').checked; D.diff = plClamp(+g('plDuelDiff').value || 2, 1, 3); D.keep = g('plDuelKeep').checked; D.noFz = g('plDuelNoFz').checked; D.hp = plClamp(Math.round(+g('plDuelHp').value) || 3000, 100, 100000); D.hpP = plClamp(Math.round(+g('plDuelHpP').value) || 3000, 100, 100000); D.cdrA = plClamp(+g('plDuelCdrA').value || 0, 0, 90);
+  try { localStorage.setItem('zedPlayDuel', JSON.stringify({ diff: D.diff, keep: D.keep, hp: D.hp, hpP: D.hpP, cdrA: D.cdrA, noFz: D.noFz })); } catch (e) { }
+  plRecStop(); plRepStop(); plReset(); plDuelSync();
 }
 function plDuelBuildUI(opt, cv) {
   const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid #2c3350;padding-top:4px;margin-top:2px';
-  row.innerHTML = '<label title="켜면 24블록 떨어져 게임과 같은 AI 제드가 나타나고 5초 카운트다운 뒤 서로 싸웁니다(반지름 30 경기장). 끄면 허수아비 연습"><input type="checkbox" id="plDuel"> AI 제드와 대결</label><label>난이도 <select id="plDuelDiff"><option>1</option><option>2</option><option>3</option></select></label>' +
-    '<label><input type="checkbox" id="plDuelKeep"> 허수아비 유지</label><label title="켜면 AI 제드가 광란 두 가지(6각형 그림자 그물·재사용 대기 없음)를 모두 쓰지 않습니다"><input type="checkbox" id="plDuelNoFz"> AI 광란 끔</label><label>체력 <input type="number" id="plDuelHp" min="100" max="100000" step="100" style="width:64px"></label>';
+  row.innerHTML = '<label style="display:none"><input type="checkbox" id="plDuel"></label>' + /* 켜고 끄는 건 「대결 시작」 버튼이 함 */
+    '<label class="pf" title="높을수록 레벨·스킬 레벨이 높아집니다(기술 피해는 두 제드가 같이 올라갑니다)"><span>난이도</span><select id="plDuelDiff"><option value="1">1 쉬움</option><option value="2">2 보통</option><option value="3">3 어려움</option></select></label>' +
+    '<label class="pf"><span>체력</span><input type="number" id="plDuelHp" min="100" max="100000" step="100"></label><label class="pf"><span>체력</span><input type="number" id="plDuelHpP" min="100" max="100000" step="100"></label>' +
+    '<label class="pf"><span>쿨타임 감소</span><span><input type="number" id="plDuelCdrA" min="0" max="90" step="5"> %</span></label>' +
+    '<label title="켜면 AI 제드가 광란 두 가지(6각형 그림자 그물·재사용 대기 없음)를 모두 쓰지 않습니다"><input type="checkbox" id="plDuelNoFz"> 광란 안 씀</label><label><input type="checkbox" id="plDuelKeep"> 대결 중 허수아비도 두기</label>';
   opt.insertBefore(row, PL.recMsg || null); plDuelSync();
   for (const e of row.querySelectorAll('input,select')) { e.addEventListener('change', () => { plDuelApply(); e.blur(); }); e.addEventListener('keydown', ev => ev.stopPropagation()); }
   const ov = document.createElement('div'); ov.id = 'plDuelEnd'; ov.style.cssText = 'position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);display:none;text-align:center;background:rgba(10,12,20,.88);border:1px solid #3a4468;border-radius:8px;padding:14px 28px;font-size:30px;font-weight:700;pointer-events:auto';
   ov.innerHTML = '<div id="plDuelMsg"></div><button id="plDuelAgain" style="font-size:16px;margin-top:8px;padding:4px 18px">다시</button>';
   ov.addEventListener('mousedown', e => e.stopPropagation()); ov.addEventListener('contextmenu', e => e.stopPropagation());
   ov.querySelector('button').addEventListener('click', e => { e.stopPropagation(); plReset(); e.currentTarget.blur(); }); cv.appendChild(ov);
+}
+/* 12-20 사용자 "옵션을 더 직관적으로 / AI 상대 버튼을 누르면 AI와 내 제드 상태를 각각 / 허수아비 모드는 내 상태만": 이미 만들어진 칸(번호·동작 그대로)을 묶음으로 옮겨 배치만 바꾼다.
+ *  PL.uiAi = AI 상대 화면(설정 중 또는 대결 중). 설정 중엔 허수아비 판 그대로, 「대결 시작」을 눌러야 plDuel 이 켜진다. */
+function plOptLayout(opt, hd, fb, ch) {
+  if (PL.optUi) return; const $$ = id => document.getElementById(id), lab = id => $$(id).closest('label'), mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+  const st = mk('style'); st.textContent = '#plOpt{width:290px;max-width:calc(100% - 20px);max-height:calc(100% - 16px);box-sizing:border-box;overflow:auto;gap:8px!important;padding:8px!important;background:rgba(16,19,27,.94)!important;color:#d7dbe6}#plOpt.ai{width:560px}#plOpt.plFold{width:auto}' +
+    '#plOpt button{font:inherit;padding:4px 8px;border:1px solid #2c3350;background:#1a2033;color:#d7dbe6;border-radius:4px;cursor:pointer}#plOpt button:hover{background:#25304f}#plOpt button.on{background:#2f4b8a;border-color:#7fa0ee;color:#fff;font-weight:700}' +
+    '#plOpt input[type=number],#plOpt input:not([type]),#plOpt select{font:inherit;background:#0c0f16;color:#fff;border:1px solid #2c3350;border-radius:3px;padding:2px 4px;box-sizing:border-box}#plOpt input[type=number]{width:72px;text-align:right}#plOpt select{width:96px}' +
+    '#plOpt label{cursor:pointer}#plOpt .pf{display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap}#plOpt .oMode{display:grid;grid-template-columns:1fr 1fr;gap:6px}#plOpt .oMode button{padding:8px 4px;font-size:13px}' +
+    '#plOpt .oCards{display:flex;flex-wrap:wrap;gap:8px}#plOpt .oCard{flex:1 1 250px;min-width:0;display:flex;flex-direction:column;gap:5px;border:1px solid #2c3350;border-top:3px solid #58a6ff;border-radius:5px;padding:7px 8px;background:#10131b;box-sizing:border-box}#plOpt .oCard.foe{border-top-color:#ff5d5d}#plOpt .oCard>b{font-size:13px;color:#fff}' +
+    '#plOpt .oGo{background:#1f6a3a!important;border-color:#2f9a58!important;color:#fff!important;font-size:14px!important;font-weight:700;padding:8px!important}#plOpt .oGo.stop{background:#7a2a2a!important;border-color:#c44!important}' +
+    '#plOpt details{border-top:1px solid #2c3350;padding-top:6px}#plOpt summary{cursor:pointer;font-weight:700;color:#fff}#plOpt .oIn{display:flex;flex-direction:column;gap:5px;padding-top:6px}#plOpt .oHide{display:none!important}';
+  document.head.appendChild(st);
+  const U = PL.optUi = { opt }; PL.uiAi = PL.duel.on;
+  const mode = mk('div', 'oMode'), bD = U.bD = mk('button', '', '허수아비 연습'), bA = U.bA = mk('button', '', 'AI 상대'); mode.append(bD, bA);
+  const cards = mk('div', 'oCards'), me = mk('div', 'oCard'), ai = U.ai = mk('div', 'oCard foe'); me.appendChild(mk('b', '', '내 제드')); ai.appendChild(mk('b', '', 'AI 제드')); cards.append(me, ai);
+  const iw = $$('plItemUI'), iP = $$('plItP'), iA = $$('plItA'); if (iP) me.appendChild(iP); if (iA) ai.appendChild(iA);
+  U.hpP = lab('plDuelHpP'); U.hpA = lab('plDuelHp'); U.armP = $$('plArmP') && lab('plArmP'); U.armA = $$('plArmA') && lab('plArmA');
+  me.append(U.hpP); if (U.armP) me.append(U.armP); me.append(lab('plCdr'), lab('plAs'), lab('plRank'));
+  U.aiEnd = lab('plDuelCdrA'); ai.append(U.aiEnd, lab('plDuelDiff'), lab('plDuelNoFz'), lab('plDuelKeep'));
+  const go = U.go = mk('button', 'oGo');
+  const sec = (id, t) => { const d = mk('details'), s = mk('summary', '', t), b = mk('div', 'oIn'); d.append(s, b); try { d.open = localStorage.getItem('plOptSec_' + id) === '1'; } catch (_) {} d.addEventListener('toggle', () => { try { localStorage.setItem('plOptSec_' + id, d.open ? '1' : '0'); } catch (_) {} }); s.addEventListener('click', () => setTimeout(() => s.blur(), 0)); return [d, b]; };
+  const [d1, b1] = sec('prac', '연습 도구'), [d2, b2] = sec('view', '화면'); U.b1 = b1;
+  b1.append($$('plCdReset'), lab('plNoCd'), lab('plKill'));
+  const snd = opt.querySelector('.sndRow'), flt = $$('plFltDmg').closest('div'); flt.style.cssText = 'display:flex;flex-direction:column;gap:5px';
+  b2.append($$('plPanK').closest('div'), lab('plRot'), flt, ch);
+  const rec = PL.recBtn.parentNode, dr = $$('plDuel').closest('div'); /* 남은 줄: 기록 줄, 숨긴 plDuel */
+  opt.append(hd, mode, cards); if (iw) { iw.style.cssText = ''; opt.append(iw); } opt.append(go, d1, d2); if (snd) opt.append(snd); opt.append(fb, rec, PL.recMsg, dr); dr.style.display = 'none';
+  const setOn = v => { const c = $$('plDuel'); if (c.checked === v) { plOptSync(); return; } c.checked = v; c.dispatchEvent(new Event('change')); };
+  const clk = (b, f) => b.addEventListener('click', e => { e.stopPropagation(); f(); b.blur(); });
+  clk(bD, () => { PL.uiAi = false; setOn(false); }); clk(bA, () => { PL.uiAi = true; plOptSync(); }); clk(go, () => { PL.uiAi = true; setOn(!PL.duel.on); });
+  plOptSync();
+}
+function plOptSync() { // 지금 모드에 맞는 칸만 보이기
+  const U = PL.optUi; if (!U) return; const on = PL.duel.on; if (on) PL.uiAi = true; const ai = !!PL.uiAi;
+  U.opt.classList.toggle('ai', ai); U.bD.classList.toggle('on', !ai); U.bA.classList.toggle('on', ai); U.ai.classList.toggle('oHide', !ai); U.go.classList.toggle('oHide', !ai);
+  U.hpP.classList.toggle('oHide', !ai); if (U.armP) U.armP.classList.toggle('oHide', !ai); /* 허수아비는 공격하지 않으므로 내 체력·방어력은 AI 상대일 때만 */
+  U.go.textContent = on ? '■ 대결 끝내기' : '▶ 대결 시작'; U.go.classList.toggle('stop', on);
+  /* 체력·방어력 칸은 허수아비에도 쓰이므로(관통·처형·약자 멸시 시험) 허수아비 연습일 땐 「연습 도구」로 옮긴다 */
+  U.hpA.firstChild.textContent = ai ? '체력' : '허수아비 체력'; if (U.armA) U.armA.firstChild.textContent = ai ? '방어력' : '허수아비 방어력';
+  for (const e of [U.hpA, U.armA]) if (e) { if (ai) U.ai.insertBefore(e, U.aiEnd); else U.b1.appendChild(e); }
 }
 const PL_DUEL_GAP = 24 * PL_RK, PL_DUEL_CD = 5; // 대결 시작 거리(블록)·카운트다운(초)
 function plDrawBars() { // 머리 위 체력 바(DOM 2개, 값이 바뀔 때만 글자·너비 갱신)
