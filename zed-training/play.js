@@ -247,9 +247,9 @@ function plCmd(c) {
     if (PL.t < a.cancelAt) { PL.pend = c; return; }
     plEndAct(false); m.goal = { x: c.g.x, z: c.g.z }; m.atk = null; plRecMove(c); return;
   }
-  if (c.kind === 'skill' && c.k === 'W' && plWFlying()) return; /* 12-20 사용자 "W가 지정한 자리에 도착하기 전까진 W2가 발동하지 못하게": 도착 전 입력은 무시(예약도 안 함), 도착 뒤 다시 눌러야 교체 */
+  if (c.kind === 'skill' && c.k === 'W' && plWFlying()) { m.waitW = PL.t; return; } /* 12-20 사용자 "W가 나갈 때 W를 누르면 예약, 도착 후 알아서 이동": 도착 전엔 교체 안 하고 예약만 */
   // W 시전 중·그림자 비행 중에 누른 E 는 별도 대기(뒤에 Q 를 눌러도 지워지지 않음), 그림자 도착 뒤 시전
-  if (c.kind === 'skill' && c.k === 'E' && plReady('E') && ((a && a.type === 'W') || PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade))) { m.waitE = PL.t; return; }
+  if (c.kind === 'skill' && c.k === 'E' && plReady('E') && PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade)) { m.waitE = PL.t; return; }
   if (c.kind === 'skill' && a && PL.t < a.cancelAt && plOverlapOk(a, c.k)) { if (a.type !== 'R') plEndAct(false); plCast(c.k, a.type === 'R'); return; } /* 12-19 겹쳐 쓰기 */
   if (a && PL.t < a.cancelAt) { PL.pend = c; return; }
   if (a) plEndAct(false);
@@ -350,7 +350,7 @@ function plStartCd(k) { PL.cd[k] = PL.t + plCdSec(k); }
 const plWFlying = () => PL.shadows.some(s => s.kind === 'W' && s.dash && !s.swapped && !s.fade); // W 그림자가 지정한 자리로 날아가는 중
 function plCast(k, keepAct) {
   const m = PL.me, g = PL.rAim || plMouseGround();
-  if (k === 'W' && plWFlying()) return; /* 12-20 도착 전 W2 금지(12-18 의 도착 뒤 자동 교체 예약은 없앰) */
+  if (k === 'W' && plWFlying()) { PL.me.waitW = PL.t; return; } /* 12-20 도착 전 W2 금지, 예약만 */
   if (k === 'W' || k === 'R') { const sh = PL.shadows.find(s => s.kind === k && !s.swapped && !s.fade && (k !== 'R' || s.born + s.life - PL.t > 1.25)); /* 12-19 위키: R 그림자 마지막 1.25초엔 R2 불가 */ if (sh) { plRecPush({ a: k + '2', ok: true }, null, g); return plSwap(sh, g); } } // 12-18 R 재시전 = R 그림자와 자리 교체(W 와 같은 방식, 쿨 없음)
   // 12-18 사용자 "WE를 하면 그림자가 무조건 생성 후에 E": 날아가는 W 그림자가 있으면 도착(생성)할 때까지 E 를 미뤘다가 같이 벰
   if (k === 'E' && plReady(k) && PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade)) { PL.me.waitE = PL.t; return; } // 다른 입력(Q 등)이 와도 지워지지 않게 예약 칸과 따로
@@ -665,10 +665,18 @@ function plWay(m) {
 }
 function plStepMe(dt) {
   const m = PL.me, now = PL.t; plPending();
-  if (m.waitE !== undefined && m.waitE !== null) { // W 그림자 도착 대기 중인 E: 도착했고 지금 동작을 끊을 수 있으면 시전(2초 넘게 못 쓰면 버림)
-    if (now - m.waitE > 2) m.waitE = null;
-    else if (!PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade) && (!m.act || now >= m.act.cancelAt)) { m.waitE = null; if (m.act) plEndAct(false); plCast('E'); }
-  }
+  /* 12-20 W 그림자가 날아가는 동안 누른 E·W2 예약: 도착한 순간 누른 순서대로 실행(전엔 E 가 W2 뒤 0.25초로 밀려 본체 E 의 W 쿨 감소를 놓침). E 는 2초 넘게 못 쓰면 버림 */
+  if (m.waitE !== undefined && m.waitE !== null && now - m.waitE > 2) m.waitE = null;
+  const doE = () => {
+    if (m.waitE === undefined || m.waitE === null || PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade)) return;
+    const a = m.act; if (a && now < a.cancelAt && !plOverlapOk(a, 'E')) return;
+    m.waitE = null; const keep = !!(a && a.type === 'R' && now < a.cancelAt); if (a && !keep) plEndAct(false); plCast('E', keep);
+  };
+  const doW = () => {
+    if (m.waitW === undefined || m.waitW === null || plWFlying() || (m.act && now < m.act.cancelAt && !plOverlapOk(m.act, 'W'))) return; /* R 이동 중이면 끝난 뒤 */
+    m.waitW = null; if (PL.shadows.some(s => s.kind === 'W' && !s.swapped && !s.fade)) plCmd({ kind: 'skill', k: 'W', at: now }); /* 그림자가 없어졌으면 버림(새 W 를 던지지 않음) */
+  };
+  if (typeof m.waitW === 'number' && typeof m.waitE === 'number' && m.waitW < m.waitE) { doW(); doE(); } else { doE(); doW(); }
   if (m.dead) { m.hidden = false; m.moving = false; m.goal = null; m.atk = null; plClip(m.clip, 'death', false, 1, false); return; } // AI 대결에서 쓰러짐
   if (m.atk && m.atk.dead) m.atk = null;
   let a = m.act;
