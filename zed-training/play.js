@@ -87,7 +87,7 @@ function plReset() {
 // ---------------------------------------------------------------- 불러오기·화면
 async function playEnter() {
   if (PL.on) return;
-  PL.on = true; PL.prevMode = ST.mode === 'play' ? 'fx' : ST.mode; ST.mode = 'play';
+  PL.on = true; plAMode(false); PL.prevMode = ST.mode === 'play' ? 'fx' : ST.mode; ST.mode = 'play';
   if (!PL.saveCam) PL.saveCam = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, tx: cam.tx, ty: cam.ty, tz: cam.tz };
   cam.yaw = 0; cam.pitch = 1.0; cam.dist = 14;
   plBindInput(); plBuildUI();
@@ -110,7 +110,7 @@ async function playEnter() {
 function playLeave() {
   if (!PL.on) return;
   plRecStop(); plRepStop();
-  PL.on = false; ST.mode = PL.prevMode || 'fx';
+  PL.on = false; plAMode(false); ST.mode = PL.prevMode || 'fx';
   if (PL.saveCam) { Object.assign(cam, PL.saveCam); PL.saveCam = null; }
   PL.space = false; if (document.fullscreenElement && document.exitFullscreen) { try { document.exitFullscreen().catch(() => { }); } catch (e) { } }
   if (PL.ui) PL.ui.style.display = 'none';
@@ -225,7 +225,10 @@ function plRight(dragOnly) {
   const g = plGround(ray); if (g) plCmd({ kind: 'move', g, drag: !!dragOnly });
 }
 /* 12-19 사용자 "A 는 바로 때리지 말고 A 누르고 클릭해야 대상 지정(땅을 누르면 그 지점에서 가장 가까운 적)": A = 공격 지정 모드(커서 조준), 왼쪽 클릭으로 대상 지정, 우클릭·S·Esc 로 취소 */
-function plAMode(on) { PL.aMode = !!on; if (canvas) canvas.style.cursor = on ? 'crosshair' : ''; }
+/* 12-21 사용자 "마우스 커서가 안보여서 적당한 삼각형 커서": 끝점 = 왼쪽 위(2,2). 32px 를 넘기면 화면 끝에서 브라우저가 기본 커서로 되돌리므로 32 고정. A 조준 중엔 빨강 */
+const plCur = c => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path d="M2.5 2.5L29 14L14 29Z" fill="' + c + '" stroke="#000" stroke-width="5" stroke-linejoin="round"/><path d="M2.5 2.5L29 14L14 29Z" fill="' + c + '" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>') + '") 2 2, ';
+const PL_CUR = plCur('#19e6c4') + 'default', PL_CUR_A = plCur('#ff3b3b') + 'crosshair';
+function plAMode(on) { PL.aMode = !!on; if (canvas) canvas.style.cursor = !PL.on ? '' : on ? PL_CUR_A : PL_CUR; }
 function plAttackKey() { plAMode(true); }
 function plAttackClick() {
   plAMode(false); const ray = plRay(PL.mx, PL.my); if (!ray) return;
