@@ -552,21 +552,22 @@
 
     // ---- 교환 (Acts.java:424-487) ----
     function SwapAct(r, st) {
-      const who = st.mode, move = st.arg; let sh = null;
+      const who = st.mode, move = st.arg; let sh = null, hold = 0;
       function pick(t) { // Acts.java:470-486
         if (who === 'W_SHADOW') return shadowByTag('W'); if (who === 'R_SHADOW') return shadowByTag('R');
         if (who === 'W_SHADOW_SAFE') { const q = shadowByTag('W'); return q && !q.hidden && shDist(q, t) >= NA.W2_SAFE_MIN && shDist(q, t) >= distTo(t) + 1.5 ? q : null; }
         if (who === 'DODGE') { for (const z of shadows) if (z.id === dodgeShadowId && !z.swapped && !z.fading) return z; return null; }
         let best = null;
-        if (who === 'FARTHEST') { for (const z of shadows) { if (z.swapped || z.kind === 'DASH' || swappedLocal.has(z.id)) continue; if (!best || shDist(z, t) > shDist(best, t)) best = z; } return best; }
-        for (const z of shadows) { if (z.swapped || swappedLocal.has(z.id)) continue; if (!best || shDist(z, t) < shDist(best, t)) best = z; }
+        if (who === 'FARTHEST') { for (const z of shadows) { if (z.swapped || z.kind === 'DASH' || (z.kind === 'W' && z.hidden) || swappedLocal.has(z.id)) continue; if (!best || shDist(z, t) > shDist(best, t)) best = z; } return best; }
+        for (const z of shadows) { if (z.swapped || (z.kind === 'W' && z.hidden) || swappedLocal.has(z.id)) continue; if (!best || shDist(z, t) < shDist(best, t)) best = z; }
         return best;
       }
       const a = { local: 0, done: false, moveMode: () => 0, abort() {},
         tick(t) {
+          if (a.local === 0 && hold < 40 && (who === 'W_SHADOW' || who === 'W_SHADOW_SAFE')) { const f = shadowByTag('W'); if (f && f.hidden && !f.fading) { hold++; a.local = -1; return; } } /* 12-20 사용자: W 그림자가 도착하기 전엔 W2 시작 안 함(게임 Acts.SwapAct 와 같은 규칙) */
           if (a.local === 0) {
             sh = pick(t);
-            if (!sh) { a.done = true; return; }
+            if (!sh || (sh.kind === 'W' && sh.hidden)) { a.done = true; return; }
             // (원본의 "그림자 자리가 8칸 안인데 높이 차·시야 막힘이면 교환 포기"는 평지라 해당 없음)
             playAnim(A.SWAP); count('SWAP');
             const key = (who === 'W_SHADOW' || who === 'W_SHADOW_SAFE') ? 'W2' : who === 'R_SHADOW' ? 'R2' : who === 'DODGE' ? (sh.kind === 'R' ? 'R2' : 'W2') : 'SWAP';

@@ -247,6 +247,7 @@ function plCmd(c) {
     if (PL.t < a.cancelAt) { PL.pend = c; return; }
     plEndAct(false); m.goal = { x: c.g.x, z: c.g.z }; m.atk = null; plRecMove(c); return;
   }
+  if (c.kind === 'skill' && c.k === 'W' && plWFlying()) return; /* 12-20 사용자 "W가 지정한 자리에 도착하기 전까진 W2가 발동하지 못하게": 도착 전 입력은 무시(예약도 안 함), 도착 뒤 다시 눌러야 교체 */
   // W 시전 중·그림자 비행 중에 누른 E 는 별도 대기(뒤에 Q 를 눌러도 지워지지 않음), 그림자 도착 뒤 시전
   if (c.kind === 'skill' && c.k === 'E' && plReady('E') && ((a && a.type === 'W') || PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade))) { m.waitE = PL.t; return; }
   if (c.kind === 'skill' && a && PL.t < a.cancelAt && plOverlapOk(a, c.k)) { if (a.type !== 'R') plEndAct(false); plCast(c.k, a.type === 'R'); return; } /* 12-19 겹쳐 쓰기 */
@@ -346,10 +347,10 @@ const plCdr = () => { const e = document.getElementById('plCdr'); return e ? plC
 function plCdSec(k) { const a = PL_CD[k]; return a[Math.min(a.length, plRank()) - 1] * (1 - plCdr() / 100); }
 function plReady(k) { return plNoCd() || PL.t >= PL.cd[k]; }
 function plStartCd(k) { PL.cd[k] = PL.t + plCdSec(k); }
+const plWFlying = () => PL.shadows.some(s => s.kind === 'W' && s.dash && !s.swapped && !s.fade); // W 그림자가 지정한 자리로 날아가는 중
 function plCast(k, keepAct) {
   const m = PL.me, g = PL.rAim || plMouseGround();
-  // 12-18 사용자 "W는 그림자가 도착한 후에 다시 W로 이동": 날아가는 W 그림자면 도착할 때까지 교체를 미룸
-  if (k === 'W') { const fl = PL.shadows.find(s => s.kind === 'W' && s.dash && !s.swapped && !s.fade); if (fl) { PL.me.waitW = PL.t; return; } }
+  if (k === 'W' && plWFlying()) return; /* 12-20 도착 전 W2 금지(12-18 의 도착 뒤 자동 교체 예약은 없앰) */
   if (k === 'W' || k === 'R') { const sh = PL.shadows.find(s => s.kind === k && !s.swapped && !s.fade && (k !== 'R' || s.born + s.life - PL.t > 1.25)); /* 12-19 위키: R 그림자 마지막 1.25초엔 R2 불가 */ if (sh) { plRecPush({ a: k + '2', ok: true }, null, g); return plSwap(sh, g); } } // 12-18 R 재시전 = R 그림자와 자리 교체(W 와 같은 방식, 쿨 없음)
   // 12-18 사용자 "WE를 하면 그림자가 무조건 생성 후에 E": 날아가는 W 그림자가 있으면 도착(생성)할 때까지 E 를 미뤘다가 같이 벰
   if (k === 'E' && plReady(k) && PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade)) { PL.me.waitE = PL.t; return; } // 다른 입력(Q 등)이 와도 지워지지 않게 예약 칸과 따로
@@ -452,6 +453,7 @@ function plWShadow(m, aim) { // 판정 틱: 제드 자리에서 그림자 생성
 }
 // SwapAct: 교환 동작(swap), 몇 틱 뒤 제드와 그림자 위치 맞바꿈 + CloneSwap(두 자리)
 function plSwap(sh, g, delay) { // delay = AI 가 정한 교환 지연(틱), 없으면 5
+  if (sh && sh.kind === 'W' && sh.dash) return; /* 12-20 날아가는 W 그림자와는 교체 불가(AI 포함) */
   if (sh && sh.kind === 'R' && sh.born + sh.life - PL.t <= 1.25) return; /* 12-19 위키: R 그림자 마지막 1.25초엔 교체 불가(AI 포함) */
   const m = PL.me; if (g) plFace(g);
   plMakeAct('SWAP', 'swap', { len: Z.index.swap.len, cancelAt: PL.t + 0.25 });
@@ -667,10 +669,6 @@ function plStepMe(dt) {
     if (now - m.waitE > 2) m.waitE = null;
     else if (!PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade) && (!m.act || now >= m.act.cancelAt)) { m.waitE = null; if (m.act) plEndAct(false); plCast('E'); }
   }
-  if (m.waitW !== undefined && m.waitW !== null && (m.waitE === undefined || m.waitE === null)) { // 도착 대기 중인 W 교체(E 대기가 있으면 E 먼저)
-    if (now - m.waitW > 2) m.waitW = null;
-    else if (!PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade) && (!m.act || now >= m.act.cancelAt)) { m.waitW = null; if (m.act) plEndAct(false); plCast('W'); }
-  }
   if (m.dead) { m.hidden = false; m.moving = false; m.goal = null; m.atk = null; plClip(m.clip, 'death', false, 1, false); return; } // AI 대결에서 쓰러짐
   if (m.atk && m.atk.dead) m.atk = null;
   let a = m.act;
@@ -841,7 +839,7 @@ function plDrawUI() {
   const now = PL.t, C = PL.kc || (PL.kc = {});
   for (const k of ['Q', 'W', 'E', 'R']) { // 값이 바뀔 때만 DOM 쓰기(쿨은 0.1초 단위)
     let q = C[k]; if (!q) { const el = document.getElementById('plK' + k); if (!el) continue; q = C[k] = { el, cdv: el.querySelector('.cdv'), cdt: el.querySelector('.cdt'), sm: el.querySelector('small'), key: '' }; }
-    const rem = plNoCd() ? 0 : Math.max(0, PL.cd[k] - now), tot = plCdSec(k), sw = (k === 'W' || k === 'R') && PL.shadows.some(s => s.kind === k && !s.swapped && !s.fade);
+    const rem = plNoCd() ? 0 : Math.max(0, PL.cd[k] - now), tot = plCdSec(k), sw = (k === 'W' || k === 'R') && PL.shadows.some(s => s.kind === k && !s.swapped && !s.fade && !s.dash); /* 12-20 도착 뒤에만 '교체' 표시 */
     const key = Math.ceil(rem * 10) + '|' + (sw ? 1 : 0) + '|' + tot;
     if (key === q.key) continue; q.key = key;
     q.cdv.style.height = (rem > 0 && tot > 0 ? rem / tot * 100 : 0) + '%'; q.cdt.textContent = rem > 0 ? (rem >= 10 ? Math.ceil(rem) : rem.toFixed(1)) : '';
