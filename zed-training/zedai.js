@@ -190,6 +190,7 @@
     HOLD_T: [8, 9, 10, 12, 14, 17, 20, 25, 32, 40], PAUSE_P: 0.15, PAUSE_LO: 7, PAUSE_HI: 13, POKE_T: 140, /* 12-20 사용자 "왔다갔다 빈도가 너무 빨라 덜덜 떤다": 최소 0.4초 유지 */ HUMAN_MV: 1,
     /* 치고 빠지기: 사용자가 6블록 안에 머문 시간 분위(0.7~4.8초)만큼 붙었다가 1.4~4.4초 빠짐. 정복자는 안 함 */
     HITRUN: 1, STAY_T: [14, 20, 29, 45, 62, 95], AWAY_T: [28, 36, 44, 64, 88],
+    FAR_GO: 1, FAR_GO_D: 12, FAR_GO_MAX: 26, POKED_T: 70, POKED_HP: 0.08, POKED_MAX: 120, STALL: 1, SH_EVADE: 0, SH_EVADE_R: 7.5,
     MV_GAP: 7, MV_MAX: 3, /* 12-20 사용자 "봇이 덜덜 떨어, 내 최대 빈도로 락": 사용자 이동 명령 간격 하위 1% 0.1초·1초 안 최대 9회 → 방향·속도 단계가 바뀌는 이동/정지 명령 사이 최소 2틱·20틱 안 9회(같은 방향 갱신은 제외) */
     APM_GAP: 2, APM_MAX: 8, /* 12-19 사용자 "apm 은 사람과 비슷하게, 락": 사용자 기록 134판 스킬 간격 하위 5% 0.08초·1초 안 최대 8회(상위 1%) → 시전 사이 최소 2틱(0.1초)·20틱 안 8회 */
     REACT_TICKS: 1,             // 반응 여유(걷기 가능 판정)
@@ -371,15 +372,16 @@
       log('RUNNER ' + c.name + ' @' + now);
     }
     function runnerTick(r, t) { // ComboRunner.java:27-45
+      let stall = false;   /* 12-20 그림자 도착·R 사거리를 기다리는 동안 뒤 단계 시계도 멈춤(전엔 R·E·Q 가 자리 바꾸기 전에 먼저 나가 R 을 통째로 건너뜀) */
       while (r.next < r.def.steps.length && r.def.steps[r.next].at <= r.tick) {
         const s = r.def.steps[r.next++];
         if (r.skipRE && (s.kind === 'R' || s.kind === 'E')) continue;
         r.active.push(makeAct(r, s));
       }
-      for (let i = 0; i < r.active.length;) { const a = r.active[i]; if (a.local === 0 && apmLocked()) { i++; continue; } a.tick(t); a.local++; /* 사람 손 속도 락: 새 행동 시작을 미룸 */ if (a.done) r.active.splice(i, 1); else i++; }
+      for (let i = 0; i < r.active.length;) { const a = r.active[i]; if (a.local === 0 && apmLocked()) { if (a.wait) stall = true; i++; continue; } a.wait = false; a.tick(t); a.local++; if (a.wait) stall = true; /* 사람 손 속도 락: 새 행동 시작을 미룸 */ if (a.done) r.active.splice(i, 1); else i++; }
       for (const p of r.pending) r.active.push(p); r.pending.length = 0;
       if (r.chasing && !r.noChase && !b.moveFree && b.anim !== A.COMBO) chase(t, true);
-      r.tick++;
+      if (!stall || !NA.STALL || r.def.name.startsWith('frenzy')) r.tick++;   /* 광란 속도는 그대로 */
       return r.next >= r.def.steps.length && r.active.length === 0 && (r.tick > r.def.end || (NEW && !frenzyOn && r.def.ultimate)); /* 12-20 사용자 "궁 쓰고 멍때리는 현상 지워": 궁 콤보는 마지막 동작이 끝나면 def.end 를 안 기다림(측정 wwreq 마지막 Q 뒤 20틱 서 있음) */
     }
     function runnerMoveMode(r) { // ComboRunner.java:48-54
@@ -534,14 +536,18 @@
 
     // ---- R (Acts.java:258-421) — 연출·이동은 플레이 탭이 하고, AI 는 시전 명령·타이밍 상태만 ----
     function RAct(r, s) {
-      const rangeLimit = s.arg, RJ = Tm.judge(A.MARK_VANISH, 0), SJ = RJ - Tm.judge(A.MARK_STRIKE, 0); let tgt = null, struck = false, vanished = false, castSpot = null;
+      const rangeLimit = s.arg, RJ = Tm.judge(A.MARK_VANISH, 0), SJ = RJ - Tm.judge(A.MARK_STRIKE, 0); let tgt = null, struck = false, vanished = false, castSpot = null, rWait = 0;
       const a = { local: 0, done: false, RJ, moveMode: () => 0,
         abort() { if (vanished) { vanished = false; b.vanish = 0; playAnim(0); } },
         tick(t0) {
           const t = tgt || t0;
           if (a.local === 0) {
             tgt = t;
-            if (rangeLimit > 0 && distTo(t) > Math.min(rangeLimit, NA.R_RANGE)) { r.skipRE = true; r.chasing = true; a.done = true; return; } // R 대기 소모 안 함(Acts.java:285-287)
+            if (NEW && NA.STALL && (r.active.some(x => x.kind === 'SWAP' && !x.done) || b.bgActs.some(x => x.kind === 'SWAP' && !x.done))) { a.local = -1; a.wait = true; return; }   /* 자리 교환이 끝난 뒤 사거리를 잼 */
+            const rLim = rangeLimit > 0 ? Math.min(rangeLimit, NA.R_RANGE) : NEW && NA.STALL ? NA.R_RANGE : Infinity;   /* 게임(Acts.java)과 같은 사거리 규칙 */
+            if (NEW && NA.STALL && rWait < 12 && distTo(t) > rLim) { rWait++; r.chasing = true; a.local = -1; a.wait = true; return; }
+            if (rWait > 0) r.chasing = false;
+            if (distTo(t) > rLim) { r.skipRE = true; r.chasing = true; a.done = true; return; } // R 대기 소모 안 함(Acts.java:285-287)
             if (NEW && skipCd(r, 'R')) { r.chasing = false; a.done = true; return; }
             castSpot = pos();
             b.rCd = cdSkill('R'); count('R'); b.castId.R = nextCastId(); cdFree('R');
@@ -575,7 +581,7 @@
       }
       const a = { local: 0, done: false, moveMode: () => 0, abort() {},
         tick(t) {
-          if (a.local === 0 && hold < 40 && (who === 'W_SHADOW' || who === 'W_SHADOW_SAFE')) { const f = shadowByTag('W'); if (f && f.hidden && !f.fading) { hold++; a.local = -1; return; } } /* 12-20 사용자: W 그림자가 도착하기 전엔 W2 시작 안 함(게임 Acts.SwapAct 와 같은 규칙) */
+          if (a.local === 0 && hold < 40 && (who === 'W_SHADOW' || who === 'W_SHADOW_SAFE')) { const f = shadowByTag('W'); if (f && f.hidden && !f.fading) { hold++; a.local = -1; a.wait = true; return; } } /* 12-20 사용자: W 그림자가 도착하기 전엔 W2 시작 안 함(게임 Acts.SwapAct 와 같은 규칙) */
           if (a.local === 0) {
             sh = pick(t);
             if (!sh || (sh.kind === 'W' && sh.hidden)) { a.done = true; return; }
@@ -1303,7 +1309,19 @@
       if (vlen(vsub(end, pos())) < 1.5) { orbitSign = -orbitSign; jitNext = 0; return; }
       rule('orbit'); moveTowards(end, MOD_SPRINT, { why: 'orbit' });
     }
+    let shMoveAt = 0;
+    /* 12-20 대결 분석: 받은 피해의 절반이 상대 본체가 10블록 밖일 때(내 옆 그림자의 E·Q). E·Q 가 준비된 상대의 그림자 곁에서 비켜남. 룸 전용(게임 상대는 그림자 없음) */
+    function shadowEvade(t, d, n) {
+      if (!NA.SH_EVADE || isStk() || frenzyOn || d <= 6 || !F || !F.cd || !(F.cd.E <= 8 || F.cd.Q <= 8)) return false;
+      const sh = (F.shadows || []).filter(q => hyp(b.x - q.x, b.z - q.z) < NA.SH_EVADE_R); if (!sh.length) return false;
+      if (now < shMoveAt && shMoveAt - now < 20) return true;
+      const ms = (x, z) => { let m = 1e9; for (const q of sh) m = Math.min(m, hyp(x - q.x, z - q.z)); return m; }; let best = null, bs = ms(b.x, b.z);
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, e = march(pos(), V(b.x + Math.cos(a) * 5, b.z + Math.sin(a) * 5)), sc = ms(e.x, e.z) - Math.max(0, 7 - hyp(e.x - t.x, e.z - t.z)); if (sc > bs + 0.3) { bs = sc; best = e; } }
+      if (!best) return false;
+      moveTowards(best, MOD_SPRINT, { why: 'mark_evade' }); shMoveAt = now + 6; jitNext = 0; rule('sh_evade'); return true;
+    }
     function aiMoveNew(t, d, n) {
+      if (shadowEvade(t, d, n)) return;
       if (NA.OFF.jit || (NA.OFF.jitFar && d > NA.CLOSE) || (NA.OFF.jitNear && d <= NA.CLOSE)) { aiMove(t, d, n); return; }
       const tp = V(t.x, t.z);
       if (b.anim === 0 || !b.runner) face(tp, 30, 'ai');
@@ -1325,6 +1343,7 @@
         if (al > 0 && Math.abs(lat) < NA.THREAT_HALFW + 1.5) { sideNext = n + 6; if (rnd.next() < NA.FAR_SIDESTEP_P) { const sg = Math.abs(lat) < 0.1 ? (rnd.bool() ? 1 : -1) : (lat > 0 ? 1 : -1), end = march(pos(), vadd(pos(), vmul(nrm, sg * NA.FAR_SIDE_LEN))); if (vlen(vsub(end, pos())) >= 1.5) { rule('far_sidestep'); jitNext = n + NA.JIT_MIN; moveTowards(end, MOD_SPRINT, { why: 'far_side' }); return; } } }
       }
       if (habit() && !frenzyOn && (!cdkOn || d > 14) && P.netPhase === 'NONE' && (d > NA.CLOSE || !ahead() || n < brkUntil)) { o.w = habitW(d); o.noApproach = false; o.keepOut = b.wCd > 0 && b.eCd > 0; rule('habit'); }
+      if (pkOn) { o.w = [0.85, 0.15, 0]; o.noApproach = false; o.keepOut = false; rule('far_in'); }   /* 맞기만 하는 중이면 멀리서 맴돌지 않고 다가감 */
       if (o.w && o.w[2] >= 0.7 && !cdkOn) o.zig = true;
       jitterMove(t, d, n, o);
     }
@@ -1363,6 +1382,8 @@
     function entryNewOk(t, d, n) {
       if (n < brkUntil) return false;   /* 빠지는·견제 중엔 진입 안 함 */
       if (b.rUrgent && isUltReady() && d <= NA.ENTRY_MAXD) { rule('r_urgent'); return true; } /* 12-20 분석: 표식 맞음·큰 피해 중이면 R 로 맞받기 */
+      /* 12-20 사용자 "날 한 대도 못 때리곤 함": 진입 한계(16.8) 밖에선 쿨이 다 돌아도 맴돌며 맞기만 함 → 멀면 W 로 곧장 거리를 좁힘 */
+      if (b.wCd <= 0 && d >= NA.FAR_GO_D && d <= NA.FAR_GO_MAX && pkOn) { rule('far_go'); return true; }
       if (!(isUltReady() || b.wCd <= 0) || d < NA.CLOSE || d > NA.ENTRY_MAXD) return false;
       if (entryAt < 0) entryAt = n + NA.ENTRY_FALLBACK[di()] + rnd.int(NA.ENTRY_FALLBACK_RAND + 1);
       const foeWdown = fw - n >= NA.ENTRY_FOE_W_TICKS && (NA.OFF.foeR || !F || !F.cd || fr - n >= NA.ENTRY_FOE_W_TICKS || isUltReady()), low = t.hp <= t.maxHp * LOW_HP;
@@ -1425,12 +1446,21 @@
       if (entryNewOk(t, d, n)) { const pick = chooseEngageNew(t); if (pick) { rule('entry_' + pick); start(pick); return true; } }
       return false;
     }
+    /* 12-20 사용자 "날 한 대도 못 때리곤 함": POKED_T 틱 넘게 한 대도 못 때리면서 최대 체력 POKED_HP 이상 잃으면 '맞기만 하는 중' → 거리 유지를 그만두고 들어감. 한 대 때리면 풀림 */
+    let pkN = -1, pkMy = 0, pkFoe = 0, pkLost = 0, pkT = 0, pkOn = false, pkAt = 0, pkId = null;
+    function pokedTick(t, n, d) {
+      if (n < pkN || pkN < 0 || n - pkN > 400 || t.id !== pkId) { pkLost = 0; pkT = n; pkOn = false; pkId = t.id; }
+      else if (t.hp < pkFoe - 1e-3) { pkT = n; pkLost = 0; pkOn = false; } else if (b.hp < pkMy) pkLost += pkMy - b.hp;
+      pkN = n; pkMy = b.hp; pkFoe = t.hp;
+      if (pkOn && (d < NA.CLOSE || n - pkAt > NA.POKED_MAX || n < pokeUntil || frenzyOn || patternsActive())) { pkOn = false; pkT = n; pkLost = 0; }   /* 붙었거나 너무 오래 쫓았으면 끝 */
+      if (!pkOn && NA.FAR_GO > 0 && d > NA.FAR_GO_D && n >= pokeUntil && !frenzyOn && !patternsActive() && n - pkT >= NA.POKED_T && pkLost >= b.maxHp * NA.POKED_HP) { pkOn = true; pkAt = n; brkUntil = noBrawlUntil = 0; habOn = false; habUntil = n; jitNext = 0; cdkOn = false; cdkNext = n + 20; rule('poked'); }
+    }
     function aiTickNew(t, canAct) {
-      const n = now; canActNow = canAct;
+      const n = now; canActNow = canAct; pokedTick(t, n, hyp(t.x - b.x, t.z - b.z));
       const d = hyp(t.x - b.x, t.z - b.z);
       if (d < 5) lastCloseT = n;
       if (cdkOn && (frenzyOn || !(b.wCd > NA.CDK_RET) || (b.wCd <= 0 && b.eCd <= 0) || n - cdkT0 > NA.CDK_MAX)) { cdkOn = false; cdkNext = n + 20; }   // 끝 조건
-      else if (!cdkOn && canAct && !frenzyOn && !b.runner && b.anim === 0 && n >= cdkNext && b.wCd >= NA.CDK_MIN_LEFT && b.eCd >= NA.CDK_MIN_LEFT && d < NA.CDK_D) { cdkNext = n + 20; if (rnd.next() < NA.CDK_P) { cdkOn = true; cdkT0 = n; rule('cd_kite'); } }   // 진입: 확률 후보(20틱마다 굴림)
+      else if (!cdkOn && canAct && !frenzyOn && !b.runner && b.anim === 0 && n >= cdkNext && b.wCd >= NA.CDK_MIN_LEFT && b.eCd >= NA.CDK_MIN_LEFT && d < NA.CDK_D && !pkOn) { cdkNext = n + 20; if (rnd.next() < NA.CDK_P) { cdkOn = true; cdkT0 = n; rule('cd_kite'); } }   // 진입: 확률 후보(20틱마다 굴림)
       if (ML.ph === 'APPROACH' && mainLink(t, d, n)) return;
       if (canAct && decideNew(t, d, n)) return;
       aiMoveNew(t, d, n);
