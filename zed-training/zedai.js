@@ -145,8 +145,8 @@
   const SPD_WALK = 0.2, SPD_RUN = 0.3, SPD_HOME = 0.36, LOOKAHEAD = 14, LOCK_MIN = 40, LOCK_RANGE = 21;
   const W_MAX = 10.3; /* 12-19 사용자: W 최대 거리 10.3블록(게임 Acts.WMAX 와 같음) */
   const BRAWL_D = 6.0, BRAWL_FLEE_AFTER = 140, REACT_WINDOW = 60, KITE_HI = 6.0, PROBE_LO = 8 * RK, PROBE_HI = 14 * RK;
-  const ENGAGE = new Set(['wqe_ret', 'we_q', 'weq_fast', 'wwqe', 'weqw', 'weqw_tail', 'r_weq', 'r_qe_ww_e', 'wwreq', 'wrqwere_aa', 'aa_w_trade', 'aa_w_trade_b']);
-  const ULT_PICKS = new Set(['r_weq', 'r_qe_ww_e', 'wwreq', 'wrqwere_aa']);
+  const ENGAGE = new Set(['wqe_ret', 'we_q', 'weq_fast', 'wwqe', 'weqw', 'weqw_tail', 'r_weq', 'r_qe_ww_e', 'wwreq', 'wrqwere_aa', 'wrwqe', 'aa_w_trade', 'aa_w_trade_b']);
+  const ULT_PICKS = new Set(['r_weq', 'r_qe_ww_e', 'wwreq', 'wrqwere_aa', 'wrwqe']);
   const POKE = new Set(['q_poke', 'wq_poke', 'wq_cross', 'wq_cut', 'aa1_poke', 'aa2_poke']);
   const MOD_WALK = 1.015, MOD_RUN = 1.243, MOD_HOMEGUARD = 1.362, MOD_SPRINT = 1.489, SPRINT_DIST = 14, HOME_DIST = 8;
   const TIER_SPEED = [0.20, 0.30, 0.36, 0.43]; // ZedBoss.STAGE_TARGET (walk, run, homeguard, sprint) 블록/틱 — play.js PL_TIER 인덱스와 같다
@@ -161,7 +161,7 @@
   // 단위: 거리 = 블록, 시간 = 틱(1/20초). 모든 수치는 여기 한 곳. 새 규칙 전체를 끄려면 create({newAi:false}) 또는 ZedAI.defaults.newAi=false.
   const NA = {
     // §1 잔무빙: 이동 입력 간격 중앙 0.17초(p25 0.15 / p75 0.21) = 3~4틱, 찍는 지점 길이 중앙 10.4(p25 7.4 / p75 13.1)
-    JIT_MIN: 3, JIT_MAX: 4, JIT_LEN_LO: 7.4, JIT_LEN_HI: 13.1,
+    JIT_MIN: 8, JIT_MAX: 12, JIT_LEN_LO: 7.4, JIT_LEN_HI: 13.1,
     // 거리 띠별 [접근, 옆, 후퇴] 가중치. 전체 평균이 37/37/25 가 되도록 §1 띠 순서를 따름: 0~3 옆>후퇴>접근, 3~6 접근≈후퇴>옆, 6~9 접근>옆>후퇴, 9~12 옆>접근, 12+ 옆 위주(선회)
     BAND_W: [[3, [0.15, 0.50, 0.35]], [6, [0.38, 0.24, 0.38]], [9, [0.45, 0.35, 0.20]], [12, [0.30, 0.50, 0.20]], [1e9, [0.15, 0.70, 0.15]]],
     JIT_KEEP: 0.55,             // 직전과 같은 종류(접근/옆/후퇴)를 이어서 고를 확률(손으로 하는 잔무빙은 같은 종류가 이어짐 → 제자리 맴돌기 방지)
@@ -181,7 +181,16 @@
     DODGE_MARGIN: 0.4,          // 선에서 더 벗어날 여유
     QHOLD: 1, QHOLD_NEAR: 4.5, /* 12-20 사용자 "상대에게 옮겨 갈 그림자가 있으면 Q 를 아끼다 진정 피할 수 없을 때 결정타": 상대 그림자(W·R, 도착·교환 전)가 있고 내 표창 줄(본체·내 그림자)이 그 그림자를 안 덮으면 Q 보류. 가까우면(4.5블록 = 표창 3틱 = 교환 반응보다 빠름) 쏨 */
     BRAWL: 1, /* 12-20 사용자 기록 12판(광란 뺌): 이긴 쪽은 평타 거리(0~4.4) 안에서 평타 1.4/s·E 0.9/s 섞어 치기 → 감전도 평타 거리 안이면 붙어 싸움(1=켬) */
-    MV_GAP: 2, MV_MAX: 9, /* 12-20 사용자 "봇이 덜덜 떨어, 내 최대 빈도로 락": 사용자 이동 명령 간격 하위 1% 0.1초·1초 안 최대 9회 → 방향·속도 단계가 바뀌는 이동/정지 명령 사이 최소 2틱·20틱 안 9회(같은 방향 갱신은 제외) */
+    /* 12-20 사용자 "내 무빙 습관과 거리 유지 플레이를 섞어봐": 사용자 기록 37판(12-19 밤~12-20)의 쿨 상태별 이동 방향 [접근, 옆, 후퇴]와 중앙 거리.
+       키 = W·E·Q 준비(대문자)/쿨(소문자). HABIT_P = 습관 구간(2~4초)일 확률, HABIT_CONQ = 정복자(끝까지 붙기)일 때 곱하는 값 */
+    HABIT_P: 0.8, HABIT_CONQ: 0.4, HABIT_BACK: 0.25, HABIT_BACK_T: 20,
+    HABIT_W: { weq: [0.28, 0.42, 0.30], wEq: [0.32, 0.40, 0.28], weQ: [0.17, 0.35, 0.48], wEQ: [0.24, 0.45, 0.31], WEQ: [0.29, 0.54, 0.17], Weq: [0.22, 0.41, 0.37], WeQ: [0.35, 0.41, 0.24], WEq: [0.43, 0.24, 0.33] },
+    HABIT_D: 12, HABIT_K: 2,   /* 사용자 "약 12블록 정도 거리를 유지하려는 느낌" */
+    /* 사용자 "이동과 이동 사이에 텀을 두어 나처럼": 한 방향을 유지하는 시간(틱) = 사용자 기록 1,030회의 분위표, 그 사이 가끔 멈춤(전체 시간의 13%, 4~10틱) */
+    HOLD_T: [8, 9, 10, 12, 14, 17, 20, 25, 32, 40], PAUSE_P: 0.15, PAUSE_LO: 7, PAUSE_HI: 13, POKE_T: 140, /* 12-20 사용자 "왔다갔다 빈도가 너무 빨라 덜덜 떤다": 최소 0.4초 유지 */ HUMAN_MV: 1,
+    /* 치고 빠지기: 사용자가 6블록 안에 머문 시간 분위(0.7~4.8초)만큼 붙었다가 1.4~4.4초 빠짐. 정복자는 안 함 */
+    HITRUN: 1, STAY_T: [14, 20, 29, 45, 62, 95], AWAY_T: [28, 36, 44, 64, 88],
+    MV_GAP: 7, MV_MAX: 3, /* 12-20 사용자 "봇이 덜덜 떨어, 내 최대 빈도로 락": 사용자 이동 명령 간격 하위 1% 0.1초·1초 안 최대 9회 → 방향·속도 단계가 바뀌는 이동/정지 명령 사이 최소 2틱·20틱 안 9회(같은 방향 갱신은 제외) */
     APM_GAP: 2, APM_MAX: 8, /* 12-19 사용자 "apm 은 사람과 비슷하게, 락": 사용자 기록 134판 스킬 간격 하위 5% 0.08초·1초 안 최대 8회(상위 1%) → 시전 사이 최소 2틱(0.1초)·20틱 안 8회 */
     REACT_TICKS: 1,             // 반응 여유(걷기 가능 판정)
     WALK_SLACK: 0.85,           // 걸어서 갈 수 있는 거리 = 최고 속도 × 남은 틱 × 이 값
@@ -239,6 +248,7 @@
     add(new Combo('qe_ww_out', 60, 0).q(0, false).eA(2).wA(4, 'AWAY').swapA(4, 3, 'W_SHADOW'));    // §6 3~6블록: Q>E 선공 후 W 로 이탈
     add(new Combo('qe_w2', 40, 0).q(0, false).eA(2).swapA(2, NA.SWAP_DELAY, 'W_SHADOW_SAFE'));    // §6 3~6블록: Q>E 선공 후 W2 이탈
     add(new Combo('wqe_ret', 60, 0).w(0, 'FLANK').afterCancel().qA(0, false).eA(2).swapA(3, 3, 'W_SHADOW_SAFE')); // §6 진입 W>Q>E>W2(그림자가 안전할 때만 W2)
+    add(new Combo('wrwqe', 70, 0).ult().w(0, 'OUTER').rA(1, 0).swapA(1, 3, 'W_SHADOW_SAFE').qA(5, false).eA(2)); /* 12-20 사용자: WRWQE 로 빠진 뒤 R2 로 다시 붙지 않고 멀리서 Q·E */
     add(new Combo('ml_out', 70, 0).w(0, 'OUTER').rA(1, 0).swapA(1, 3, 'W_SHADOW_SAFE').qA(5, false).eA(2)); // §4 E 적중 뒤: 바깥으로 W + 거의 동시 R → W2 이탈하며 Q·E
     add(new Combo('r2_back', 14, 0).swap(0, 4, 'R_SHADOW'));                                      // R2: R 그림자 자리로 돌아가기
     { const c = new Combo('frenzy_cycle', NA.FRENZY_CYCLES * NA.FRENZY_CYCLE_TICKS + 10, 0), L = [];   // §3 1단계: W→W2 를 0.25초(5틱) 간격 ×7. 중간에 사거리 안이면 E·평타를 섞어 공격 없는 구간 ≤ 0.6초
@@ -319,12 +329,13 @@
       const r = Math.min(m, lv <= 0 ? MOD_WALK : lv === 1 ? MOD_RUN : MOD_SPRINT); return low ? Math.max(MOD_RUN, r) : r; };
     const tierOf = m => (m >= MOD_SPRINT - 1e-9 ? 3 : m >= MOD_HOMEGUARD - 1e-9 ? 2 : m >= MOD_RUN - 1e-9 ? 1 : 0);
     const mvLog = []; let mvLast = null, mvStopPend = false; /* 리뷰 중간: 막힌 정지는 보류했다가 락 풀리면 냄(한 번만 부르는 그물·R 정지) */
-    function mvLocked() { while (mvLog.length && mvLog[0] <= now - 20) mvLog.shift(); return (mvLog.length && now - mvLog[mvLog.length - 1] < NA.MV_GAP) || mvLog.length >= NA.MV_MAX; }
+    const MV_LOOSE = new Set(['stick', 'chase', 'ml_in', 'mark_evade', 'frenzy_in', 'far_side', 'net_in', 'stop']);   /* 쫓기·탈출·정지는 느슨한 락(0.2초·1초 6회), 잔무빙만 강한 락 */
+    function mvLocked(why) { const lo = MV_LOOSE.has(why), gap = lo ? Math.min(4, NA.MV_GAP) : NA.MV_GAP, mx = lo ? Math.max(6, NA.MV_MAX) : NA.MV_MAX; while (mvLog.length && mvLog[0] <= now - 20) mvLog.shift(); return (mvLog.length && now - mvLog[mvLog.length - 1] < gap) || mvLog.length >= mx; }
     function mvIsChange(p, tier) { if (stopped || !mvLast || tier !== mvLast.tier) return true;
       const ax = mvLast.x - b.x, az = mvLast.z - b.z, cx = p.x - b.x, cz = p.z - b.z, la = hyp(ax, az), lc = hyp(cx, cz);
       if (la < 0.3 || lc < 0.3) return false; return (ax * cx + az * cz) / (la * lc) < 0.94; } /* 약 20도 넘게 바뀌면 새 명령 */
     function mvOk(p, tier, why) { /* 12-20 이동 락: 새 방향·속도 명령만 셈, 회피는 막지 않고 횟수만 셈. 막히면 앞 명령 유지 */
-      if (NEW && mvIsChange(p, tier)) { const dg = typeof why === 'string' && why.startsWith('dodge'); if (!dg && mvLocked()) return false; mvLog.push(now); }
+      if (NEW && mvIsChange(p, tier)) { const dg = typeof why === 'string' && why.startsWith('dodge'); if (!dg && mvLocked(why)) return false; mvLog.push(now); }
       mvLast = { x: p.x, z: p.z, tier }; mvStopPend = false; return true; }
     function moveTowards(p, mod, extra) { // ZedBoss.moveTowards(:816-818): 항상 capMod 적용
       const m = capMod(mod), tier = tierOf(m);
@@ -332,7 +343,7 @@
       stopped = false;
       emit(Object.assign({ type: 'move', x: p.x, z: p.z, tier, speed: TIER_SPEED[tier], mod: m, face: faceTo ? V(faceTo.x, faceTo.z) : null }, extra || {}));
     }
-    function freeze() { if (stopped) return; if (NEW) { if (mvLocked()) { mvStopPend = true; return; } mvLog.push(now); } mvStopPend = false; stopped = true; emit({ type: 'stop' }); } // ZedBoss.freeze(:257-261) — 같은 정지는 한 번만
+    function freeze() { if (stopped) return; if (NEW) { if (mvLocked('stop')) { mvStopPend = true; return; } mvLog.push(now); } mvStopPend = false; stopped = true; emit({ type: 'stop' }); } // ZedBoss.freeze(:257-261) — 같은 정지는 한 번만
     function face(p, maxDeg, why) { emit({ type: 'face', x: p.x, z: p.z, maxDeg, why }); }   // ZedBoss.face(:250-255)
 
     // ---- 동작 상태 (ZedBoss.playAnim / customServerAiStep:711-715) ----
@@ -658,6 +669,35 @@
     }
 
     // ================================================================== 이동 (ZedBoss.java:846-888)
+    // ---- 12-20 사용자 습관(무빙·거리 유지) ----
+    let jitPaused = false, jitSeen = -9, jitNear = false, habOn = false, habUntil = 0, habSk = -999, habPq = 0, habPe = 0, habKind = 1, habKindT = 0;
+    function habit() {
+      if (b.qCd > habPq || b.eCd > habPe) habSk = now; habPq = b.qCd; habPe = b.eCd;   /* 방금 Q·E 를 씀 → 잠깐 물러나는 습관 */
+      if (now >= habUntil) { const c = typeof opts.stick === 'function' ? opts.stick() : opts.stick; habOn = rnd.next() < NA.HABIT_P * (c ? NA.HABIT_CONQ : 1); habUntil = now + 40 + rnd.int(41); }
+      return NEW && habOn;
+    }
+    const isStk = () => !!(typeof opts.stick === 'function' ? opts.stick() : opts.stick);
+    let clT0 = -1, clLim = 0, brkUntil = 0, pokeUntil = 0, brkStuck = 0;
+    const qPick = a => { const i = rnd.int(a.length - 1); return Math.round(a[i] + rnd.next() * (a[i + 1] - a[i])); };
+    function hitRun(t, n, stk) {
+      if (!NA.HITRUN || stk) { clT0 = -1; brkUntil = 0; return; }
+      if (brkUntil > n + 200) { brkUntil = 0; pokeUntil = 0; clT0 = -1; }   /* 새 판·틱 되감김 */
+      const d = distTo(t);
+      if (d > 8.5) { clT0 = -1; brkStuck = n; return; }
+      if (n < brkUntil) { if (d > 3.5) brkStuck = n; else if (n - brkStuck > 30) { brkUntil = pokeUntil = noBrawlUntil = 0; rule('brk_cornered'); } return; }   /* 1.5초 넘게 못 떼어 내면 맞받아 침 */
+      brkStuck = n; if (d >= NA.CLOSE) return;
+      if (clT0 < 0 || clT0 > n) { clT0 = n; clLim = qPick(NA.STAY_T); return; }
+      if (n - clT0 < clLim || b.runner || b.vanish !== 0) return;
+      brkUntil = n + qPick(NA.AWAY_T); noBrawlUntil = Math.max(noBrawlUntil, brkUntil); habOn = true; habUntil = brkUntil; habSk = n; jitNext = 0; jitPaused = true; clT0 = -1; rule('hit_run');
+    }
+    function holdT() { const i = rnd.int(NA.HOLD_T.length - 1), a = NA.HOLD_T[i], c = NA.HOLD_T[i + 1]; return Math.round(a + rnd.next() * (c - a)); }
+    function habitW(d) {
+      const k = (b.wCd <= 0 ? 'W' : 'w') + (b.eCd <= 0 ? 'E' : 'e') + (b.qCd <= 0 ? 'Q' : 'q'), w = NA.HABIT_W[k].slice(), x = clamp((d - NA.HABIT_D) / 5, -1, 1);
+      if (x > 0) { w[0] += NA.HABIT_K * x; w[2] *= 1 - 0.8 * x; } else { w[2] -= NA.HABIT_K * x; w[0] *= 1 + 0.8 * x; }   /* 좋아하는 거리로 되돌아가기 */
+      if (now - habSk < NA.HABIT_BACK_T) w[2] += NA.HABIT_BACK;
+      const sm = w[0] + w[1] + w[2]; return [w[0] / sm, w[1] / sm, w[2] / sm];
+    }
+    function nearStepLeft() { const r = b.runner; if (!r) return false; for (let i = r.next; i < r.def.steps.length; i++) { const k = r.def.steps[i].kind; if (k === 'E' || k === 'COMBO' || k === 'R') return true; } return r.pending.length > 0 || r.active.some(a => a.kind === 'E' || a.kind === 'COMBO'); }
     function castMove(t, md) { // ZedBoss.castMove: 시전·콤보 중 이동(옆걸음 + md 2 면 거리 조절)
       if (b.anim === 0) face(t, 25, 'castMove');
       if (now >= castUntil) { if (rnd.next() < 0.6) castSign = -castSign; castUntil = now + 20 + rnd.int(21); }
@@ -667,6 +707,10 @@
       let dir = vmul(side, castSign);
       if (md === 2 && d > 4.0 && mode !== 'KITE') dir = vadd(vmul(away, -1), vmul(dir, 0.4));
       else if (md === 2 && d < 2.2) dir = vadd(away, vmul(dir, 0.4));
+      if (habit() && md === 2 && d > 4.0 && mode !== 'KITE' && P.netPhase === 'NONE' && !frenzyOn && !nearStepLeft()) { /* 붙어야 하는 단계(E·평타)가 안 남았으면 무조건 접근 대신 사용자 습관 */
+        if (now >= habKindT) { const w = habitW(d), r = rnd.next() * (w[0] + w[1] + w[2]); habKind = r < w[0] ? 0 : r < w[0] + w[1] ? 1 : 2; habKindT = now + holdT(); }
+        dir = habKind === 1 ? vmul(side, castSign) : vadd(vmul(away, habKind === 0 ? -1 : 1), vmul(side, castSign * 0.4)); rule('habit_cast');
+      }
       dir = vnorm(dir);
       const end = march(pos(), vadd(pos(), vmul(dir, 2.5)));
       if (vlen(vsub(end, pos())) < 1.0) { castSign = -castSign; castUntil = now + 20 + rnd.int(21); dir = vmul(dir, -1); }
@@ -691,6 +735,7 @@
     }
     function onFinish(def) { // :113-119 (r_r2 줄은 의도적으로 뺌)
       const t = F;
+      if (NEW && !isStk() && (def.name === 'wrwqe' || def.name === 'ml_out')) { pokeUntil = brkUntil = now + NA.POKE_T; brkStuck = now; noBrawlUntil = Math.max(noBrawlUntil, brkUntil); habOn = true; habUntil = brkUntil; jitNext = 0; clT0 = -1; rule('far_poke'); }
       if (NEW) { if (ENGAGE.has(def.name)) entryAt = now + NA.ENTRY_FALLBACK[di()] + rnd.int(NA.ENTRY_FALLBACK_RAND + 1); return; }
       if (S === 'ENGAGE' && t) { if (brawlOn(t, now) || mode === 'KITE') { refreshEntry(now); set('NEUTRAL', mode === 'KITE' ? 'kite_continue' : 'brawl_continue'); } else startDisengage(t); }
       else if (def.name === 'swap_out') endDisengage('swap_done');
@@ -812,9 +857,10 @@
       const d = hyp(t.x - b.x, t.z - b.z);
       if (isUltReady() && d < 64) {
         let pick;
-        if (!b.ultFirstDone) pick = d >= 12 * RK ? 'wwreq' : 'wrqwere_aa';
+        const wr = NEW && !isStk() ? 'wrwqe' : 'wrqwere_aa';   /* 정복자는 끝까지 붙는 옛 연계 */
+        if (!b.ultFirstDone) pick = d >= 12 * RK ? 'wwreq' : wr;
         else if (d >= 12 * RK) pick = 'wwreq'; /* 12-19 리뷰: 사거리 0.55배 */
-        else { const order = ['r_weq', 'r_qe_ww_e', 'wrqwere_aa']; const i = order.indexOf(b.lastUlt); pick = order[i < 0 ? rnd.int(order.length) : (i + 1) % order.length]; }
+        else { const order = ['r_weq', 'r_qe_ww_e', wr]; const i = order.indexOf(b.lastUlt); pick = order[i < 0 ? rnd.int(order.length) : (i + 1) % order.length]; }
         return pick;
       }
       if (b.wCd <= 0 && d < 40) {
@@ -1217,8 +1263,12 @@
     const angBetween = (a, c) => Math.acos(clamp(vdot(vnorm(a), vnorm(c)), -1, 1)) * R2D;
     function jitterMove(t, d, n, o) {
       o = o || {};
-      if (n < jitNext) return;
-      const hold = NA.JIT_MIN + rnd.int(NA.JIT_MAX - NA.JIT_MIN + 1); jitNext = n + hold;
+      const near = d <= NA.CLOSE && n >= brkUntil;
+      if (n - jitSeen > 2 || n < jitSeen || (near && !jitNear)) jitNext = 0; jitSeen = n; jitNear = near;   /* 연계·회피 직후나 근접으로 바뀌면 긴 유지 시간을 버리고 바로 다시 판단 */
+      if (n < jitNext || (!stopped && mvLocked('jit'))) return;   /* 락 중이면 고르지 않고 지금 이동 유지 */
+      if (NA.HUMAN_MV && d > NA.CLOSE && !frenzyOn && P.netPhase === 'NONE' && !jitPaused && rnd.next() < NA.PAUSE_P) { jitPaused = true; jitNext = n + NA.PAUSE_LO + rnd.int(NA.PAUSE_HI - NA.PAUSE_LO + 1); rule('jit_pause'); freeze(); return; } /* 이동 사이 잠깐 멈춤 */
+      jitPaused = false;
+      const hold = NA.HUMAN_MV && !near ? holdT() : NA.JIT_MIN + rnd.int(NA.JIT_MAX - NA.JIT_MIN + 1); jitNext = n + hold;
       const p = pos(), tp = V(t.x, t.z);
       let toT = vsub(tp, p); const len = vlen(toT); toT = len < 1e-3 ? V(-Math.sin(b.yaw * D2R), Math.cos(b.yaw * D2R)) : vmul(toT, 1 / len);
       const side = V(-toT.z, toT.x);
@@ -1242,9 +1292,10 @@
       moveTowards(end, MOD_SPRINT, { why: 'jit' });
     }
     function orbitMove(t, d, n) { // §5 회피 구간: 상대 둘레 7~11블록 원운동(+가끔 잔무빙)
+      { const c = typeof opts.stick === 'function' ? opts.stick() : opts.stick; if (NA.HABIT_P > 0 && !c) { jitterMove(t, d, n, { w: habitW(d), zig: true }); return; } }   /* 12-20 회피 구간도 사용자 습관(약 12블록)으로 */
       if (n < jitNext) return;
       if (rnd.next() > NA.ORBIT_SHARE) { jitterMove(t, d, n, { noApproach: false }); return; }
-      jitNext = n + NA.JIT_MIN + rnd.int(NA.JIT_MAX - NA.JIT_MIN + 1);
+      jitNext = n + (NA.HUMAN_MV ? holdT() : NA.JIT_MIN + rnd.int(NA.JIT_MAX - NA.JIT_MIN + 1));
       if (rnd.next() < NA.ORBIT_FLIP) orbitSign = -orbitSign;
       if (rnd.next() < 0.2) orbitR = NA.ORBIT_R_LO + rnd.next() * (NA.ORBIT_R_HI - NA.ORBIT_R_LO);
       const th = Math.atan2(b.z - t.z, b.x - t.x) + orbitSign * NA.ORBIT_STEP;
@@ -1273,6 +1324,7 @@
         const fy = (t.yaw || 0) * D2R, aim = V(-Math.sin(fy), Math.cos(fy)), nrm = V(-aim.z, aim.x), rel = V(b.x - t.x, b.z - t.z), al = vdot(rel, aim), lat = vdot(rel, nrm);
         if (al > 0 && Math.abs(lat) < NA.THREAT_HALFW + 1.5) { sideNext = n + 6; if (rnd.next() < NA.FAR_SIDESTEP_P) { const sg = Math.abs(lat) < 0.1 ? (rnd.bool() ? 1 : -1) : (lat > 0 ? 1 : -1), end = march(pos(), vadd(pos(), vmul(nrm, sg * NA.FAR_SIDE_LEN))); if (vlen(vsub(end, pos())) >= 1.5) { rule('far_sidestep'); jitNext = n + NA.JIT_MIN; moveTowards(end, MOD_SPRINT, { why: 'far_side' }); return; } } }
       }
+      if (habit() && !frenzyOn && (!cdkOn || d > 14) && P.netPhase === 'NONE' && (d > NA.CLOSE || !ahead() || n < brkUntil)) { o.w = habitW(d); o.noApproach = false; o.keepOut = b.wCd > 0 && b.eCd > 0; rule('habit'); }
       if (o.w && o.w[2] >= 0.7 && !cdkOn) o.zig = true;
       jitterMove(t, d, n, o);
     }
@@ -1289,7 +1341,7 @@
     }
     // ---- 주력 연계(§4) ----
     function mainLink(t, d, n) {
-      if (n < ML.next || NA.OFF.ml) return false;
+      if (n < ML.next || NA.OFF.ml || (ML.ph === 'IDLE' && n < brkUntil)) return false;
       if (ML.ph === 'IDLE') {
         if (!(b.wCd > 0 && b.wCd <= NA.ML_W_CD_MAX && b.eCd <= 0 && (!NA.ML_NEED_R || b.rCd <= 0) && d >= NA.ML_D_LO && d <= NA.ML_D_HI && !b.runner && ahead())) return false;
         ML.ph = 'APPROACH'; ML.t0 = n; rule('ml_start');
@@ -1309,6 +1361,7 @@
     }
     // ---- 진입(§6) ----
     function entryNewOk(t, d, n) {
+      if (n < brkUntil) return false;   /* 빠지는·견제 중엔 진입 안 함 */
       if (b.rUrgent && isUltReady() && d <= NA.ENTRY_MAXD) { rule('r_urgent'); return true; } /* 12-20 분석: 표식 맞음·큰 피해 중이면 R 로 맞받기 */
       if (!(isUltReady() || b.wCd <= 0) || d < NA.CLOSE || d > NA.ENTRY_MAXD) return false;
       if (entryAt < 0) entryAt = n + NA.ENTRY_FALLBACK[di()] + rnd.int(NA.ENTRY_FALLBACK_RAND + 1);
@@ -1352,8 +1405,9 @@
           return false;
         }
         /* 허점1: 불리해도 상대가 평타 사거리 안이고 내 평타가 준비면 확률로 맞받아 친다(체력 차 0.3 초과면 절반) */
-        if (!frenzyOn && b.cbCd <= 0 && n >= aaTradeNext && inAARange(t, AA_RANGE)) { aaTradeNext = n + 8; if (rnd.next() < NA.AA_TRADE_P * (foeRatio() - hpRatio() > 0.3 ? 0.5 : 1)) { rule('aa_trade'); start(rnd.next() < AA2_CHANCE[di()] ? 'aa2_brawl' : 'aa1_brawl'); return true; } }
+        if (!frenzyOn && n >= brkUntil && b.cbCd <= 0 && n >= aaTradeNext && inAARange(t, AA_RANGE)) { aaTradeNext = n + 8; if (rnd.next() < NA.AA_TRADE_P * (foeRatio() - hpRatio() > 0.3 ? 0.5 : 1)) { rule('aa_trade'); start(rnd.next() < AA2_CHANCE[di()] ? 'aa2_brawl' : 'aa1_brawl'); return true; } }
         if (!frenzyOn && n >= closeSkNext) { closeSkNext = n + 8; const eOk = b.eCd <= 0 && edgeDist3(t) <= 5.5, qOk = b.qCd <= 0 && d >= 2; if ((eOk || qOk) && rnd.next() < NA.CLOSE_SKILL_P) { rule('close_skill'); start(eOk ? 'e_fast' : 'q_poke'); return true; } } // 12-19 불리·cd_kite 여도 사거리 안 준비된 E/Q 는 쓴다
+        if (n < brkUntil) return !NA.OFF.exit && n >= exitNext && exitNow(t, d, n);   /* 빠지는 중엔 E·Q 만 던지고 평타 교환 없이 W 이탈 */
         if (d >= 3) { if (band36Since < 0) band36Since = n; if (n - band36Since < NA.BAND36_GRACE) return false; } // 3~6블록에 오래 머물지 않기
         if (!NA.OFF.exit && n >= exitNext && exitNow(t, d, n)) return true;
         if (d <= AA_RANGE + 0.6 && brawlAct(t, d, n)) { rule('cornered_trade'); return true; } // 이탈 수단이 없고 상대가 붙어 쫓아오면 맞받기
@@ -1417,7 +1471,7 @@
       const d = distTo(t), marked = n < markedUntil, deficit = hpRatio() < foeRatio() - NA.R2_HP_DEFICIT, th = scanThreat();
       rule('r2_have'); if (deficit) rule('r2_have_deficit');
       if (shDist(rs, t) < d + 3) { rule('r2_noescape'); return false; } // 돌아가도 더 안전해지지 않으면 안 씀
-      if (!((deficit && d < NA.R2_CLOSE) || marked || (th && th.eta <= NA.SWAP_LEAD + 2 && !sidePlans(th).some(p => p.ok && p.need <= maxSpeed() * th.eta * NA.WALK_SLACK)))) return false;
+      if (!((deficit && d < NA.R2_CLOSE && n >= pokeUntil) || marked || (th && th.eta <= NA.SWAP_LEAD + 2 && !sidePlans(th).some(p => p.ok && p.need <= maxSpeed() * th.eta * NA.WALK_SLACK)))) return false;
       lastR2 = n; startRunner(COMBOS.r2_back, false); if (b.runner) b.runner.noChase = true; rule(marked ? 'r2_marked' : deficit ? 'r2_deficit' : 'r2_threat'); return true;
     }
     function markEvade(t, n) { /* 12-20 분석: 표식이 붙은 동안 상대 본체뿐 아니라 상대 그림자들의 표창·E 범위에서도 벗어남(R 준비면 R 이 먼저) */
@@ -1448,6 +1502,7 @@
       if (markEvade(t, n)) return true;
       mlTick(t, n);
       const stk = typeof opts.stick === 'function' ? opts.stick() : opts.stick;
+      hitRun(t, n, stk); if (n < brkUntil) return false;
       if ((stk || (NEW && NA.BRAWL && distTo(t) <= AA_RANGE + 1)) && stickTick(t, stk)) return true; /* 12-20 붙어 싸움: 정복자는 끝까지, 감전은 평타 거리 안에서만 */
       return false;
     }
