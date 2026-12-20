@@ -511,18 +511,23 @@ function plPickR(g) {
 }
 function plR(g) {
   const m = PL.me, tg = plPickR(g); if (!tg) return;
-  const now = PL.t, from = { x: m.x, z: m.z }; let dx = tg.x - from.x, dz = tg.z - from.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-  const dest = { x: tg.x + dx * 2.78 * PL_RK, z: tg.z + dz * 2.78 * PL_RK }; /* 12-19 위키: 대상 너머 125유닛 */
-  if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(tg.x, tg.z, dest.x, dest.z, 5 * PL_RK); dest.x = q[0]; dest.z = q[1]; } /* 12-19 대상 뒤가 벽이면 벽 너머 또는 대상 쪽 */
+  const now = PL.t, from = { x: m.x, z: m.z }; let dx = tg.x - from.x, dz = tg.z - from.z; const dest = { x: from.x, z: from.z }; let fixed = false;
+  /* 12-20 사용자 "궁극기가 대상에게서 나타나는 게 아니라 누른 지점에 나타남": 나타나는 순간(17틱)까지 매번 대상의 지금 위치 뒤로 목적지를 옮김(게임 RAct 와 같음) */
+  const track = () => {
+    if (fixed || tg.dead) return; dx = tg.x - from.x; dz = tg.z - from.z; const dl = Math.hypot(dx, dz); if (dl < 1e-3) { dx = 0; dz = 1; } else { dx /= dl; dz /= dl; }
+    dest.x = tg.x + dx * 2.78 * PL_RK; dest.z = tg.z + dz * 2.78 * PL_RK; /* 12-19 위키: 대상 너머 125유닛 */
+    if (typeof floorShadowEnd === 'function') { const q = floorShadowEnd(tg.x, tg.z, dest.x, dest.z, 5 * PL_RK); dest.x = q[0]; dest.z = q[1]; } /* 12-19 대상 뒤가 벽이면 벽 너머 또는 대상 쪽 */
+  };
+  track();
   const RJ = tmJudge('mark_vanish', 19), SJ = RJ - tmJudge('mark_strike', 10), VL = tmLen('mark_vanish', 14), SLEN = tmLen('mark_strike', 22);
-  const yawTravel = FACE(dest.x - from.x, dest.z - from.z), yawStrike = FACE(tg.x - dest.x, tg.z - dest.z);
+  let yawStrike = FACE(tg.x - dest.x, tg.z - dest.z);
   // 12-18 사용자 "궁극기 시전 중에는 제드가 스킬이나 외부 상황에 영향받지 않았으면": 시전~일격 판정까지 대상 지정 불가·피해 무시
   m.rUntil = now + 1.0; /* 12-19 사용자: 궁 사용 중 1초 동안 지정 대상 불가·피해 무시(게임 rShield 20틱과 같게) */
   plStartCd('R'); m.goal = null; m.atk = null; m.tail = null; m.fin = null; m.seam = null;
   const total = TK(SJ + SLEN);
   m.act = { type: 'R', anim: 'mark_dash', t0: now, len: total, cancelAt: now + TK(RJ), strafe: false, // 12-18 일격 판정 직후부터 다음 명령(도착 뒤 일격 동작 끝까지 기다리지 않음)
     segs: [{ at: now, anim: 'mark_dash', loop: true }, { at: now + TK(5), anim: 'mark_dash', loop: true }, { at: now + TK(SJ), anim: 'mark_strike' }, { at: now + TK(SJ + SLEN), anim: 'idle', loop: true }],
-    pos: k => { const u = plClamp((k - 5) / 12, 0, 1), w = u * u; return { x: from.x + (dest.x - from.x) * w, z: from.z + (dest.z - from.z) * w, yaw: k > SJ ? yawStrike : yawTravel, vis: k >= 17 }; } }; /* 12-19 사용자: 본체는 이동 중 숨김, 도착(17틱)에 대상 뒤에서 나타남 */
+    pos: k => { track(); if (k >= 17) fixed = true; if (k <= RJ && !tg.dead) yawStrike = FACE(tg.x - dest.x, tg.z - dest.z); const u = plClamp((k - 5) / 12, 0, 1), w = u * u; return { x: from.x + (dest.x - from.x) * w, z: from.z + (dest.z - from.z) * w, yaw: k > SJ ? yawStrike : FACE(dest.x - from.x, dest.z - from.z), vis: k >= 17 }; } }; /* 12-19 사용자: 본체는 이동 중 숨김, 도착(17틱)에 대상 뒤에서 나타남 */
   // 시전 자리 그림자(가라앉는 제드): 처음엔 zed 텍스처·불투명, 숨김(VL-1 틱) → RJ+3 틱에 shadow 텍스처 0 → 0.6
   const sink = plSpawnShadow(from.x, from.z, m.yaw, 'R', 180);
   sink.segs = [{ at: now, anim: 'mark_vanish' }, { at: now + TK(VL), anim: 'shadow_idle', loop: true }];
@@ -534,22 +539,22 @@ function plR(g) {
   // 날아오는 그림자 둘: 대상 둘레 반지름 max(6,min(10,본체-대상 거리)), 본체 쪽에서 ±120도, 6~17틱 u² 로 목적지로 날고 18~21틱은 속도 유지, RJ+3 틱 흐려짐
   const off = [from.x - tg.x, from.z - tg.z], a0 = Math.atan2(off[1], off[0]), r = Math.max(6 * PL_RK, Math.min(10 * PL_RK, Math.hypot(off[0], off[1])));
   for (const sg of [1, -1]) {
-    const a = a0 + sg * 120 * D2R, st = [tg.x + Math.cos(a) * r, tg.z + Math.sin(a) * r], dst = [dest.x, dest.z];
-    const pos = k => { if (k <= 6) return st; if (k <= 17) { const u = ((k - 6) / 11) ** 2; return [st[0] + (dst[0] - st[0]) * u, st[1] + (dst[1] - st[1]) * u]; } const p17 = pos(17), p16 = pos(16), n = Math.min(k, 21) - 17; return [p17[0] + (p17[0] - p16[0]) * n, p17[1] + (p17[1] - p16[1]) * n]; };
+    const a = a0 + sg * 120 * D2R, st = [tg.x + Math.cos(a) * r, tg.z + Math.sin(a) * r];
+    const pos = k => { if (k <= 6) return st; if (k <= 17) { const u = ((k - 6) / 11) ** 2; return [st[0] + (dest.x - st[0]) * u, st[1] + (dest.z - st[1]) * u]; } const p17 = pos(17), p16 = pos(16), n = Math.min(k, 21) - 17; return [p17[0] + (p17[0] - p16[0]) * n, p17[1] + (p17[1] - p16[1]) * n]; };
     const yaw0 = FACE(tg.x - st[0], tg.z - st[1]);
     const ds = { kind: 'DASH', x: st[0], z: st[1], yaw: yaw0, born: now, life: TK(60), segs: [{ at: now + TK(4), anim: 'shadow_idle', loop: true }, { at: now + TK(6), anim: 'shadow_dash', loop: true }], hide: false, riseAt: null, fade: null, swapped: false, dash: null };
     ds.path = t => { const f = (t - now) * 20, p = f <= 6 ? st : pos(Math.min(f, 21)), k = Math.min(17, Math.max(6, Math.floor(f))), q = f < 6 ? st : pos(k - 1);
-      return { x: p[0], z: p[1], yaw: f < 6 ? yaw0 : FACE(dst[0] - q[0], dst[1] - q[1]), vis: f >= 4 && f < 30 }; };
+      return { x: p[0], z: p[1], yaw: f < 6 ? yaw0 : FACE(dest.x - q[0], dest.z - q[1]), vis: f >= 4 && f < 30 }; };
     ds.alphaFn = t => ((t - now) * 20 < RJ + 3 ? SH_A : SH_A * shFade(t, now + TK(RJ + 3)));
     PL.shadows.push(ds);
   }
   /* 12-19 본체가 숨어서 이동하므로 r_dash(본체 돌진 잔상)는 켜지 않음 */
-  const t0 = now + TK(RJ), hit = plAtPos(tg.x, 0, tg.z, yawStrike);
+  const t0 = now + TK(RJ);
   const onTg = () => (tg.dead ? null : { x: tg.x, y: 0, z: tg.z, yaw: yawStrike }); // 12-18 표식·머리 위 이펙트는 움직이는 대상을 따라감(일격 충격만 그 자리)
   plAt(t0, () => {
     tg.mark = true; tg.stored = 0;
     if (tg.zed) { if (PL.cur.ai) PL.cur.ai.event({ type: 'landed', skill: 'R', onTarget: true, targetId: 0 }); } // 일격 피해 + 이후 3초 동안 받은 피해 저장(터질 때 rStore 비율)
-    plFx('r_tar_impact', 'hit', hit, false, tg); for (const n of ['r_tar_targetmarker', 'r_target_tell', 'r_tar_delayeddamage']) plFx(n, 'on', onTg, false, tg);
+    plFx('r_tar_impact', 'hit', plAtPos(tg.x, 0, tg.z, yawStrike), false, tg); for (const n of ['r_tar_targetmarker', 'r_target_tell', 'r_tar_delayeddamage']) plFx(n, 'on', onTg, false, tg);
     plRecPush({ r: 'R_mark' }, tg, null); plFloat(tg.x, 2.4, tg.z, 'R 표식', '#ff9a9a');
   });
   plAt(t0 + TK(43), () => { plStopFx('r_target_tell', null, true); plFx('r_buf_tell', 'on', onTg, false, tg); });
@@ -703,6 +708,7 @@ function plStepMe(dt) {
     if (typeof floorMove === 'function') { const q = floorMove(ox0, oz0, m.x, m.z); m.x = q[0]; m.z = q[1]; } /* 12-19 지도 켬: 벽에 막힘·미끄러짐 */
     if (PL.duel.on) { const rr = Math.hypot(m.x, m.z); if (rr > PL_ARENA - 0.5) { const k = (PL_ARENA - 0.5) / rr; m.x *= k; m.z *= k; if (typeof floorBlocked === 'function' && floorBlocked(m.x, m.z)) { m.x = ox0; m.z = oz0; } } } // 경기장(반지름 30) 밖으로 못 나감
   }
+  if (!a && !moving && !m.atk && m.faceT !== undefined && now - m.faceT < 0.12 && now - (m.lastMoveAt || 0) > 0.15 && Math.hypot(m.faceX - m.x, m.faceZ - m.z) > 1e-3) plTurn(m, FACE(m.faceX - m.x, m.faceZ - m.z), 600 * dt); /* 게임 30도/틱 = 600도/초 */
   // 동작 고르기
   const c = m.clip;
   if (a) { plClip(c, a.anim, false, a.rate || 1, false, a.type === 'AA' && PL_AA[c.name] ? Math.min(PL_SEAM.fade, a.len * 0.3) : PL_SEAM.fadeCast); if (a.segs) { const s = a.segs.filter(x => x.at <= now).pop(); if (s) plClip(c, s.anim, !!s.loop, 1, false); } m.moving = false; m.tail = null; return; }
@@ -1135,6 +1141,7 @@ function plAiExec(c, za, zf) {
   if (m.dead) return;
   if (ty === 'move') { m.goal = { x: c.x, z: c.z }; m.goalT = PL.t; m.tier = c.tier | 0; m.atk = null; plRecAiMove(c); }
   else if (ty === 'stop') { m.goal = null; plRecAi({ ai: 'stop' }); }
+  else if (ty === 'face' && !m.act) { m.faceX = c.x; m.faceZ = c.z; m.faceT = PL.t; } /* 12-20 사용자 "벌벌 떠는데": 매 틱 '상대 보기'와 걷기의 '가는 쪽 보기'가 서로 몸을 돌려 떨었음 → 걷는 동안은 가는 쪽만, 서 있을 때만 상대를 봄(게임 MoveControl 과 같은 결과) */
   else if (ty === 'face') { if ((!m.act || m.act.type !== 'R') && Math.hypot(c.x - m.x, c.z - m.z) > 1e-3) plTurn(m, FACE(c.x - m.x, c.z - m.z), c.maxDeg || 360); }
   else if (ty === 'aim') {
     if (c.key === 'Q' && c.aim) { za.aimQ = { x: c.aim.x, z: c.aim.z }; plFace(za.aimQ); for (const s of plLiveSh()) plShAim(s, c.aim.x, c.aim.z); }

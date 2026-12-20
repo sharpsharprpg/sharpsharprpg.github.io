@@ -293,21 +293,45 @@
     if (PLI.fast || !PL.zp || !PL.zp.it || !PL.zp.it.has.youmuu) return;
     e.preventDefault(); PLI.wraith(PL.zp);
   });
-  let hudEl = null, hudK = '';
+  /* 12-20 사용자 "아이템 준비 상태는 롤처럼 아이콘으로 / 사용 아이템은 쿨타임 숫자, 패시브·룬은 게이지만, 스택형은 오른쪽 아래 숫자": 글자 줄 대신 아이콘 줄.
+   *  cd = 사용 아이템(어두운 덮개 + 남은 초), gauge = 테두리 게이지(0~1, 차면 준비), num = 오른쪽 아래 중첩 수 */
+  let hudEl = null, hudSig = '', hudT = {};
+  const HUD = {
+    conq: (A, t) => { const n = t < A.cq.until ? A.cq.n : 0; return { g: n / K.CQ_MAX, full: n >= K.CQ_MAX, dim: n === 0 }; },
+    elec: (A, t) => { const r = Math.max(0, A.elReady - t) / K.EL_CD; return { g: 1 - r, full: r <= 0, dim: r > 0 }; },
+    eclipse: (A, t) => { const r = Math.max(0, A.eclReady - t) / K.ECL_CD; return { g: 1 - r, full: r <= 0, dim: r > 0 }; },
+    voltaic: A => ({ g: A.en / K.EN_MAX, full: A.en >= K.EN_MAX, dim: false }),
+    youmuu: (A, t) => { const r = Math.max(0, A.wraithReady - t), tot = K.WRAITH_CD * (typeof plCdr === 'function' ? 1 - plCdr() / 100 : 1); return { act: t < A.wraithUntil, cd: r, cdf: tot > 0 ? Math.min(1, r / tot) : 0 }; },
+    cleaver: (A, t) => ({ num: t < A.carve.until ? A.carve.n : 0, max: K.CARVE_MAX }),
+    shojin: (A, t) => ({ num: t < A.sj.until ? A.sj.n : 0, max: K.SHOJIN_MAX })
+  };
   PLI.hud = function (force) {
-    if (!hudEl) { const ui = el('plUI'); if (!ui) return; hudEl = document.createElement('div'); hudEl.id = 'plItemHud'; hudEl.style.cssText = 'color:#cfd5ea;font-size:12px;text-shadow:0 1px 2px #000;display:none'; ui.insertBefore(hudEl, ui.firstChild); }
-    const A = !PLI.fast && PL.zp && PL.zp.it, t = PL.t; let s = '';
-    if (A && (A.n || A.rune !== 'none')) {
-      s = '룬 ' + SET_NAME[A.rune] + ' · 아이템 ' + A.n + '개';
-      if (A.rune === 'conq') s += ' · 정복자 ' + (t < A.cq.until ? A.cq.n : 0) + '/' + K.CQ_MAX;
-      if (A.rune === 'elec') s += ' · 감전 ' + (t < A.elReady ? '재사용 ' + Math.ceil(A.elReady - t) + '초' : '준비');
-      if (A.has.youmuu) s += ' · T 유령검 ' + (t < A.wraithUntil ? '사용 중 ' + (A.wraithUntil - t).toFixed(1) + '초' : t >= A.wraithReady ? '준비' : Math.ceil(A.wraithReady - t) + '초');
-      if (A.has.voltaic) s += ' · 에너자이즈 ' + Math.floor(A.en);
-      if (A.has.cleaver) s += ' · 칠흑 ' + (t < A.carve.until ? A.carve.n : 0);
-      if (A.has.shojin) s += ' · 쇼진 ' + (t < A.sj.until ? A.sj.n : 0);
-      if (A.has.eclipse) s += ' · 월식 ' + (t < A.eclReady ? '재사용 ' + Math.ceil(A.eclReady - t) + '초' : '준비') + (A.shield > 0 ? ' · 보호막 ' + Math.ceil(A.shield) : '');
+    if (!hudEl) {
+      const ui = el('plUI'); if (!ui) return; hudEl = document.createElement('div'); hudEl.id = 'plItemHud'; ui.insertBefore(hudEl, ui.firstChild);
+      const st = document.createElement('style'); st.textContent = '#plItemHud{display:flex;gap:6px;align-items:center}#plItemHud .hi{position:relative;width:52px;height:52px;border-radius:6px;padding:3px;box-sizing:border-box;background:#2c3350}#plItemHud .hi.rune,#plItemHud .hi.rune img,#plItemHud .hi.rune .cv{border-radius:50%}#plItemHud .hi.rune{margin-right:6px}' +
+        '#plItemHud img{display:block;width:46px;height:46px;border-radius:4px;background:#10131f}#plItemHud .hi.dim img{filter:grayscale(.7) brightness(.6)}#plItemHud .hi.full{box-shadow:0 0 8px #ffd27a}#plItemHud .hi.act{background:#7fe0ff;box-shadow:0 0 10px #7fe0ff}' +
+        '#plItemHud .cv{position:absolute;inset:3px;border-radius:4px}#plItemHud .tx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000}' +
+        '#plItemHud .nm{position:absolute;right:1px;bottom:0;min-width:15px;padding:0 2px;border-radius:3px;background:rgba(0,0,0,.8);color:#fff;font-size:15px;line-height:18px;font-weight:700;text-align:center}#plItemHud .nm.mx{color:#ffd27a}#plItemHud .ky{position:absolute;left:1px;top:0;padding:0 3px;border-radius:3px;background:rgba(0,0,0,.8);color:#cfd5ea;font-size:10px;line-height:13px}';
+      document.head.appendChild(st);
     }
-    if (s !== hudK || force) { hudK = s; hudEl.textContent = s; hudEl.style.display = s ? '' : 'none'; }
+    const A = !PLI.fast && PL.zp && PL.zp.it, t = PL.t, list = A ? (A.rune !== 'none' ? [A.rune] : []).concat(A.list) : [], sig = list.join();
+    if (sig !== hudSig || force) {
+      hudSig = sig; hudT = {}; hudEl.textContent = ''; hudEl.style.display = list.length ? '' : 'none';
+      for (const id of list) {
+        const rune = id === 'conq' || id === 'elec', d = document.createElement('div'); d.className = 'hi' + (rune ? ' rune' : '');
+        const im = document.createElement('img'); im.src = 'data/item_icons/' + (rune ? 'rune_' : '') + id + '.png'; im.alt = rune ? SET_NAME[id] : ITEMS.find(x => x.id === id).n; d.appendChild(im);
+        const o = hudT[id] = { d, k: '' }, add = c => { const e = document.createElement('div'); e.className = c; d.appendChild(e); return e; };
+        if (id === 'youmuu') { o.cv = add('cv'); o.tx = add('tx'); add('ky').textContent = 'T'; } else if (id === 'cleaver' || id === 'shojin') o.nm = add('nm');
+        hudEl.appendChild(d);
+      }
+    }
+    for (const id of list) { // 값이 바뀔 때만 DOM 쓰기
+      const f = HUD[id], o = hudT[id]; if (!f) continue; const v = f(A, t), k = v.num !== undefined ? 'n' + v.num : v.cd !== undefined ? (v.act ? 'a' : 'c') + Math.ceil(v.cd) + '|' + Math.round(v.cdf * 120) : 'g' + Math.round(v.g * 120) + (v.full ? 'f' : '') + (v.dim ? 'd' : '');
+      if (k === o.k) continue; o.k = k;
+      if (o.nm) { o.nm.textContent = v.num; o.nm.style.display = v.num ? '' : 'none'; o.nm.classList.toggle('mx', v.num >= v.max); }
+      else if (o.tx) { o.d.classList.toggle('act', !!v.act); o.tx.textContent = v.cd > 0 ? Math.ceil(v.cd) : ''; o.cv.style.background = v.cdf > 0 ? 'conic-gradient(transparent ' + ((1 - v.cdf) * 360).toFixed(0) + 'deg,rgba(0,0,0,.72) 0)' : 'none'; }
+      else { o.d.classList.toggle('full', v.full); o.d.classList.toggle('dim', v.dim); o.d.style.background = 'conic-gradient(#ffd27a ' + (v.g * 360).toFixed(0) + 'deg,#2c3350 0)'; }
+    }
   };
   function buildUI() {
     if (!PL.opt || el('plItemUI')) return;
