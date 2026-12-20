@@ -104,7 +104,7 @@ async function playEnter() {
     } catch (e) { ERRS.push('play ' + e); }
     $('status').textContent = '';
   }
-  $('note').textContent = '우클릭 이동 · Q W E R 기술 · A/대상 우클릭 평타 · 1~4 이동 단계 · S 정지 · 화면 끝=맵 이동 · Space=제드 중심 · Shift+F 전체화면';
+  $('note').textContent = '우클릭 이동 · Q W E R 기술 · A/대상 우클릭 평타 · S 정지 · 화면 끝=맵 이동 · Space=제드 중심 · Shift+F 전체화면';
   PL.paused = false; $('playBtn').textContent = '일시정지';
 }
 function playLeave() {
@@ -122,7 +122,7 @@ function playTogglePause() { PL.paused = !PL.paused; $('playBtn').textContent = 
 function buildPlayList(L) {
   const rows = [['조작', ''], ['우클릭 (바닥)', '그 지점으로 이동 (누르고 끌면 계속 따라감)'], ['우클릭 (허수아비)', '그 대상 평타 (사거리까지 걸어가 연속)'], ['A → 왼쪽 클릭', 'A 를 누르면 조준 커서, 대상을 누르면 그 대상, 땅을 누르면 그 지점에서 가장 가까운 적을 평타 대상으로 (우클릭·S·Esc 로 취소)'],
     ['Q', '표창: 마우스 방향으로 발사. 살아 있는 그림자도 같이 던짐'], ['W', '그림자를 마우스 방향으로 날림 → 다시 W 로 그림자와 자리 교체'], ['E', '베기: 제드와 살아 있는 그림자가 같이 베기 (맞힌 대상 1명마다 W 쿨타임 3초 감소)'],
-    ['R', '궁극기: 가장 가까운 허수아비(마우스 근처 우선)에 돌진·일격·표식, 3초 뒤 터짐. 시전 자리에 그림자'], ['1 2 3 4', '이동 단계: 걷기 < 달리기 < homeguard < 질주 (제일 빠를 때 자세 = homeguard)'],
+    ['R', '궁극기: 가장 가까운 허수아비(마우스 근처 우선)에 돌진·일격·표식, 3초 뒤 터짐. 시전 자리에 그림자'],
     ['S', '정지'], ['D', '6각형 그림자 그물: 마우스 근처 적(없으면 마우스 지점) 둘레 반지름 7에 그림자 6개, Q·E 재사용 대기 초기화. 결투 중엔 체력 50% 이하에서 45초에 한 번, 허수아비 연습엔 아무 때나'], ['F', '광란: 8.25초 동안 Q·W·E·R 재사용 대기 없음, 끝나면 네 스킬 재사용 대기 처음부터. 결투 중엔 체력 30% 이하에서 결투당 한 번, 허수아비 연습엔 아무 때나'], ['T', '요우무의 유령검을 골랐을 때 Wraith Step: 6초 이동속도 +20%, 재사용 45초 (오른쪽 위 옵션에서 내/AI 룬·아이템 아이콘(최대 6개)과 방어력 선택)'], ['카메라', '마우스를 화면(캔버스) 끝에 두면 그쪽으로 맵 이동 · Space 누르는 동안 제드 중심 · Shift+F 또는 버튼 = 전체화면'], ['휠', '확대·축소 (시점 회전 체크 시 왼쪽 끌기 = 회전)'], ['위쪽 체크', '제드 모델·그림자 모델·셰이더팩 모드·사람 상자(허수아비)·제드 배율은 그대로 적용'],
     ['쿨타임', '게임 값: Q 6초 · W 20초 · E 5초 · R 120초 (스킬 레벨 1 기준, 오른쪽 위에서 바꿈)'], ['그림자', '최대 4개, 수명 5.25초(R 그림자 9초). Q·E 를 따라 씀']];
   for (const [a, b] of rows) {
@@ -136,13 +136,13 @@ function plBuildUI() {
   st.textContent = '#plUI{position:absolute;left:0;right:0;bottom:8px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}#plSkills{display:flex;gap:8px}' +
     '.plK{position:relative;width:66px;height:66px;border:2px solid #3a4468;background:#141a2b;border-radius:6px;overflow:hidden;text-align:center;color:#e6e9f5}.plK b{display:block;font-size:22px;margin-top:4px}.plK small{display:block;font-size:11px;color:#9aa4c4}' +
     '.plK .cdv{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65)}.plK .cdt{position:absolute;left:0;right:0;top:22px;font-size:20px;font-weight:700;text-shadow:0 1px 3px #000}.plK.ready{border-color:#58d27a}.plK.swap{border-color:#7fb3ff;box-shadow:0 0 8px #5a8fe0}' +
-    '#plTier{color:#cfd5ea;font-size:12px;text-shadow:0 1px 2px #000}#plTier span{padding:1px 6px;border-radius:3px;margin:0 2px}#plTier span.on{background:#2f4b8a;color:#fff}' +
+    /* 12-20 이동 단계 표시 뺌 */
     '#plOpt{position:absolute;right:10px;top:8px;background:rgba(16,19,27,.85);border:1px solid #2c3350;border-radius:5px;padding:6px 8px;display:flex;flex-direction:column;gap:3px;font-size:12px}' +
     '.plBar{position:absolute;transform:translate(-50%,-100%);width:96px;text-align:center;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}.plBarB{position:relative;height:7px;background:rgba(0,0,0,.6);border:1px solid #000;margin-top:1px}.plBarB i{position:relative;z-index:1;display:block;height:100%;width:100%;background:#e8c440!important}.plBarB s{position:absolute;left:0;top:0;height:100%;width:100%;background:#d23a2e;transition:width .5s ease-out .35s}' +
     '#plFloats{position:absolute;inset:0;pointer-events:none;overflow:hidden}.plFloat{position:absolute;transform:translate(-50%,-100%);font-weight:700;font-size:15px;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap}';
   document.head.appendChild(st);
   const cv = $('cv'), ui = document.createElement('div'); ui.id = 'plUI';
-  ui.innerHTML = '<div id="plTier"></div><div id="plSkills">' + ['Q', 'W', 'E', 'R'].map(k => '<div class="plK" id="plK' + k + '"><b>' + k + '</b><small>' + PL_NAME[k] + '</small><div class="cdv"></div><div class="cdt"></div></div>').join('') + '</div>';
+  ui.innerHTML = '<div id="plSkills">' + ['Q', 'W', 'E', 'R'].map(k => '<div class="plK" id="plK' + k + '"><b>' + k + '</b><small>' + PL_NAME[k] + '</small><div class="cdv"></div><div class="cdt"></div></div>').join('') + '</div>';
   cv.appendChild(ui); PL.ui = ui;
   const opt = document.createElement('div'); opt.id = 'plOpt';
   opt.innerHTML = '<label><input type="checkbox" id="plNoCd"> 쿨타임 없음</label><label><input type="checkbox" id="plKill"> 궁이 터질 때 항상 처치 연출</label><label class="pf"><span>스킬 레벨</span><select id="plRank"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="plCdReset" title="Q W E R 쿨타임을 지금 바로 0으로">지금 쿨타임 초기화</button>';
@@ -197,7 +197,7 @@ function plBindInput() {
     else if (c === 'KeyA') { e.preventDefault(); plAttackKey(); }
     else if (c === 'Escape' && PL.aMode) { plAMode(false); }
     else if (c === 'KeyS') { plAMode(false); PL.me.rChase = null; PL.me.goal = null; PL.me.atk = null; plRecPush({ a: 'stop', ok: true }, null, plMouseGround()); if (PL.rec) PL.rec.lm = null; }
-    else if (c === 'Digit1' || c === 'Digit2' || c === 'Digit3' || c === 'Digit4') { PL.me.tier = +c.charAt(5) - 1; plRecPush({ a: 'tier', ok: true, n: PL.me.tier, tier: PL_TIER[PL.me.tier].k }, null, null); }
+    /* 12-20 사용자 "이동속도는 정할 수 없게": 1~4 키 이동 단계 선택 뺌(플레이어는 항상 달리기, 유령검 중에만 질주). 옛 기록의 tier 줄은 다시 보기에서 그대로 읽음 */
   });
 }
 function plRay(cx, cy) {
@@ -860,7 +860,6 @@ function plDrawUI() {
     q.el.classList.toggle('ready', rem <= 0); q.el.classList.toggle('swap', sw); q.sm.textContent = sw ? '교체' : PL_NAME[k];
   }
   plRecHud(); plDrawBars();
-  const tr = PL.trEl || (PL.trEl = document.getElementById('plTier')); if (tr && PL.trT !== PL.me.tier) { PL.trT = PL.me.tier; tr.innerHTML = '이동 ' + PL_TIER.map((T, i) => '<span class="' + (i === PL.me.tier ? 'on' : '') + '">' + (i + 1) + ' ' + T.t + '</span>').join(''); }
   for (let i = PL.floats.length - 1; i >= 0; i--) {
     const f = PL.floats[i], age = now - f.t;
     if (age > 1.1) { f.el.remove(); PL.floats.splice(i, 1); continue; }
@@ -991,7 +990,7 @@ function plRepApplyStart(rec) {
   if (rec.targets) for (const t of rec.targets) { const d = PL.dummies[t.id]; if (d) { d.x = t.x; d.z = t.z; } }
   const z = rec.start && rec.start.zed; if (z) { const m = PL.me; m.x = z.x; m.z = z.z; m.yaw = z.yaw; m.tier = z.tier; }
 }
-function plRepStop() { if (!PL.rep) return; PL.rep = null; if (PL.repBtn) PL.repBtn.style.display = 'none'; PL.recTxt = null; }
+function plRepStop() { if (!PL.rep) return; PL.rep = null; { const it = PL.zp && PL.zp.it; if (it && it.tierSave !== undefined) it.tierSave = 1; else PL.me.tier = 1; } /* 12-20 옛 기록의 이동 단계가 남지 않게 달리기로 */ if (PL.repBtn) PL.repBtn.style.display = 'none'; PL.recTxt = null; }
 function plRepStep() {
   const R = PL.rep;
   while (PL.rep && R.i < R.ev.length && R.ev[R.i].t <= PL.t + R.base + 1e-9) plRepDo(R.ev[R.i++]);
