@@ -250,10 +250,12 @@ function plCmd(c) {
     if (PL.t < a.cancelAt) { PL.pend = c; return; }
     plEndAct(false); m.goal = { x: c.g.x, z: c.g.z }; m.atk = null; plRecMove(c); return;
   }
-  if (c.kind === 'skill' && a && a.type === 'R' && PL.t < a.cancelAt) { m.rq = (m.rq || []).filter(k => k !== c.k).concat(c.k); return; } /* 12-22 궁으로 지정 불가인 동안 누른 스킬은 순서대로 예약, 나타난 뒤 모두 나감 */
+  if (c.kind === 'skill' && a && a.type === 'R' && PL.t < a.cancelAt) { if (c.k === 'Q') m.waitQ = null; m.rq = (m.rq || []).filter(k => k !== c.k).concat(c.k); return; } /* 12-22 궁으로 지정 불가인 동안 누른 스킬은 순서대로 예약, 나타난 뒤 모두 나감 */
   if (c.kind === 'skill' && c.k === 'W' && plWFlying()) { m.waitW = PL.t; return; } /* 12-20 사용자 "W가 나갈 때 W를 누르면 예약, 도착 후 알아서 이동": 도착 전엔 교체 안 하고 예약만 */
   // W 시전 중·그림자 비행 중에 누른 E 는 별도 대기(뒤에 Q 를 눌러도 지워지지 않음), 그림자 도착 뒤 시전
   if (c.kind === 'skill' && c.k === 'E' && plReady('E') && PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade)) { m.waitE = PL.t; return; }
+  /* 12-22 사용자 "q도 e처럼 타이밍 맞게 누르면 예약": W 시전·그림자 비행·평타 등으로 아직 못 쓰는 Q 는 전용 칸에 예약(뒤이은 이동·공격 명령에 안 지워짐) */
+  if (c.kind === 'skill' && c.k === 'Q' && plReady('Q') && (PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade) || (a && PL.t < a.cancelAt && !plOverlapOk(a, 'Q')))) { m.waitQ = PL.t; return; }
   if (c.kind === 'skill' && a && PL.t < a.cancelAt && plOverlapOk(a, c.k)) { if (a.type !== 'R') plEndAct(false); plCast(c.k, a.type === 'R'); return; } /* 12-19 겹쳐 쓰기 */
   if (a && PL.t < a.cancelAt) { PL.pend = c; return; }
   if (a) plEndAct(false);
@@ -687,7 +689,14 @@ function plStepMe(dt) {
     if (m.waitW === undefined || m.waitW === null || plWFlying() || (m.act && now < m.act.cancelAt && !plOverlapOk(m.act, 'W'))) return; /* R 이동 중이면 끝난 뒤 */
     m.waitW = null; if (PL.shadows.some(s => s.kind === 'W' && !s.swapped && !s.fade)) plCmd({ kind: 'skill', k: 'W', at: now }); /* 그림자가 없어졌으면 버림(새 W 를 던지지 않음) */
   };
-  if (typeof m.waitW === 'number' && typeof m.waitE === 'number' && m.waitW < m.waitE) { doW(); doE(); } else { doE(); doW(); }
+  if (typeof m.waitQ === 'number' && now - m.waitQ > 2) m.waitQ = null;
+  if (m.dead || PL.duel.over) m.waitQ = m.waitE = m.waitW = null; /* 리뷰: 쓰러졌거나 대결이 끝나면 예약 버림 */
+  const doQ = () => {
+    if (typeof m.waitQ !== 'number' || PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade)) return;
+    const a = m.act; if (a && now < a.cancelAt && a.type !== 'W' && !plOverlapOk(a, 'Q')) return; /* W 는 그림자가 도착했으면 E 처럼 바로 */
+    m.waitQ = null; if (a) plEndAct(false); plCast('Q');
+  };
+  [[m.waitE, doE], [m.waitQ, doQ], [m.waitW, doW]].filter(x => typeof x[0] === 'number').sort((x, y) => x[0] - y[0]).forEach(x => x[1]()); /* 누른 순서대로(같으면 E·Q·W2) */
   if (m.dead) { m.hidden = false; m.moving = false; m.goal = null; m.atk = null; plClip(m.clip, 'death', false, 1, false); return; } // AI 대결에서 쓰러짐
   if (m.atk && m.atk.dead) m.atk = null;
   let a = m.act;
