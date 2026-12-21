@@ -250,6 +250,7 @@ function plCmd(c) {
     if (PL.t < a.cancelAt) { PL.pend = c; return; }
     plEndAct(false); m.goal = { x: c.g.x, z: c.g.z }; m.atk = null; plRecMove(c); return;
   }
+  if (c.kind === 'skill' && a && a.type === 'R' && PL.t < a.cancelAt) { m.rq = (m.rq || []).filter(k => k !== c.k).concat(c.k); return; } /* 12-22 궁으로 지정 불가인 동안 누른 스킬은 순서대로 예약, 나타난 뒤 모두 나감 */
   if (c.kind === 'skill' && c.k === 'W' && plWFlying()) { m.waitW = PL.t; return; } /* 12-20 사용자 "W가 나갈 때 W를 누르면 예약, 도착 후 알아서 이동": 도착 전엔 교체 안 하고 예약만 */
   // W 시전 중·그림자 비행 중에 누른 E 는 별도 대기(뒤에 Q 를 눌러도 지워지지 않음), 그림자 도착 뒤 시전
   if (c.kind === 'skill' && c.k === 'E' && plReady('E') && PL.shadows.some(s => s.kind === 'W' && s.dash && !s.fade)) { m.waitE = PL.t; return; }
@@ -264,7 +265,7 @@ function plCmd(c) {
 function plOverlapOk(a, k) {
   const swapK = (k === 'W' || k === 'R') && PL.shadows.some(s => s.kind === k && !s.swapped && !s.fade && !s.dash);
   if (!swapK && !plReady(k)) return false; /* 12-19 리뷰: 재사용 대기 중이면 하던 동작을 끊지 않음 */
-  if (a.type === 'R') return k === 'Q' || k === 'E';
+  if (a.type === 'R') return false; /* 12-22 사용자: 궁으로 지정 불가인 동안 스킬 시전 불가(누른 것은 예약, 나타난 뒤 나감) */
   if (a.type === 'SWAP' || a.type === 'E') return k === 'Q' || k === 'E' || swapK;
   return k === 'E' || swapK;
 }
@@ -528,7 +529,7 @@ function plR(g) {
   m.rUntil = now + 1.0; /* 12-19 사용자: 궁 사용 중 1초 동안 지정 대상 불가·피해 무시(게임 rShield 20틱과 같게) */
   plStartCd('R'); m.goal = null; m.atk = null; m.tail = null; m.fin = null; m.seam = null;
   const total = TK(SJ + SLEN);
-  m.act = { type: 'R', anim: 'mark_dash', t0: now, len: total, cancelAt: now + TK(RJ), strafe: false, // 12-18 일격 판정 직후부터 다음 명령(도착 뒤 일격 동작 끝까지 기다리지 않음)
+  m.act = { type: 'R', anim: 'mark_dash', t0: now, len: total, cancelAt: now + TK(20), /* 12-22 지정 불가 1초(rUntil)와 같게 */ strafe: false, // 12-18 일격 판정 직후부터 다음 명령(도착 뒤 일격 동작 끝까지 기다리지 않음)
     segs: [{ at: now, anim: 'mark_dash', loop: true }, { at: now + TK(5), anim: 'mark_dash', loop: true }, { at: now + TK(SJ), anim: 'mark_strike' }, { at: now + TK(SJ + SLEN), anim: 'idle', loop: true }],
     pos: k => { track(); if (k >= 17) fixed = true; if (k <= RJ && !tg.dead) yawStrike = FACE(tg.x - dest.x, tg.z - dest.z); const u = plClamp((k - 5) / 12, 0, 1), w = u * u; return { x: from.x + (dest.x - from.x) * w, z: from.z + (dest.z - from.z) * w, yaw: k > SJ ? yawStrike : FACE(dest.x - from.x, dest.z - from.z), vis: k >= 17 }; } }; /* 12-19 사용자: 본체는 이동 중 숨김, 도착(17틱)에 대상 뒤에서 나타남 */
   // 시전 자리 그림자(가라앉는 제드): 처음엔 zed 텍스처·불투명, 숨김(VL-1 틱) → RJ+3 틱에 shadow 텍스처 0 → 0.6
@@ -672,7 +673,9 @@ function plWay(m) {
   m.wayPt = best; m.wayT = PL.t + 0.25; m.wayG = { x: g.x, z: g.z }; m.wayOn = true; return best;
 }
 function plStepMe(dt) {
-  const m = PL.me, now = PL.t; plPending();
+  const m = PL.me, now = PL.t;
+  if (m.rq && !(m.act && m.act.type === 'R' && now < m.act.cancelAt)) { const q = m.rq; m.rq = null; for (const k of q) plCmd({ kind: 'skill', k, at: now }); }
+  plPending();
   /* 12-20 W 그림자가 날아가는 동안 누른 E·W2 예약: 도착한 순간 누른 순서대로 실행(전엔 E 가 W2 뒤 0.25초로 밀려 본체 E 의 W 쿨 감소를 놓침). E 는 2초 넘게 못 쓰면 버림 */
   if (m.waitE !== undefined && m.waitE !== null && now - m.waitE > 2) m.waitE = null;
   const doE = () => {

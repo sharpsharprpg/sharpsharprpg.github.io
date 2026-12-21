@@ -378,7 +378,7 @@
         if (r.skipRE && (s.kind === 'R' || s.kind === 'E')) continue;
         r.active.push(makeAct(r, s));
       }
-      for (let i = 0; i < r.active.length;) { const a = r.active[i]; if (a.local === 0 && apmLocked()) { if (a.wait) stall = true; i++; continue; } a.wait = false; a.tick(t); a.local++; if (a.wait) stall = true; /* 사람 손 속도 락: 새 행동 시작을 미룸 */ if (a.done) r.active.splice(i, 1); else i++; }
+      for (let i = 0; i < r.active.length;) { const a = r.active[i]; if (rLocked(a)) { stall = true; i++; continue; } if (a.local === 0 && apmLocked()) { if (a.wait) stall = true; i++; continue; } a.wait = false; a.tick(t); a.local++; if (a.wait) stall = true; /* 사람 손 속도 락: 새 행동 시작을 미룸 */ if (a.done) r.active.splice(i, 1); else i++; }
       for (const p of r.pending) r.active.push(p); r.pending.length = 0;
       if (r.chasing && !r.noChase && !b.moveFree && b.anim !== A.COMBO) chase(t, true);
       if (!stall || !NA.STALL || r.def.name.startsWith('frenzy')) r.tick++;   /* 광란 속도는 그대로 */
@@ -395,7 +395,7 @@
       for (const a of r.active) { if (!a.kind) return null; const ok = a.kind === 'SWAP' || a.kind === 'E' || (a.kind === 'R' && a.RJ !== undefined && a.local > a.RJ); if (!ok) return null; }
       const l = r.active.slice(); r.active.length = 0; return l;
     }
-    function bgTick(t) { for (let i = 0; i < b.bgActs.length;) { const a = b.bgActs[i]; if (a.local === 0 && apmLocked()) { i++; continue; } a.bg = true; a.tick(t); a.local++; if (a.done) b.bgActs.splice(i, 1); else i++; } } // Acts.tickBg
+    function bgTick(t) { for (let i = 0; i < b.bgActs.length;) { const a = b.bgActs[i]; if (rLocked(a) || a.local === 0 && apmLocked()) { i++; continue; } a.bg = true; a.tick(t); a.local++; if (a.done) b.bgActs.splice(i, 1); else i++; } } // Acts.tickBg
     function bgAbort() { for (const a of b.bgActs) a.abort(); b.bgActs.length = 0; }
     function runnerAbort(r) { for (const a of r.active) a.abort(); r.active.length = 0; r.pending.length = 0; }
     function tailIfAny(r) { // ComboRunner.java:65-72
@@ -412,6 +412,8 @@
       onFinish(r.def);
     }
     const apmLog = [];
+    /* 12-22 사용자: 궁으로 지정 불가(시전부터 20틱)인 동안 새 스킬·평타 시작 금지. 게임 Acts.Act.rLocked 와 같음 */
+    function rLocked(a) { return a.local === 0 && now < (b.rLock || 0) && a.kind !== 'R' && a.kind !== 'KITE'; }
     function apmLocked() { while (apmLog.length && apmLog[0] <= now - 20) apmLog.shift(); return (apmLog.length && now - apmLog[apmLog.length - 1] < NA.APM_GAP) || apmLog.length >= NA.APM_MAX; }
     function castCmd(key, extra) { apmLog.push(now); return emit(Object.assign({ type: 'cast', key, target: F ? (F.id !== undefined ? F.id : 0) : null, combo: b.runner ? b.runner.def.name : null }, extra)); }
 
@@ -538,12 +540,12 @@
     function RAct(r, s) {
       const rangeLimit = s.arg, RJ = Tm.judge(A.MARK_VANISH, 0), SJ = RJ - Tm.judge(A.MARK_STRIKE, 0); let tgt = null, struck = false, vanished = false, castSpot = null, rWait = 0;
       const a = { local: 0, done: false, RJ, moveMode: () => 0,
-        abort() { if (vanished) { vanished = false; b.vanish = 0; playAnim(0); } },
+        abort() { b.rLock = 0; if (vanished) { vanished = false; b.vanish = 0; playAnim(0); } },
         tick(t0) {
           const t = tgt || t0;
           if (a.local === 0) {
             tgt = t;
-            if (NEW && NA.STALL && (r.active.some(x => x.kind === 'SWAP' && !x.done) || b.bgActs.some(x => x.kind === 'SWAP' && !x.done))) { a.local = -1; a.wait = true; return; }   /* 자리 교환이 끝난 뒤 사거리를 잼 */
+            if (NEW && NA.STALL && (r.active.some(x => x.kind === 'SWAP' && !x.done) || b.bgActs.some(x => x.kind === 'SWAP' && !x.done) || r.active.concat(b.bgActs).some(x => (x.kind === 'Q' || x.kind === 'E') && x.local > 0 && !x.done))) { a.local = -1; a.wait = true; return; }   /* 자리 교환이 끝난 뒤 사거리를 잼 */
             const rLim = rangeLimit > 0 ? Math.min(rangeLimit, NA.R_RANGE) : NEW && NA.STALL ? NA.R_RANGE : Infinity;   /* 게임(Acts.java)과 같은 사거리 규칙 */
             if (NEW && NA.STALL && rWait < 12 && distTo(t) > rLim) { rWait++; r.chasing = true; a.local = -1; a.wait = true; return; }
             if (rWait > 0) r.chasing = false;
@@ -551,12 +553,13 @@
             if (NEW && skipCd(r, 'R')) { r.chasing = false; a.done = true; return; }
             castSpot = pos();
             b.rCd = cdSkill('R'); count('R'); b.castId.R = nextCastId(); cdFree('R');
+            b.rLock = now + 20;
             b.vanish = 2; vanished = true; // 본체는 0~4틱 안 보임(Acts.java:294)
             castCmd('R', { aim: aimOf(t), RJ, SJ, markTicks: 60, cdTicks: b.rCd, castId: b.castId.R });
           }
           if (a.local === 5) b.vanish = 1;                       // Acts.java:330 돌진 시작(보임)
           if (a.local === SJ) playAnim(A.MARK_STRIKE);           // Acts.java:345
-          if (a.local === 18) { b.vanish = 0; vanished = false; } // Acts.java:364
+          if (a.local === 20) { b.vanish = 0; vanished = false; } /* 12-22 지정 불가 1초(20틱)와 같게: 회피·그물 교환·R2 도 그동안 안 나감 */ // Acts.java:364
           if (a.local === RJ) {                                   // Acts.java:369-377 일격 판정: 도착 자리에서 부채꼴 5.5 안이면 표식(빗나가면 없음)
             const caught = edge(t) <= 5.5 * RK || distTo(t) <= 5.5 * RK + foeR();
             if (caught && t.hp > 0) { b.markTicks = 60; }
