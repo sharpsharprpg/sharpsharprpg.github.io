@@ -15,7 +15,7 @@
   const AC = window.AudioContext || window.webkitAudioContext;
   function ctx() {
     if (S.ctx || !AC) return S.ctx;
-    S.ctx = new AC(); S.master = S.ctx.createGain(); S.master.connect(S.ctx.destination); applyMaster();
+    S.ctx = new AC(); S.master = S.ctx.createGain(); const lim = S.ctx.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; S.master.connect(lim); lim.connect(S.ctx.destination); /* 12-22 여러 소리가 겹쳐 1 을 넘을 때 찌그러짐 방지 */ applyMaster();
     return S.ctx;
   }
   function applyMaster() { if (S.master) S.master.gain.value = S.on ? S.vol / 100 : 0; }
@@ -29,6 +29,8 @@
   function stopAll() { for (const s of S.act) { try { s.stop(); } catch (e) { } } S.act.clear(); }
   // 12-18 사용자 "궁 터질 때 비명? 같은 소리 어케 못 없애나": 터짐 소리(r_pop_burst, 원작 영상 195.23~195.68초 잘라낸 것) 끔
   const MUTE = new Set([]); // 12-18 r_pop_burst 를 목소리 없는 구간(영상 216.23초)으로 바꿔 다시 켬
+  /* 12-22 사용자 "아이템 소리가 스킬 소리에 비해 작음": 스킬은 한 번에 3~5개가 겹쳐 나므로 아이템을 스킬의 2.6배로(칠흑은 파일이 커서 2배). 게임 ZedItems.ITEM_VOL 과 같은 비율 */
+  const mixOf = n => n === 'item_cleaver_max' ? 1.54 : /^item_/.test(n) ? 2 : /^(rune_|voice_)/.test(n) ? 1 : 0.77;
   function play(name, vol) {
     if (MUTE.has(name)) return;
     const files = pick(name), f = files[Math.floor(Math.random() * files.length)];
@@ -37,7 +39,7 @@
     if (!S.on || !ctx()) return;
     load(f).then(b => {
       if (!b || !S.on) return;
-      const src = S.ctx.createBufferSource(), g = S.ctx.createGain(); src.buffer = b; g.gain.value = Math.min(1, vol);
+      const src = S.ctx.createBufferSource(), g = S.ctx.createGain(); src.buffer = b; g.gain.value = Math.min(1, vol) * mixOf(name);
       src.connect(g); g.connect(S.master); S.act.add(src); src.onended = () => S.act.delete(src); src.start();
     });
   }
