@@ -250,6 +250,7 @@ function plCmd(c) {
     if (PL.t < a.cancelAt) { PL.pend = c; return; }
     plEndAct(false); m.goal = { x: c.g.x, z: c.g.z }; m.atk = null; plRecMove(c); return;
   }
+  if (c.kind === 'skill' && c.k === 'R' && PL.shadows.some(s => plR2Lock(s) && !s.swapped && !s.fade)) { plRecPush({ a: 'R2', ok: false, why: 'lock' }, null, plMouseGround()); return; } /* 12-22 도착 0.5초 전 R2 는 무시(하던 동작·예약에 영향 없음) */
   if (c.kind === 'skill' && a && a.type === 'R' && PL.t < a.cancelAt) { if (c.k === 'Q') m.waitQ = null; m.rq = (m.rq || []).filter(k => k !== c.k).concat(c.k); return; } /* 12-22 궁으로 지정 불가인 동안 누른 스킬은 순서대로 예약, 나타난 뒤 모두 나감 */
   if (c.kind === 'skill' && c.k === 'W' && plWFlying()) { m.waitW = PL.t; return; } /* 12-20 사용자 "W가 나갈 때 W를 누르면 예약, 도착 후 알아서 이동": 도착 전엔 교체 안 하고 예약만 */
   // W 시전 중·그림자 비행 중에 누른 E 는 별도 대기(뒤에 Q 를 눌러도 지워지지 않음), 그림자 도착 뒤 시전
@@ -458,8 +459,11 @@ function plWShadow(m, aim) { // 판정 틱: 제드 자리에서 그림자 생성
   plFx('w_mis', 'on', plShOwn(s), true, s); return s;
 }
 // SwapAct: 교환 동작(swap), 몇 틱 뒤 제드와 그림자 위치 맞바꿈 + CloneSwap(두 자리)
+/* 12-22 사용자 "R2는 R 도착 0.5초 이후부터": R 시전 1초 뒤 도착 + 0.5초 동안은 R 그림자와 교체 불가(AI 포함) */
+const plR2Lock = s => !!s && s.kind === 'R' && PL.t - s.born < 1.5 - 1e-6;
 function plSwap(sh, g, delay) { // delay = AI 가 정한 교환 지연(틱), 없으면 5
   if (sh && sh.kind === 'W' && sh.dash) return; /* 12-20 날아가는 W 그림자와는 교체 불가(AI 포함) */
+  if (plR2Lock(sh)) return;
   if (sh && sh.kind === 'R' && sh.born + sh.life - PL.t <= 1.25) return; /* 12-19 위키: R 그림자 마지막 1.25초엔 교체 불가(AI 포함) */
   const m = PL.me; if (g) plFace(g);
   plMakeAct('SWAP', 'swap', { len: Z.index.swap.len, cancelAt: PL.t + 0.25 });

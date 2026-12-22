@@ -257,7 +257,7 @@
       for (const i of [1, 3]) L.push([(i + 1) * NA.FRENZY_CYCLE_TICKS + 2, 1, () => c._s((i + 1) * NA.FRENZY_CYCLE_TICKS + 2, 'E', true, 'RANGE', 0)]);
       L.push([6 * NA.FRENZY_CYCLE_TICKS + 2, 1, () => c.comboHits(6 * NA.FRENZY_CYCLE_TICKS + 2, 1)]);
       L.sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const e of L) e[2](); add(c); }
-    add(new Combo('frenzy_end', 90, 0).r(0, 0).eA(1).swapA(4, 5, 'R_SHADOW').qA(3, false).eA(2)); // §3 마무리: R → E → R2 → Q → E
+    add(new Combo('frenzy_end', 90, 0).r(0, 0).eA(1).swapA(11, 5, 'R_SHADOW').qA(3, false).eA(2)); /* 12-22 4→11: R2 열리는 때에 맞춤 */ // §3 마무리: R → E → R2 → Q → E
   })();
   const ENGAGE_NEW = ['wqe_ret', 'weq_fast', 'wwqe'];
   const NA0 = NA, DEFAULTS = { newAi: true, na: null };   // NA0 = 기본 상수 표(create 안에서 NA 로 복사해 가려 쓴다 → 인스턴스마다 다른 값 가능)
@@ -354,10 +354,11 @@
     // ---- 그림자 (world.self.shadows) ----
     function liveShadows() { return shadows; }
     function shadowByTag(tag) { let r = null; for (const s of shadows) if (s.kind === tag && !s.swapped) r = s; return r; } // ZedBoss.java:608-612
+    const r2Lock = s => s.kind === 'R' && s.age < 31; /* 12-22 R2 는 R 도착(20틱) 0.5초 뒤부터. 나이는 반올림값이라 1틱 여유 */
     const shDist = (s, t) => hyp(s.x - t.x, s.z - t.z);
     function farShadow(t) { // ZedAi.java:153-160
       let far = null;
-      for (const s of shadows) { if (s.swapped || s.kind === 'DASH') continue; if (!far || shDist(s, t) > shDist(far, t)) far = s; }
+      for (const s of shadows) { if (s.swapped || r2Lock(s) || s.kind === 'DASH') continue; if (!far || shDist(s, t) > shDist(far, t)) far = s; }
       return far && shDist(far, t) >= Math.max(6, distTo(t) + 4) ? far : null;
     }
 
@@ -574,17 +575,18 @@
     function SwapAct(r, st) {
       const who = st.mode, move = st.arg; let sh = null, hold = 0;
       function pick(t) { // Acts.java:470-486
-        if (who === 'W_SHADOW') return shadowByTag('W'); if (who === 'R_SHADOW') return shadowByTag('R');
+        if (who === 'W_SHADOW') return shadowByTag('W'); if (who === 'R_SHADOW') { const q = shadowByTag('R'); return q && !r2Lock(q) ? q : null; }
         if (who === 'W_SHADOW_SAFE') { const q = shadowByTag('W'); return q && !q.hidden && shDist(q, t) >= NA.W2_SAFE_MIN && shDist(q, t) >= distTo(t) + 1.5 ? q : null; }
-        if (who === 'DODGE') { for (const z of shadows) if (z.id === dodgeShadowId && !z.swapped && !z.fading) return z; return null; }
+        if (who === 'DODGE') { for (const z of shadows) if (z.id === dodgeShadowId && !z.swapped && !r2Lock(z) && !z.fading) return z; return null; }
         let best = null;
-        if (who === 'FARTHEST') { for (const z of shadows) { if (z.swapped || z.kind === 'DASH' || (z.kind === 'W' && z.hidden) || swappedLocal.has(z.id)) continue; if (!best || shDist(z, t) > shDist(best, t)) best = z; } return best; }
-        for (const z of shadows) { if (z.swapped || (z.kind === 'W' && z.hidden) || swappedLocal.has(z.id)) continue; if (!best || shDist(z, t) < shDist(best, t)) best = z; }
+        if (who === 'FARTHEST') { for (const z of shadows) { if (z.swapped || r2Lock(z) || z.kind === 'DASH' || (z.kind === 'W' && z.hidden) || swappedLocal.has(z.id)) continue; if (!best || shDist(z, t) > shDist(best, t)) best = z; } return best; }
+        for (const z of shadows) { if (z.swapped || r2Lock(z) || (z.kind === 'W' && z.hidden) || swappedLocal.has(z.id)) continue; if (!best || shDist(z, t) < shDist(best, t)) best = z; }
         return best;
       }
       const a = { local: 0, done: false, moveMode: () => 0, abort() {},
         tick(t) {
           if (a.local === 0 && hold < 40 && (who === 'W_SHADOW' || who === 'W_SHADOW_SAFE')) { const f = shadowByTag('W'); if (f && f.hidden && !f.fading) { hold++; a.local = -1; a.wait = true; return; } } /* 12-20 사용자: W 그림자가 도착하기 전엔 W2 시작 안 함(게임 Acts.SwapAct 와 같은 규칙) */
+          if (a.local === 0 && hold < 40 && who === 'R_SHADOW') { const f = shadowByTag('R'); if (f && r2Lock(f) && !f.fading) { hold++; a.local = -1; a.wait = true; return; } } /* 12-22 R2 열릴 때까지 맡아 둠 */
           if (a.local === 0) {
             sh = pick(t);
             if (!sh || (sh.kind === 'W' && sh.hidden)) { a.done = true; return; }
@@ -1218,7 +1220,7 @@
     function swapCandidate(th) { // 위협선 밖 + 상대에서 먼 살아 있는 W/R 그림자
       let best = null, bs = -1e9;
       for (const s of shadows) {
-        if (s.swapped || s.hidden || s.fading || (s.kind !== 'W' && s.kind !== 'R')) continue;
+        if (s.swapped || r2Lock(s) || s.hidden || s.fading || (s.kind !== 'W' && s.kind !== 'R')) continue;
         if (s.life - s.age < th.eta + NA.SHADOW_LIFE_MIN) continue;
         const rel = V(s.x - th.p.x, s.z - th.p.z), along = vdot(rel, th.u), lat = vdot(rel, th.nrm);
         if (along > -0.5 && Math.abs(lat) < NA.THREAT_HALFW + NA.SHADOW_THREAT_CLEAR) continue; // 같은 위협선 위
@@ -1500,7 +1502,7 @@
     }
     function tryR2(t, n) {
       if (NA.OFF.r2 || frenzyOn || n - lastR2 < NA.R2_GAP || (b.runner && b.runner.def.ultimate) || b.vanish !== 0) return false;
-      const rs = shadowByTag('R'); if (!rs || rs.hidden || rs.fading || rs.life - rs.age < 10) return false;
+      const rs = shadowByTag('R'); if (!rs || r2Lock(rs) || rs.hidden || rs.fading || rs.life - rs.age < 10) return false;
       const d = distTo(t), marked = n < markedUntil, deficit = hpRatio() < foeRatio() - NA.R2_HP_DEFICIT, th = scanThreat();
       rule('r2_have'); if (deficit) rule('r2_have_deficit');
       if (shDist(rs, t) < d + 3) { rule('r2_noescape'); return false; } // 돌아가도 더 안전해지지 않으면 안 씀
