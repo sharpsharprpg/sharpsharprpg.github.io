@@ -49,10 +49,15 @@ const ITEMS = [];
    ['ba_tar', '평타 적중(꺼짐) · ray 빛줄기'], ['r_tell_child_fx', 'R 예고 자식 · ShadowTrail 흰 사각형']]
     .forEach(([f, l], i) => ITEMS.push({ no: 'M' + (i + 1), key: 'M' + (i + 1), file: f, label: l, cat: 'made', only: true }));
 })();
-const CAT_TXT = { used: '사용 중', off: '꺼짐', unused: '미사용', orig: '지운 것', child: '자식', made: '우리 그림만' };
+/* 12-22 사용자 "가져오라": 양자 은하계 학살자(스킨 68) 전용 이펙트. 파일 = q68_<지금 이펙트 이름>. 없는 것은 지금 이펙트를 그대로 씀. */
+const QFX = new Set('ba_cas_1 ba_cas_2 ba_cas_3 ba_cas_4 ba_tar base_recallchannel clone_idle clonedeath cloneswap e_cas e_tar passive_proc_tar q_mis q_mis_child_trail q_tar q_tar_double r__child_slashes r_buf_tell r_cas r_child_glow r_cloneswap_buf r_dash r_tar_delayeddamage r_tar_impact r_tar_pop_kill r_tar_pop_nokill r_tar_targetmarker r_target_tell w_cloneswap_buf w_mis w_tar z_death_portal z_recall_slash_01 z_recall_slash_02 z_recall_spin_03'.split(' '));
+const qfxName = (n, look) => (look === 'quantum' && QFX.has(String(n).toLowerCase()) ? 'q68_' + String(n).toLowerCase() : n);
+[...new Map(ITEMS.filter(i => QFX.has(i.file) && i.cat !== 'made').map(i => [i.file, i])).values()].forEach((i, k) => ITEMS.push({ no: 'Q' + (k + 1), key: 'Q' + (k + 1), file: 'q68_' + i.file, label: '양자 · ' + i.label, cat: 'quantum', ...(i.fly ? { fly: i.fly } : {}) }));
+const CAT_TXT = { quantum: '양자', used: '사용 중', off: '꺼짐', unused: '미사용', orig: '지운 것', child: '자식', made: '우리 그림만' };
 // 12-18: 분류는 data/usage.json(tools/make_usage.py 가 게임 소스에서 생성)으로 판정. 번호·묶음은 사용자 목록 그대로.
 let USAGE = null;
 function tagOf(it) {
+  if (it.cat === 'quantum') return { cls: 'used', txt: CAT_TXT.quantum };
   if (it.cat === 'made') return { cls: 'orig', txt: CAT_TXT.made };
   const u = USAGE && USAGE[it.file.toLowerCase()];
   if (!u) return { cls: it.cat, txt: CAT_TXT[it.cat] || it.cat };
@@ -66,9 +71,12 @@ function tagOf(it) {
 const RES = { json: {}, mesh: {}, facing: null, img: {}, blob: {}, crop: {}, tex: {}, ray: null };
 async function getJSON(url) { const r = await fetch(url, { cache: 'no-store' }); /* 12-18 고친 json 이 캐시로 안 남게 */ if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
 const BMP_OPT = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+/* 12-22 챔피언 자원: 이름이 '@maokai/xxx' 꼴이면 data/champ/maokai/ 아래에서 읽음 */
+const dPath = (sub, f, ext) => { const m = /^@([a-z]+)\/(.*)$/.exec(f); return (m ? 'data/champ/' + m[1] + '/' + sub + '/' + m[2] : 'data/' + sub + '/' + f) + ext; };
+function champRefs(o, pre) { o.name = pre + (o.name || ''); for (const em of o.emitters || []) { if (em.mesh) em.mesh = pre + em.mesh; for (const t of [em.tex, em.mult, em.erosion && em.erosion.tex, em.lut && typeof em.lut === 'object' ? em.lut : null]) if (t && t.file && t.file[0] !== '@') t.file = pre + t.file; } if (o.childMap) for (const k in o.childMap) o.childMap[k] = pre + o.childMap[k]; }
 async function loadImg(file) {
   if (RES.img[file]) return RES.img[file];
-  const r = await fetch('data/textures/' + file + '.png'); if (!r.ok) throw new Error('tex ' + file);
+  const r = await fetch(dPath('textures', file, '.png')); if (!r.ok) throw new Error('tex ' + file);
   const blob = await r.blob(); RES.blob[file] = blob;
   return (RES.img[file] = await createImageBitmap(blob, BMP_OPT));
 }
@@ -76,12 +84,12 @@ async function loadEffectJson(file) {
   const k = file.toLowerCase();
   if (k in RES.json) return RES.json[k];
   let o = null;
-  try { o = await getJSON('data/vfx/' + k + '.json'); } catch (e) { ERRS.push('json ' + k); }
+  try { o = await getJSON(dPath('vfx', k, '.json')); if (k[0] === '@') champRefs(o, k.slice(0, k.indexOf('/') + 1)); } catch (e) { ERRS.push('json ' + k); }
   RES.json[k] = o;
   if (o) {
     for (const em of o.emitters || []) {
-      if (em.mesh && !(em.mesh in RES.mesh)) { try { RES.mesh[em.mesh] = await getJSON('data/vfx_mesh/' + em.mesh + '.json'); } catch (e) { RES.mesh[em.mesh] = null; ERRS.push('mesh ' + em.mesh); } }
-      for (const t of [em.tex, em.erosion && em.erosion.tex, em.lut && typeof em.lut === 'object' ? em.lut : null]) if (t && t.file) await loadImg(t.file);
+      if (em.mesh && !(em.mesh in RES.mesh)) { try { RES.mesh[em.mesh] = await getJSON(dPath('vfx_mesh', em.mesh, '.json')); } catch (e) { RES.mesh[em.mesh] = null; ERRS.push('mesh ' + em.mesh); } }
+      for (const t of [em.tex, em.mult, em.erosion && em.erosion.tex, em.lut && typeof em.lut === 'object' ? em.lut : null]) if (t && t.file) await loadImg(t.file);
     }
     const cm = o.childMap || {};
     for (const em of o.emitters || []) for (const c of em.children || []) if (cm[c]) await loadEffectJson(cm[c]);
@@ -218,6 +226,7 @@ function parseEmitter(e, effName, ctx) {
   if (m.kind === 0 && m.ground && Math.abs(Math.abs(m.rot[2]) - 90) < 1e-3 && m.rotVel[2] === 0 && !m.rotTabs[2]) {
     const t0 = m.size[0]; m.size[0] = m.size[1]; m.size[1] = t0; const tt = m.sizeTabs[0]; m.sizeTabs[0] = m.sizeTabs[1]; m.sizeTabs[1] = tt; m.rot[2] = 0;
   }
+  m.mul = e.mult || null; m.clamp = !!e.clamp;
   m.name = e.name;
   return m;
 }
@@ -251,7 +260,9 @@ function scaleEm(m, k) {
   }
   m.spRadius *= k;
 }
-async function loadDef(file) {
+const DEF_P = {}; /* 같은 이펙트를 겹쳐 부르면 자식이 덜 읽힌 채 저장되던 것: 하나만 읽고 같이 기다림 */
+function loadDef(n) { const k = String(n).toLowerCase(); return DEF_P[k] || (DEF_P[k] = loadDef0(n).finally(() => { delete DEF_P[k]; })); }
+async function loadDef0(file) {
   if (RES.defs && RES.defs[file]) return RES.defs[file];
   RES.defs = RES.defs || {};
   if (!RES.facing) RES.facing = new Set(await getJSON('data/facing.json'));
@@ -261,7 +272,7 @@ async function loadDef(file) {
   const out = [];
   addAll(root, 0, 0, out, ctx);
   out.sort((a, b) => a.order - b.order);
-  const nm = file === 'e_cas_orig' ? 'e_cas' : file;
+  const nm = file === 'e_cas_orig' ? 'e_cas' : file.replace(/^q68_/, ''); /* 양자 이펙트도 같은 이름 규칙(크기·높이) */
   if (nm === 'item_3071_blackcleaver_armor_shred_full') for (let i = out.length - 1; i >= 0; i--) if (out[i].name === 'SoftBeams') out.splice(i, 1); /* 12-20 사용자 "아직 삼각형 날아다님": 방깎 최대 이펙트의 도는 빛줄기(SoftBeams 메시) 빼기 */
   if (nm === 'item_3071_blackcleaver_full_stack_hit_effect') for (let i = out.length - 1; i >= 0; i--) if (out[i].name === 'Spikes') out.splice(i, 1); /* 12-20 사용자: 방깎 방패 옆 붉은 삼각형(Spikes 메시) 빼기 */
   if (nm === 'perk_conqueror_activate') for (let i = out.length - 1; i >= 0; i--) if (/^(rays|raysBurst|skyRays)$/.test(out[i].name)) out.splice(i, 1); /* 12-19 사용자: 정복자 발동 때 주변에 날아다니는 노란 조각(빛살) 빼기 */
@@ -440,12 +451,13 @@ uniform mat4 uVP; out vec2 vUV; out vec4 vCol; out float vThr;
 void main(){ gl_Position = uVP*vec4(aPos,1.0); vUV=aUV; vCol=aCol; vThr=aThr; }`,
 `#version 300 es
 precision highp float;
-uniform sampler2D uTex; uniform sampler2D uEro; uniform vec4 uRect; uniform vec4 uChan; uniform int uErode; uniform int uAT;
+uniform sampler2D uTex; uniform sampler2D uEro; uniform vec4 uRect; uniform vec4 uChan; uniform int uErode; uniform int uAT; uniform sampler2D uMul; uniform vec4 uMulA; uniform vec2 uMulB; uniform int uMulOn; uniform int uClamp; /* 12-22 곱하기 그림(챔피언 이펙트 textureMult) */
 in vec2 vUV; in vec4 vCol; in float vThr; out vec4 o;
 // 12-18 ALPHA_TEST(추정): 그림 알파(침식 곱한 뒤) < AT_REF 버림, 위는 AT_W 폭 가장자리 뒤 불투명 -> 색 알파(vCol.a)는 그 뒤 곱
 const float AT_REF = 0.3, AT_W = 0.06;
 void main(){
-  vec4 t = texture(uTex, vUV);
+  vec4 t = texture(uTex, uClamp == 1 ? clamp(vUV, 0.004, 0.996) : vUV);
+  if (uMulOn == 1) t *= texture(uMul, (vUV - uRect.xy) / uRect.zw * uMulA.xy + uMulA.zw + uMulB);
   vec4 c = t * vCol;
   if (uErode == 1) {
     vec2 eu = (vUV - uRect.xy) / uRect.zw;
@@ -455,7 +467,7 @@ void main(){
     if (c.a <= 0.003) discard;
   } else {
     if (uAT == 1) c.a = smoothstep(AT_REF - AT_W, AT_REF + AT_W, t.a) * vCol.a;
-    if (c.a < 0.1) discard;
+    if (c.a < (uMulOn == 1 ? 0.01 : 0.1)) discard;
   }
   o = c;
 }`);
@@ -710,7 +722,7 @@ function buildTrail(fx, r, cam, pix) {
 function drawFx(fx, cam, VP) {
   gl.useProgram(FX);
   gl.uniformMatrix4fv(uni(FX, 'uVP'), false, VP);
-  gl.uniform1i(uni(FX, 'uTex'), 0); gl.uniform1i(uni(FX, 'uEro'), 1);
+  gl.uniform1i(uni(FX, 'uTex'), 0); gl.uniform1i(uni(FX, 'uEro'), 1); gl.uniform1i(uni(FX, 'uMul'), 2);
   gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL);
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
   const stride = 40;
@@ -724,7 +736,8 @@ function drawFx(fx, cam, VP) {
     if (!vn) continue;
     if (e.add) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.SRC_ALPHA, gl.ONE); else gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, getTex(e.tex));
-    gl.uniform1i(uni(FX, 'uErode'), pix ? 1 : 0);
+    gl.uniform1i(uni(FX, 'uErode'), pix ? 1 : 0); gl.uniform1i(uni(FX, 'uMulOn'), e.mul ? 1 : 0); gl.uniform1i(uni(FX, 'uClamp'), e.clamp ? 1 : 0);
+    if (e.mul) { const M = e.mul, q = e.kind === 0 ? e.tex : { u0: 0, v0: 0, u1: 1, v1: 1 }, ag = Math.max(0, fx.t - (e.ts || 0)); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, getTex({ key: M.file })); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(uni(FX, 'uRect'), q.u0, q.v0, q.u1 - q.u0, q.v1 - q.v0); gl.uniform4f(uni(FX, 'uMulA'), e.cols * M.div[0], e.rows * M.div[1], M.off[0], M.off[1]); gl.uniform2f(uni(FX, 'uMulB'), (M.scroll[0] * ag) % 1, (M.scroll[1] * ag) % 1); }
     gl.uniform1i(uni(FX, 'uAT'), e.at && (pix || !e.hasEro) ? 1 : 0);
     if (pix) {
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, getTex(e.eroTex)); gl.activeTexture(gl.TEXTURE0);
@@ -1088,6 +1101,8 @@ window.addEventListener('keydown', e => {
     }
   } else if (ST.tab === 'play') {
     await playEnter();
+  } else if (ST.tab === 'champ') {
+    document.querySelector('.tab[data-tab=champ]').click();
   } else {
     // 첫 화면: 7번(E) 자동 재생
     selectItem(ITEMS.find(i => i.key === '7'), true);

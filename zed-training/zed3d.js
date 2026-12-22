@@ -10,6 +10,54 @@ const Z = { ready: false, recs: {}, fetching: {} };
 
 function zFlat(a) { const o = []; for (const e of a) { if (Array.isArray(e)) for (const x of e) o.push(x); else o.push(e); } return Float64Array.from(o); }
 
+// 12-22 외형(크로마·양자): 메시 한 벌 만들기(관절·표시 뼈는 공용 뼈대). VAO 까지.
+function zMesh(sk) {
+  const M = {};
+  // 꼭짓점 합치기
+  let N = 0, NT = 0; for (const g of sk.groups) { N += g.v.length / 8; NT += g.i.length / 3; }
+  const P = new Float32Array(N * 3), NR = new Float32Array(N * 3), UV = new Float32Array(N * 2), J = new Int32Array(N * 4), W = new Float32Array(N * 4), I = new Uint32Array(NT * 3);
+  const tw = sk.texture_size[0], th = sk.texture_size[1];
+  M.groups = []; let v0 = 0, t0 = 0;
+  for (const g of sk.groups) {
+    const n = g.v.length / 8, v = g.v;
+    for (let i = 0; i < n; i++) {
+      const o = i * 8, k = v0 + i;
+      P[3 * k] = -v[o] / 16; P[3 * k + 1] = v[o + 1] / 16; P[3 * k + 2] = v[o + 2] / 16;
+      UV[2 * k] = v[o + 3] / tw; UV[2 * k + 1] = v[o + 4] / th;
+      NR[3 * k] = -v[o + 5]; NR[3 * k + 1] = v[o + 6]; NR[3 * k + 2] = v[o + 7];
+      for (let q = 0; q < 4; q++) { J[4 * k + q] = g.j[4 * i + q]; W[4 * k + q] = g.w[4 * i + q]; }
+    }
+    const nt = g.i.length / 3;
+    for (let t = 0; t < nt; t++) { // 게임은 (a,c,b) 로 내보냄(x 반전)
+      I[3 * (t0 + t)] = v0 + g.i[3 * t]; I[3 * (t0 + t) + 1] = v0 + g.i[3 * t + 2]; I[3 * (t0 + t) + 2] = v0 + g.i[3 * t + 1];
+    }
+    M.groups.push({ name: g.name, show: g.show && g.show in Z.bidx ? Z.bidx[g.show] : -1, def: g.default !== false, v0, n, t0, nt });
+    v0 += n; t0 += nt;
+  }
+  M.N = N; M.NT = NT; M.P = P; M.NR = NR; M.UV = UV; M.J = J; M.W = W; M.I = I;
+  M.out = new Float32Array(N * 8); M.idx = new Uint32Array(NT * 3);
+  M.vao = gl.createVertexArray(); M.vbo = gl.createBuffer(); M.ibo = gl.createBuffer();
+  gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, M.vbo); gl.bufferData(gl.ARRAY_BUFFER, M.out.byteLength, gl.DYNAMIC_DRAW);
+  for (const [n, sz, off] of [['aPos', 3, 0], ['aUV', 2, 12], ['aN', 3, 20]]) { const l = gl.getAttribLocation(Z.prog, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 32, off); }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, M.ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, M.idx.byteLength, gl.DYNAMIC_DRAW);
+  gl.bindVertexArray(null);
+  return M;
+}
+// 난이도 3 = 양자, 나머지 = 기본(웹판). 게임 ZedBoss.syncLook 과 같은 규칙.
+const Z_LOOKS = [['base', '은하계 학살자(기본)'], ['quantum', '양자 은하계 학살자']];
+const zLookFor = (diff, rune) => diff >= 3 ? 'quantum' : 'base';
+Z.look = 'base'; Z.lk = {};
+function zLook(n) { // 불러오는 중이거나 파일이 없으면 null(기본 외형으로 그림)
+  if (!n || n === 'base' || !Z.ready) return null; const L = Z.lk[n]; if (L) return L.ok ? L : null;
+  const o = Z.lk[n] = { ok: false }, dir = 'data/zed/look/zed_' + n;
+  const tx = async f => { const r = await fetch(dir + f + '.png'); if (!r.ok) throw new Error(f + ' ' + r.status); return makeTex(await createImageBitmap(await r.blob(), BMP_OPT)); };
+  (async () => {
+    const q = n === 'quantum', [t, g, ts, gs, sk] = await Promise.all([tx(''), tx('_glowmask'), q ? tx('_shadow') : null, q ? tx('_shadow_glowmask') : null, q ? getJSON(dir + '.skin.json') : null]);
+    o.tex = t; o.glow = g; o.texS = ts || Z.texS; o.glowS = gs || Z.glowS; o.mesh = sk ? zMesh(sk) : null; o.ok = true;
+  })().catch(e => console.warn('외형 ' + n + ' 을 읽지 못해 기본 외형으로 그립니다', e));
+  return null;
+}
+
 async function zInit() {
   try {
     const [bj, sk, idx, tm] = await Promise.all([getJSON('data/zed/bones.json'), getJSON('data/zed/skin_full.json'), getJSON('data/zed/anim_index.json'), getJSON('data/timing.json')]);
@@ -22,29 +70,6 @@ async function zInit() {
     Z.jb = Int32Array.from(sk.joints.map(n => (n in Z.bidx ? Z.bidx[n] : -1)));
     Z.sb = Int32Array.from(sk.scale_bones.map(n => (n && n in Z.bidx ? Z.bidx[n] : -1)));
     Z.frame = zFlat(sk.frame); Z.spiv = zFlat(sk.pivot);
-    // 꼭짓점 합치기
-    let N = 0, NT = 0; for (const g of sk.groups) { N += g.v.length / 8; NT += g.i.length / 3; }
-    const P = new Float32Array(N * 3), NR = new Float32Array(N * 3), UV = new Float32Array(N * 2), J = new Int32Array(N * 4), W = new Float32Array(N * 4), I = new Uint32Array(NT * 3);
-    const tw = sk.texture_size[0], th = sk.texture_size[1];
-    Z.groups = []; let v0 = 0, t0 = 0;
-    for (const g of sk.groups) {
-      const n = g.v.length / 8, v = g.v;
-      for (let i = 0; i < n; i++) {
-        const o = i * 8, k = v0 + i;
-        P[3 * k] = -v[o] / 16; P[3 * k + 1] = v[o + 1] / 16; P[3 * k + 2] = v[o + 2] / 16;
-        UV[2 * k] = v[o + 3] / tw; UV[2 * k + 1] = v[o + 4] / th;
-        NR[3 * k] = -v[o + 5]; NR[3 * k + 1] = v[o + 6]; NR[3 * k + 2] = v[o + 7];
-        for (let q = 0; q < 4; q++) { J[4 * k + q] = g.j[4 * i + q]; W[4 * k + q] = g.w[4 * i + q]; }
-      }
-      const nt = g.i.length / 3;
-      for (let t = 0; t < nt; t++) { // 게임은 (a,c,b) 로 내보냄(x 반전)
-        I[3 * (t0 + t)] = v0 + g.i[3 * t]; I[3 * (t0 + t) + 1] = v0 + g.i[3 * t + 2]; I[3 * (t0 + t) + 2] = v0 + g.i[3 * t + 1];
-      }
-      Z.groups.push({ name: g.name, show: g.show && g.show in Z.bidx ? Z.bidx[g.show] : -1, def: g.default !== false, v0, n, t0, nt });
-      v0 += n; t0 += nt;
-    }
-    Z.N = N; Z.NT = NT; Z.P = P; Z.NR = NR; Z.UV = UV; Z.J = J; Z.W = W; Z.I = I;
-    Z.out = new Float32Array(N * 8); Z.idx = new Uint32Array(NT * 3);
     Z.WB = new Float64Array(nb * 12); Z.JM = new Float64Array(nj * 12); Z.bscale = new Float32Array(nb * 3);
     // GL
     Z.prog = prog(`#version 300 es
@@ -55,11 +80,7 @@ precision highp float; uniform sampler2D uTex; uniform sampler2D uGlow; uniform 
 void main(){ vec4 c=texture(uTex,vUV); if(c.a<0.1) discard; float g = uHasGlow>0.5 ? step(0.02, texture(uGlow,vUV).a) : 0.0;
  vec3 n=normalize(vN); float l=0.45+0.55*max(dot(n,normalize(vec3(0.3,0.8,0.5))),0.0);
  o=vec4(mix(c.rgb*l,c.rgb,g)*uTint,uAlpha); }`);
-    Z.vao = gl.createVertexArray(); Z.vbo = gl.createBuffer(); Z.ibo = gl.createBuffer();
-    gl.bindVertexArray(Z.vao); gl.bindBuffer(gl.ARRAY_BUFFER, Z.vbo); gl.bufferData(gl.ARRAY_BUFFER, Z.out.byteLength, gl.DYNAMIC_DRAW);
-    for (const [n, sz, off] of [['aPos', 3, 0], ['aUV', 2, 12], ['aN', 3, 20]]) { const l = gl.getAttribLocation(Z.prog, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 32, off); }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, Z.ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, Z.idx.byteLength, gl.DYNAMIC_DRAW);
-    gl.bindVertexArray(null);
+    Object.assign(Z, zMesh(sk));
     const bmp = await createImageBitmap(await (await fetch('data/zed/zed.png')).blob(), BMP_OPT);
     Z.tex = makeTex(bmp);
     try { const r = await fetch('data/zed/zed_glowmask.png'); if (r.ok) { Z.glow = makeTex(await createImageBitmap(await r.blob(), BMP_OPT)); } } catch (e) { }
@@ -155,9 +176,10 @@ function zPose(rec, t, pl) {
 function zDraw(inst, VP) {
   if (!Z.ready) return;
   zPose(inst.rec, inst.t, inst);
-  const JM = Z.JM, out = Z.out, P = Z.P, NR = Z.NR, UV = Z.UV, J = Z.J, Wt = Z.W;
+  const K = zLook(inst.look || Z.look), M = K && K.mesh || Z;
+  const JM = Z.JM, out = M.out, P = M.P, NR = M.NR, UV = M.UV, J = M.J, Wt = M.W;
   let ni = 0;
-  for (const g of Z.groups) {
+  for (const g of M.groups) {
     let vis = g.def;
     if (g.show >= 0 && inst.rec) vis = Z.bscale[3 * g.show] > 0.5;
     if (!vis) continue;
@@ -177,19 +199,19 @@ function zDraw(inst, VP) {
       const l = Math.hypot(bx, by, bz) || 1, q = i * 8;
       out[q] = ax; out[q + 1] = ay; out[q + 2] = az; out[q + 3] = UV[2 * i]; out[q + 4] = UV[2 * i + 1]; out[q + 5] = bx / l; out[q + 6] = by / l; out[q + 7] = bz / l;
     }
-    Z.idx.set(Z.I.subarray(3 * g.t0, 3 * (g.t0 + g.nt)), ni); ni += 3 * g.nt;
+    M.idx.set(M.I.subarray(3 * g.t0, 3 * (g.t0 + g.nt)), ni); ni += 3 * g.nt;
   }
   if (!ni) return;
   gl.useProgram(Z.prog); gl.uniformMatrix4fv(gl.getUniformLocation(Z.prog, 'uVP'), false, VP);
   gl.uniform1f(gl.getUniformLocation(Z.prog, 'uTint'), inst.tint || 1);
-  const sh = inst.skin === 'shadow' && Z.texS, al = inst.alpha === undefined ? 1 : inst.alpha, gtex = sh ? Z.glowS : Z.glow;
+  const T = K || Z, sh = inst.skin === 'shadow' && T.texS, al = inst.alpha === undefined ? 1 : inst.alpha, gtex = sh ? T.glowS : T.glow;
   gl.uniform1f(gl.getUniformLocation(Z.prog, 'uAlpha'), al);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh ? Z.texS : Z.tex); gl.uniform1i(gl.getUniformLocation(Z.prog, 'uTex'), 0);
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gtex || (sh ? Z.texS : Z.tex)); gl.uniform1i(gl.getUniformLocation(Z.prog, 'uGlow'), 1); gl.uniform1f(gl.getUniformLocation(Z.prog, 'uHasGlow'), gtex ? 1 : 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh ? T.texS : T.tex); gl.uniform1i(gl.getUniformLocation(Z.prog, 'uTex'), 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gtex || (sh ? T.texS : T.tex)); gl.uniform1i(gl.getUniformLocation(Z.prog, 'uGlow'), 1); gl.uniform1f(gl.getUniformLocation(Z.prog, 'uHasGlow'), gtex ? 1 : 0);
   gl.activeTexture(gl.TEXTURE0);
-  gl.bindVertexArray(Z.vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, Z.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, out);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, Z.ibo); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, Z.idx.subarray(0, ni));
+  gl.bindVertexArray(M.vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, M.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, out);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, M.ibo); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, M.idx.subarray(0, ni));
   gl.enable(gl.DEPTH_TEST);
   if (al < 1) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
   gl.drawElements(gl.TRIANGLES, ni, gl.UNSIGNED_INT, 0);
@@ -328,7 +350,7 @@ function techSpecs() {
 const SC = { spec: null, t: 0, live: [], evi: 0, dur: 0, ended: false, seed: 500 };
 async function scLoad(spec) {
   const files = new Set(spec.events.filter(e => e.fx).map(e => e.fx));
-  for (const f of files) await loadDef(f);
+  for (const f of files) { await loadDef(f); const q = qfxName(f, 'quantum'); if (q !== f && Z.look === 'quantum') await loadDef(q); }
   const anims = new Set(); for (const z of spec.zeds) for (const s of z.segs) anims.add(s.anim);
   for (const a of anims) await zLoadAnim(a);
   let dur = 0;
@@ -348,7 +370,7 @@ function scApply(L, t, first) {
 }
 function scEvent(ev) {
   if (ev.stop) { for (let i = SC.live.length - 1; i >= 0; i--) { const L = SC.live[i]; if (L.ev.fx === ev.stop) { if (ev.kill) { L.fx.release(); SC.live.splice(i, 1); } else L.fx.ending = true; } } return; }
-  const def = RES.defs[ev.fx]; if (!def) return;
+  const qn = qfxName(ev.fx, Z.look), def = RES.defs[qn] || RES.defs[ev.fx]; if (!def) return; if (qn !== ev.fx && !RES.defs[qn]) loadDef(qn); /* 외형 = 양자면 양자 이펙트(처음 고른 직후엔 불러오는 동안 지금 것) */
   const fx = new Fx(def, ++SC.seed); const L = { fx, ev, mode: ev.mode };
   SC.live.push(L); scApply(L, SC.t, true);
 }

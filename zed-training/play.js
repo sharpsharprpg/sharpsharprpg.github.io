@@ -96,6 +96,7 @@ async function playEnter() {
     try {
       if (!PL.loading) PL.loading = (async () => {
         for (const f of PL_FX) await loadDef(f);
+        if (plLook('P') === 'quantum' || plLook('A') === 'quantum') setTimeout(plQfxLoad, 1500); /* 웹: 시작을 늦추지 않게 뒤에서 받음(그동안은 지금 이펙트) */
         for (const a of PL_ANIM) await zLoadAnim(a);
         for (const a of PL_SEAM_CLIPS) if (Z.index[a]) await zLoadAnim(a);
         plReset(); PL.ready = true;
@@ -282,9 +283,12 @@ function plPending() {
 // ---------------------------------------------------------------- 효과·일정
 function plAt(sec, fn) { const z = PL.cur; PL.sched.push({ t: sec, fn: z && z !== PL.zp ? () => plRun(z, fn) : fn }); PL.sched.sort((a, b) => a.t - b.t); }
 function plFx(name, mode, a, fyaw, owner) {
-  const def = RES.defs && RES.defs[name]; if (!def) return null;
+  const qn = qfxName(name, plLook(PL.cur && PL.cur === PL.za ? 'A' : 'P')); if (qn !== name && !(RES.defs && RES.defs[qn])) plQfxLoad(); /* 12-22 쓰는 제드 외형이 양자면 양자 이펙트 */
+  const def = RES.defs && (RES.defs[qn] || RES.defs[name]); if (!def) return null;
   const fx = new Fx(def, ++PL.seed), L = { fx, name, mode, a, fyaw, owner }; PL.fxs.push(L); plAnchor(L, true); return L;
 }
+let plQfxP = null;
+function plQfxLoad() { return plQfxP || (plQfxP = (async () => { const q = [...QFX], w = async () => { while (q.length) { const n = q.shift(); try { await loadDef('q68_' + n); } catch (e) { ERRS.push('q68 ' + n + ' ' + e); } } }; await loadDef('q68_' + q.shift()); await Promise.all([w(), w(), w(), w()]); })()); }
 function plAnchor(L, first) {
   const fx = L.fx; if (fx.ending && !first) return;
   if (L.mode === 'on' || first) {
@@ -431,7 +435,7 @@ function plStepShots(dt) {
       if (!plSegBox(p0, p1, [d.x - 0.3 - 1.1, -0.5, d.z - 0.3 - 1.1], [d.x + 0.3 + 1.1, 1.8 + 0.5, d.z + 0.3 + 1.1])) continue; // 대상 상자 inflate(1.1, 0.5, 1.1)
       s.hits.add(d.id); const first = s.pierced === 0; s.pierced++; d.flash = PL.t; d.hits++; if (!d.zed && typeof PLI !== 'undefined') PLI.dummy(d, own.me, PL.dm.q * (first ? 1 : 0.6), 'Q', s.icid); // 12-19 허수아비도 아이템 처리
       const q = PL.qHit[d.id], twice = q && q.cid === s.cid && PL.t - q.t <= 2.0; PL.qHit[d.id] = { cid: s.cid, t: PL.t };
-      plFx(twice ? 'q_tar_double' : 'q_tar', 'hit', plAtPos(d.x, 0.9, d.z, s.yaw), false, null);
+      plRun(own, () => plFx(twice ? 'q_tar_double' : 'q_tar', 'hit', plAtPos(d.x, 0.9, d.z, s.yaw), false, null)); /* 12-22 쏜 제드의 외형을 따름 */
       if (mine) plRecPush({ r: 'Q_hit', first, twice: !!twice, pierced: s.pierced }, d, null);
       const qOk = d.zed && plDmg(d, own.me, PL.dm.q * (first ? 1 : 0.6), true, 'Q', s.icid); if (qOk && own.ai) own.ai.event({ type: 'landed', skill: 'Q', onTarget: true, targetId: 0 });
       if (qOk && PL.duel && PL.duel.rcdQ) { if (own.ai) own.ai.event({ type: 'rcd', ticks: 100 }); else if (own === PL.zp) PL.cd.R = Math.max(PL.t, PL.cd.R - 5); } /* 12-20 사용자 "마크 인게임 규칙: 표창 1개 적중마다(그림자 표창 따로) R 쿨 5초 감소, 학습에도, 3D 룸엔 안 넣음": 자기 대전(selfplay_m 의 D.rcdQ)에서만 */
@@ -908,14 +912,15 @@ function playDraw() {
   const g = plMouseGround(); if (g) circle(g.x, g.z, 0.25, [0.8, 0.85, 1, 1]);
   plLines(v);
   const zs = parseFloat($('zedScale').value) || 1, bind = $('bindCk').checked, zOn = $('zedCk').checked, sOn = $('shadowCk').checked;
+  const lkP = plLook('P'), lkA = plLook('A'); /* 12-22 외형 */
   const drawZ = (rec, t, x, z, yaw, extra) => zDraw(Object.assign({ rec: bind ? null : rec, t, x, y: 0, z, yaw, scale: zs }, extra || {}), VP);
-  if (zOn && !m.hidden) { const q = plClipRec(m); if (q) drawZ(q.rec, q.t, m.x, m.z, m.yaw); }
-  const drawSh = list => { for (const s of list) { const st = plShState(s); if (!st.vis || st.alpha <= 0.003) continue; const q = plSeg(s.segs, PL.t); if (q) drawZ(q.rec, q.t, st.x, st.z, st.yaw, { skin: st.skin, alpha: st.alpha }); } };
+  if (zOn && !m.hidden) { const q = plClipRec(m); if (q) drawZ(q.rec, q.t, m.x, m.z, m.yaw, { look: lkP }); }
+  const drawSh = (list, look) => { for (const s of list) { const st = plShState(s); if (!st.vis || st.alpha <= 0.003) continue; const q = plSeg(s.segs, PL.t); if (q) drawZ(q.rec, q.t, st.x, st.z, st.yaw, { skin: st.skin, alpha: st.alpha, look }); } };
   if (zOn && $('humanCk').checked && Z.recs.idle) for (const d of PL.dummies) { // 12-19 사용자 "허수아비들 제드로 표현해": 대기 동작 제드, 내 제드를 바라봄, 맞으면 밝게
-    const hot = PL.t - d.flash < 0.2; drawZ(Object.assign({}, Z.recs.idle, { loop: true }), PL.t + d.id * 0.7, d.x, d.z, FACE(m.x - d.x, m.z - d.z), { tint: hot ? 1.9 : d.mark ? 1.35 : 1 });
+    const hot = PL.t - d.flash < 0.2; drawZ(Object.assign({}, Z.recs.idle, { loop: true }), PL.t + d.id * 0.7, d.x, d.z, FACE(m.x - d.x, m.z - d.z), { tint: hot ? 1.9 : d.mark ? 1.35 : 1, look: 'base' });
   }
-  if (PL.za && zOn && !PL.za.me.hidden) { const am = PL.za.me, q = plClipRec(am); if (q) drawZ(q.rec, q.t, am.x, am.z, am.yaw); } // AI 제드(일반 제드 모델)
-  if (sOn) { drawSh(PL.zp.shadows === PL.shadows ? PL.shadows : PL.zp.shadows); if (PL.za) drawSh(PL.za.shadows); }
+  if (PL.za && zOn && !PL.za.me.hidden) { const am = PL.za.me, q = plClipRec(am); if (q) drawZ(q.rec, q.t, am.x, am.z, am.yaw, { look: lkA }); } // AI 제드(일반 제드 모델)
+  if (sOn) { drawSh(PL.zp.shadows === PL.shadows ? PL.shadows : PL.zp.shadows, lkP); if (PL.za) drawSh(PL.za.shadows, lkA); }
   for (const f of PL.fxs) drawFx(f.fx, V, VP);
   const cur = m.act ? m.act.type : m.moving ? PL_TIER[m.tier].k : m.clip.name;
   let live = 0; for (const f of PL.fxs) live += f.fx.liveCount();
@@ -1233,6 +1238,15 @@ function plDuelApply() {
   try { localStorage.setItem('zedPlayDuel', JSON.stringify({ diff: D.diff, keep: D.keep, hp: D.hp, hpP: D.hpP, cdrA: D.cdrA, noFz: D.noFz })); } catch (e) { }
   plRecStop(); plRepStop(); plReset(); plDuelSync();
 }
+/* 12-22 사용자: 난이도별 제드 외형. AI 제드 = 자동(난이도·룬), 내 제드 = 기본이 처음 값. 고른 값은 이 브라우저에 기억 */
+const PL_LOOK = { P: 'base', A: 'auto' };
+try { const j = JSON.parse(localStorage.getItem('zedPlayLook') || 'null'); if (j) for (const k of ['P', 'A']) if (j[k] === 'auto' || Z_LOOKS.some(x => x[0] === j[k])) PL_LOOK[k] = j[k]; } catch (e) { }
+function plLook(k) { return PL_LOOK[k] !== 'auto' ? PL_LOOK[k] : zLookFor(PL.duel.diff, typeof PLI !== 'undefined' && PLI.opt ? PLI.opt[k] : 'none'); }
+function plLookRow(k) {
+  const l = document.createElement('label'), s = document.createElement('select'); l.className = 'pf'; l.title = '난이도에 맞춤: 난이도 3 은 양자 은하계 학살자, 나머지는 기본'; l.innerHTML = '<span>외형</span>'; s.id = 'plLook' + k; s.style.width = '150px';
+  for (const [v, t] of [['auto', '난이도에 맞춤'], ...Z_LOOKS]) s.add(new Option(t, v)); s.value = PL_LOOK[k]; l.appendChild(s);
+  s.addEventListener('change', () => { PL_LOOK[k] = s.value; if (plLook(k) === 'quantum') plQfxLoad(); try { localStorage.setItem('zedPlayLook', JSON.stringify(PL_LOOK)); } catch (e) { } s.blur(); }); s.addEventListener('keydown', e => e.stopPropagation()); return l;
+}
 function plDuelBuildUI(opt, cv) {
   const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid #2c3350;padding-top:4px;margin-top:2px';
   row.innerHTML = '<label style="display:none"><input type="checkbox" id="plDuel"></label>' + /* 켜고 끄는 건 「대결 시작」 버튼이 함 */
@@ -1264,7 +1278,7 @@ function plOptLayout(opt, hd, fb, ch) {
   const cards = mk('div', 'oCards'), me = mk('div', 'oCard'), ai = U.ai = mk('div', 'oCard foe'); me.appendChild(mk('b', '', '내 제드')); ai.appendChild(mk('b', '', 'AI 제드')); cards.append(me, ai);
   const iw = $$('plItemUI'), iP = $$('plItP'), iA = $$('plItA'); if (iP) me.appendChild(iP); if (iA) ai.appendChild(iA);
   U.hpP = lab('plDuelHpP'); U.hpA = lab('plDuelHp'); U.armP = $$('plArmP') && lab('plArmP'); U.armA = $$('plArmA') && lab('plArmA');
-  me.append(U.hpP); if (U.armP) me.append(U.armP); me.append(lab('plCdr'), lab('plAs'), lab('plRank'));
+  me.append(plLookRow('P')); ai.append(plLookRow('A')); me.append(U.hpP); if (U.armP) me.append(U.armP); me.append(lab('plCdr'), lab('plAs'), lab('plRank'));
   U.aiEnd = lab('plDuelCdrA'); ai.append(U.aiEnd, lab('plDuelDiff'), lab('plDuelNoFz'), lab('plDuelKeep'));
   const go = U.go = mk('button', 'oGo');
   const sec = (id, t) => { const d = mk('details'), s = mk('summary', '', t), b = mk('div', 'oIn'); d.append(s, b); try { d.open = localStorage.getItem('plOptSec_' + id) === '1'; } catch (_) {} d.addEventListener('toggle', () => { try { localStorage.setItem('plOptSec_' + id, d.open ? '1' : '0'); } catch (_) {} }); s.addEventListener('click', () => setTimeout(() => s.blur(), 0)); return [d, b]; };
