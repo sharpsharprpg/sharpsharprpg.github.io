@@ -1,0 +1,109 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SHARPSHARP RPG 2.0 BETA (진행 중) 패치노트</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><style>
+:root{color-scheme:dark;--ink:#15170f;--panel:#1d2016;--panel-2:#262a1c;--line:#3a3f2c;--line-soft:#282c1c;
+--paper:#ece7d6;--paper-dim:#a29c81;--paper-faint:#6f6a53;--brass:#c7a233;--brass-dim:#8a6f22;--stamp:#c9622a;
+--font:'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif}
+*{box-sizing:border-box}html,body{background:var(--ink);margin:0}html body *{font-family:var(--font)}
+body{color:var(--paper);font-size:15px;line-height:1.7;font-variant-numeric:tabular-nums}
+.wrap{max-width:860px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-left,0px)) 64px max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.top a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--brass-dim);background:var(--panel);
+color:var(--brass);text-decoration:none;font-weight:600}
+.top a:hover{border-color:var(--stamp)}
+h1{font-size:26px;line-height:1.3;margin:0 0 6px}
+.meta{color:var(--paper-faint);font-size:13px;margin-bottom:18px}
+.lead{border-left:3px solid var(--brass);padding:8px 14px;background:var(--panel);margin:0 0 22px}
+h2{font-size:18px;color:var(--brass);margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:15px;color:var(--paper);margin:18px 0 6px}
+ul{margin:0;padding-left:20px}li{margin:4px 0}li::marker{color:var(--brass-dim)}
+p{margin:0 0 12px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+nav.toc a{font-size:13px;color:var(--paper-dim);text-decoration:none;border:1px solid var(--line);padding:4px 10px;white-space:nowrap}
+nav.toc a:hover{color:var(--paper);border-color:var(--brass-dim)}
+.list{display:flex;flex-direction:column;gap:10px}
+a.item{display:block;border:1px solid var(--line);background:var(--panel);padding:14px 16px;text-decoration:none;color:inherit}
+a.item:hover{border-color:var(--stamp);background:var(--panel-2)}
+a.item b{font-size:17px;display:block}a.item span{color:var(--paper-faint);font-size:13px}
+a.item i{font-style:normal;display:block;color:var(--paper-dim);font-size:14px;margin-top:4px}
+
+.pn-search{display:flex;align-items:center;gap:10px;margin:0 0 18px}
+.pn-search input{flex:1;min-width:0;min-height:44px;padding:0 14px;background:var(--panel);border:1px solid var(--line);color:var(--paper);font-size:15px}
+.pn-search input:focus{outline:none;border-color:var(--brass-dim)}
+#pnqn{color:var(--paper-faint);font-size:13px;white-space:nowrap}
+#pnres:empty{display:none}#pnres{border:1px solid var(--line);background:var(--panel);padding:8px 14px;margin:-8px 0 18px}
+#pnres a{display:block;color:var(--paper);text-decoration:none;padding:6px 0;border-bottom:1px solid var(--line-soft)}
+#pnres a:last-child{border-bottom:0}#pnres a span{color:var(--brass);font-size:13px;margin-right:8px;white-space:nowrap}
+#pntoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--brass);
+color:var(--brass);padding:10px 18px;font-weight:600;z-index:9}
+li:last-of-type{border-bottom:0}
+.pn-hide{display:none!important}
+</style><!--ss-theme--><style id="ss-theme-css">
+html[data-ss-theme=arona]{--ink:#eaf4fb;--panel:#ffffff;--panel-2:#dcecf8;--panel-3:#cde2f2;--line:#9fc3de;--line-soft:#c9dfef;--paper:#132a3d;--paper-dim:#3f5f78;--paper-faint:#6f8aa2;--stamp:#1a86cf;--stamp-dim:#7fb9e2;--stamp-glow:rgba(26,134,207,.14);--brass:#b0790c;--brass-dim:#d9b56a;--steel:#4a6b7e;--ok:#4b7a27;--danger:#b5402a;--blood:#a8352d;--water:#2f7fa3;--water-dim:#9cc7da;--bad:#b5402a;--neutral:#3f5f78;--r-silver:#5f6472;--r-silver-dim:#aab0bd;--r-gold:#a8760c;--r-gold-dim:#dcc07a;--r-diamond:#14837c;--r-diamond-dim:#8fd0cb;color-scheme:light}
+html[data-ss-theme=plana]{--ink:#0e1024;--panel:#161937;--panel-2:#1e2246;--panel-3:#262b56;--line:#363b70;--line-soft:#22264b;--paper:#e7e7f6;--paper-dim:#a4a6cb;--paper-faint:#6d7099;--stamp:#8f7ff7;--stamp-dim:#4f45a3;--stamp-glow:rgba(143,127,247,.18);--brass:#c4b5ff;--brass-dim:#6c61b5;--steel:#9aa6cc;--ok:#8fb77a;--danger:#e0705a;--bad:#e0705a;--neutral:#a4a6cb;--blood:#d35a5a;--water:#6fa3d8;--water-dim:#2f4f80;color-scheme:dark}
+html[data-ss-theme] body{background-color:var(--ink)!important;color:var(--paper)}
+#ss-theme-btn{position:fixed;right:12px;bottom:52px;z-index:70;font:600 12px 'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif;padding:6px 11px;border-radius:999px;border:1px solid var(--line,#3a3f2c);background:var(--panel,#1d2016);color:var(--paper,#ece7d6);cursor:pointer;opacity:.88;white-space:nowrap}
+#ss-theme-btn:hover{opacity:1;border-color:var(--stamp,#c9622a)}
+@media print{#ss-theme-btn{display:none}}
+</style><script id="ss-theme-js">(function(){
+var K='ss_wiki_theme',L=['','arona','plana'],T={ko:['테마','기본','아로나','프라나','누를 때마다 기본 → 아로나(밝은 하늘색) → 프라나(어두운 남색)'],en:['Theme','Default','Arona','Plana','Click to cycle: Default → Arona (light sky blue) → Plana (dark indigo)'],ja:['テーマ','標準','アロナ','プラナ','押すたびに 標準 → アロナ(明るい水色) → プラナ(暗い藍色)']},d=document.documentElement,mo=null,q=false,pend=[];
+function g(){try{var v=localStorage.getItem(K)||'';return L.indexOf(v)<0?'':v}catch(e){return''}}
+function rgb(c){var m=c&&c.match(/[\d.]+/g);return m?m.map(Number):null}
+function lum(a){return(.2126*a[0]+.7152*a[1]+.0722*a[2])/255}
+function bgOf(el){for(var e=el;e&&e.nodeType===1;e=e.parentElement){var cs=getComputedStyle(e);if(cs.backgroundImage&&cs.backgroundImage!=='none'&&e!==document.body)return[0,0,0];var b=rgb(cs.backgroundColor);if(b&&(b.length<4||b[3]>.5))return b}return rgb(getComputedStyle(document.body).backgroundColor)||[255,255,255]}
+function dark(a){var r=a[0]/255,g2=a[1]/255,b=a[2]/255,mx=Math.max(r,g2,b),mn=Math.min(r,g2,b),l=(mx+mn)/2,s=mx===mn?0:(l>.5?(mx-mn)/(2-mx-mn):(mx-mn)/(mx+mn)),h=0;if(mx!==mn){h=mx===r?(g2-b)/(mx-mn)+(g2<b?6:0):mx===g2?(b-r)/(mx-mn)+2:(r-g2)/(mx-mn)+4;h*=60}if(s<.15)return'var(--paper)';return'hsl('+Math.round(h)+','+Math.round(Math.max(s,.45)*100)+'%,'+Math.round(Math.min(l,.36)*100)+'%)'}
+function hx(v){v=(v||'').trim();var m=v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);if(m){var h=m[1];if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}return/^rgba?\(/i.test(v)?rgb(v):null}
+function fix(root){if(d.getAttribute('data-ss-theme')!=='arona'||!root||root.nodeType!==1)return;var els=[root].concat(Array.prototype.slice.call(root.querySelectorAll('*'),0,20000));for(var i=0;i<els.length;i++){var e=els[i];if(e.hasAttribute('data-ss-oc')||e.id==='ss-theme-btn'||!e.style||!e.style.length)continue;var o={},bg=null;for(var j=0;j<e.style.length;j++){var k=e.style[j];if(k!=='color'&&k.indexOf('--')!==0)continue;var c=hx(e.style.getPropertyValue(k));if(!c||lum(c)<.42)continue;if(bg===null)bg=lum(bgOf(e));if(bg<.5)break;o[k]=e.style.getPropertyValue(k)}var ks=Object.keys(o);if(!ks.length)continue;e.setAttribute('data-ss-oc',JSON.stringify(o));for(j=0;j<ks.length;j++)e.style.setProperty(ks[j],dark(hx(o[ks[j]])))}}
+function unfix(){var els=document.querySelectorAll('[data-ss-oc]');for(var i=0;i<els.length;i++){try{var o=JSON.parse(els[i].getAttribute('data-ss-oc'));for(var k in o)els[i].style.setProperty(k,o[k])}catch(x){}els[i].removeAttribute('data-ss-oc')}}
+function sched(ms){for(var i=0;i<ms.length;i++)for(var j=0;j<ms[i].addedNodes.length;j++){var n=ms[i].addedNodes[j];pend.push(n.nodeType===1?n:n.parentElement)}if(q)return;q=true;requestAnimationFrame(function(){q=false;var p=pend;pend=[];for(var k=0;k<p.length;k++)if(p[k]&&p[k].isConnected)fix(p[k])})}
+function a(v){if(v)d.setAttribute('data-ss-theme',v);else d.removeAttribute('data-ss-theme');unfix();if(v==='arona'&&document.body){setTimeout(function(){fix(document.body)},250);if(!mo){mo=new MutationObserver(sched);mo.observe(document.body,{childList:true,subtree:true})}}else if(mo){mo.disconnect();mo=null}lab()}
+function lab(){var b=document.getElementById('ss-theme-btn');if(!b)return;var l='ko';try{l=localStorage.getItem('sharpsharp_wiki_lang')||'ko'}catch(e){}var w=T[l]||T.ko,v=g();b.textContent=w[0]+': '+w[1+L.indexOf(v)];b.title=w[4]}
+if(g())d.setAttribute('data-ss-theme',g());
+function m(){if(!document.getElementById('ss-theme-btn')){var b=document.createElement('button');b.id='ss-theme-btn';b.type='button';b.className='i18n-skip';b.onclick=function(){var v=L[(L.indexOf(g())+1)%L.length];try{localStorage.setItem(K,v)}catch(e){}a(v)};document.body.appendChild(b)}a(g())}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',m);else m();
+document.addEventListener('click',function(){setTimeout(lab,0)},true);window.addEventListener('storage',function(e){if(e.key===K)a(g());else if(e.key==='sharpsharp_wiki_lang')lab()})})();</script><!--/ss-theme--></head><body><div class="wrap"><div class="top"><a href="../">← 패치노트 목록</a><a href="https://sharpsharprpg.github.io/hub/">위키 모음</a></div><div class="pn-search"><input type="search" id="pnq" placeholder="패치노트 검색" autocomplete="off" aria-label="패치노트 검색"><span id="pnqn"></span></div><div id="pnres"></div><div id="pntoast" hidden></div><h1>SHARPSHARP RPG 2.0 BETA (진행 중) 패치노트</h1><div class="meta">12-12 ~ 12-22</div><p class="lead">이번 업데이트에서는 어두운 곳에서 창을 열면 가진 불빛으로 비춰 보는 '과몰입 UI'가 생겼고, 몹이 눈에 보이는 몸 그대로 맞게 되었습니다. 총소리는 거리와 방향이 느껴지도록 바뀌었습니다. 증강이 7개에서 멈추던 문제를 고쳤고, 무기 레벨링과 보스 서열 퀘스트도 손봤습니다.</p><nav class="toc"><a href="#s1">과몰입 UI</a><a href="#s2">맞는 부위</a><a href="#s3">총기</a><a href="#s4">전투 게이지</a><a href="#s5">무기 레벨링</a><a href="#s6">보스·몬스터</a><a href="#s7">증강·퀘스트</a><a href="#s8">구름·화면</a><a href="#s9">탐험</a><a href="#s10">제작·생활</a><a href="#s11">성능</a><a href="#s12">POTATO 판</a></nav><div class="pn-body"><section><h2 id="s1">과몰입 UI</h2><div class="sub"><ul><li>어두운 곳에서 인벤토리나 상자 같은 창을 열면, 주변이 어두운 만큼 창도 어두워집니다. 하늘이 열린 지상에서는 평소처럼 보입니다.</li><li>횃불이나 랜턴을 가지고 있으면 내 팔이 그 불빛을 들고 커서 주변을 비춥니다. 왼손, 장신구, 인벤토리, 배낭 순서로 찾습니다.</li><li>배터리가 남은 손전등이 있으면 손전등을 먼저 꺼내 켭니다. 이때는 배터리가 닳지 않습니다.</li><li>빛의 색은 광원마다 다릅니다. 영혼 횃불은 파랗고 레드스톤 횃불은 붉으며, 색이 있는 랜턴과 조명은 그 색으로 비춥니다.</li><li>네더의 별, 블레이즈 막대처럼 빛날 만한 아이템도 약한 빛을 냅니다. 마법이 부여된 아이템과 갑옷은 보랏빛으로 빛납니다.</li><li>검이나 곡괭이 같은 도구는 손잡이를 쥐고 들며, 들고 있는 것이 바뀌면 손을 넣었다가 새로 꺼냅니다. 빛 속에는 먼지가 떠다닙니다.</li><li>하드코어 옵션을 켜면 광원 없이 맨손일 때 창이 거의 보이지 않습니다.</li><li>싯딤의 상자 '인터페이스 설정'의 '과몰입 UI'에서 켜고 끌 수 있습니다. 모드 설정의 '손·빛 편집' 화면에서는 쥐는 자세와 빛의 모양, 색, 밝기를 바꿀 수 있습니다.</li></ul></div></section>
+<section><h2 id="s2">맞는 부위</h2><div class="sub"><ul><li>몹이 눈에 보이는 몸 그대로 맞습니다. 전에는 몸을 둘러싼 네모난 상자를 기준으로 맞았습니다.</li><li>총알뿐 아니라 화살, 마법, 근접 공격에도 적용됩니다. 플레이어와 일부 몹은 전과 같은 방식으로 맞습니다.</li></ul></div></section>
+<section><h2 id="s3">총기</h2><div class="sub"><h3>소리</h3><ul><li>다른 플레이어의 총소리가 어느 방향에서 나는지 들립니다. 위에서 나는 소리는 가볍게, 아래에서 나는 소리는 둔하게 들립니다.</li><li>멀리서 쏜 총소리는 늦게 도착하고, 멀수록 울림이 길어집니다.</li><li>총소리가 들리는 거리가 탄에 따라 다릅니다. 권총탄은 약 300블록, 소총탄은 500~600블록, 대구경 저격탄은 약 700블록까지 들립니다. 소음기를 달면 그 절반 아래로 줄어듭니다.</li><li>폭발 소리는 폭발이 클수록 멀리까지 들립니다. 큰 폭발은 약 400블록까지 들립니다.</li><li>다른 플레이어의 발소리도 어느 방향에서 나는지 들립니다. 발소리가 들리는 거리는 16블록에서 50블록으로 늘었습니다.</li></ul></div><div class="sub"><h3>열과 연기</h3><ul><li>소음기뿐 아니라 제동기와 소염기 같은 총구 장치도 오래 쏘면 붉게 달아오릅니다. 달아오른 총구 장치는 식을 때까지 뗄 수 없습니다.</li><li>미니건처럼 과열되는 총은 열 게이지에 맞춰 붉어집니다. 플라스틱이나 나무로 된 부분은 붉어지지 않습니다.</li><li>달아오른 총구 위로 아지랑이가 피어오릅니다.</li><li>총구와 탄피 배출구의 연기를 다듬었습니다. 연기가 빠르게 뿜어져 나오다 퍼지고, 섬광과 손전등 빛을 받아 밝아집니다.</li><li>비디오 설정의 '총기 효과'에서 달아오르는 범위와 연기의 짙기를 조절할 수 있습니다.</li></ul></div><div class="sub"><h3>조준경</h3><ul><li>볼텍스 AMG 조준경이 추가되었습니다. 7.25배와 4.25배를 바꿔 쓰고, 위쪽 도트는 1.25배입니다. 2티어 부품 작업대에서 VUDU 스코프와 같은 재료로 만듭니다.</li><li>보급형 ACOG 조준경과 SRO 미니 레드닷의 모습이 새로 바뀌었습니다. 배율과 제작법은 그대로입니다.</li><li>SRO 미니 레드닷은 연사할 때 조준점이 덜 흔들립니다.</li><li>XL50 열화상 조준경은 8배, REAP 열화상 조준경은 4배로 배율이 고정됩니다.</li><li>열화상 화면에 달궈진 총열과 총구의 연기, 화염이 보입니다.</li><li>배율 조준경 안에 내 총의 앞부분이 함께 보입니다.</li><li>크리스 벡터 .45와 크리스 벡터 9는 레이저를 윗부분 대신 왼쪽 옆면에 답니다.</li></ul></div><div class="sub"><h3>반동·탄퍼짐</h3><ul><li>M249: 수평 반동이 원래의 절반 아래로 줄었습니다.</li><li>K2, K2C1: 수평 반동 40% 감소.</li><li>갈릴 ACE-32: 수평 반동 20% 추가 감소.</li><li>권총 23정과 2011 아킴보는 조준하지 않고 쏘면 탄이 전보다 더 퍼집니다.</li><li>M4A1을 정조준하고 쏠 때 총이 눈앞까지 당겨져 조준경이 뚫려 보이던 문제를 고쳤습니다.</li><li>MPX와 타란 택티컬 MPX를 정조준하고 연사할 때 총구가 들리던 문제를 고쳤습니다.</li></ul></div><div class="sub"><h3>장전·꺼내기</h3><ul><li>장전 동작이 끝나기 전에 쏠 수 있거나, 동작이 끝났는데도 쏠 수 없던 총 20여 정의 시간을 동작에 맞췄습니다. 총에 따라 장전이나 꺼내는 시간이 전보다 길어지거나 짧아집니다.</li><li>구식 산탄 엽총: 빈 총 장전 3초 → 4.07초.</li><li>AW50: 빈 총 장전 4.96초 → 5.27초.</li><li>드라구노프 SVD: 꺼내기 0.48초 → 0.96초, 빈 총 장전 2.84초 → 3.27초, 탄이 남았을 때 장전 2.19초 → 2.83초.</li><li>G45, G19, M1911, OTS-33과 전술방패는 꺼내는 데 최소 0.22초가 걸립니다.</li><li>HK416C, MK18, M4A1, M16A4, SCAR-L에 대용량 탄창을 달면 탄창이 총에 파묻히거나 떠 보이던 문제를 고쳤습니다. 뒤의 세 총은 하부 총기를 달았을 때의 문제입니다.</li></ul></div><div class="sub"><h3>그 밖의 총기 수정</h3><ul><li>몸을 기울인 채 쏠 때 총알이 조준한 곳으로 나가지 않던 문제를 고쳤습니다.</li><li>3인칭에서 등이나 몸에 멘 총과 겉날개가 기울인 몸을 따라 움직입니다.</li><li>총구에서 튀는 불똥이 주변을 주황빛으로 살짝 비춥니다. 어두울 때 잘 보입니다.</li></ul></div></section>
+<section><h2 id="s4">전투 게이지</h2><div class="sub"><ul><li>태양의 특수 공격 타이밍 막대와 나폴레옹의 탄창 막대가 생겼습니다. 탄창 막대는 장전된 탄 6칸을 보여 주고, 과장전은 빨간색으로 표시합니다.</li><li>태양의 특수 공격 타이밍 문양이 보이지 않던 문제를 고쳤습니다. 화면 가운데 체력 바 위에 나옵니다.</li><li>낫의 혈력, 고주파 무라사마와 HF-블레이드의 남은 베기 횟수, 파멸의 남은 시간이 막대로 보입니다.</li><li>무기 스킬의 재사용 대기시간이 막대로 보입니다.</li><li>고문과 불굴 막대에 단계 눈금이 생겼습니다.</li><li>근접 공격을 할 때 화면을 가리던 하트와 치명타 입자를 숨겼습니다.</li></ul></div></section>
+<section><h2 id="s5">무기 레벨링</h2><div class="sub"><ul><li>레벨이 오르지 않던 무기 41개도 이제 레벨이 오릅니다. 시록의 건틀릿, 모래 대포, 핸드캐논, 광선총, 펄서건, 다트 발사기, 얼음 칼, 암울한 열쇠, 강화된 단검 등입니다.</li><li>근접 무기가 쏘는 검기나 투사체로 맞히거나 처치해도 그 무기에 경험치가 들어갑니다.</li><li>강화된 시리즈 무기, 원거리 무기, 마법 지팡이와 주문서에도 추억 추출 인장과 추억 결정을 쓸 수 있습니다.</li><li>무기 레벨 피해 보너스는 이제 무기로 직접 때리거나 쏜 피해에만 붙습니다. 전에는 출혈, 추가 화염·냉기, 폭발, 가시, 주문 피해에도 따로 더해졌습니다.</li></ul></div></section>
+<section><h2 id="s6">보스·몬스터</h2><div class="sub"><ul><li>하빈저: 체력이 10,000에서 50,000으로 늘었습니다. 새로 나오는 하빈저부터 적용됩니다.</li><li>돌연변이 몬스터가 더 이상 지형을 부수거나 불, 눈, 모래로 바꾸지 않습니다. 공격 피해와 연출은 그대로입니다.</li><li>신성한 전차 아자젤의 보상 통에서 샘슨의 미로 나침반이 나오지 않던 문제를 고쳤습니다. 이미 열어 본 통에는 추가되지 않습니다.</li><li>보스 영지에 다시 들어가면 매번 원래 모습으로 복원됩니다. 전에는 게임을 끄지 않고 세계를 다시 열면 복원되지 않았습니다.</li><li>룬: 감전의 번개가 큰 몹일수록 굵게 떨어집니다.</li></ul></div></section>
+<section><h2 id="s7">증강·퀘스트</h2><div class="sub"><ul><li>증강이 7개에서 멈추던 문제를 고쳤습니다. 이제 20개까지 받습니다. 처음에 3개를 받고, 4레벨부터는 1레벨마다 1개씩 받습니다.</li><li>이미 막혀 있던 사람은 접속하면 밀린 만큼 받습니다.</li><li>퀘스트 '강자들의 서열'을 보스를 만나는 순서대로 이어지는 나무 모양으로 다시 배치했습니다. 보스 처치 퀘스트도 더 넣었으며, 잠긴 칸 없이 아무 순서로나 깰 수 있습니다.</li><li>퀘스트북 열기 퀘스트는 확인 버튼을 누르면 완료됩니다. 이미 가진 책이 인식되지 않던 문제 때문입니다.</li></ul></div></section>
+<section><h2 id="s8">구름·화면</h2><div class="sub"><ul><li>해 질 녘에 구름 높이에서 하늘을 보면 구름이 가로로 잘린 듯 곧은 선이 보이던 문제를 고쳤습니다.</li><li>맑은 날 구름이 없는 곳에 그림자가 지던 문제와, 게임 창을 벗어나면 구름이 뭉개지던 문제를 고쳤습니다.</li><li>Luxium 설정에서 '구름 그림자'를 끄면 구름 그림자가 실제로 꺼집니다.</li><li>마법이 부여된 총과 갑옷이 설명 창과 인벤토리 캐릭터 그림에서 분홍색으로 덮이던 문제를 고쳤습니다.</li></ul></div></section>
+<section><h2 id="s9">탐험</h2><div class="sub"><ul><li>찾는 아이템이나 지도가 알려 준 구조물은 다른 구조물과 겹쳐 사라지지 않고 그 자리에 생깁니다. 새로 생성되는 지형부터 적용됩니다.</li><li>평원과 사바나, 숲에 나오던 큰 새장 모양의 조류 사육장이 더 이상 생기지 않습니다. 이미 만들어진 것은 남아 있습니다.</li></ul></div></section>
+<section><h2 id="s10">제작·생활</h2><div class="sub"><ul><li>방어구에서 온열·보온·냉각 코트를 떼면 코트를 돌려받습니다. 코트 9종 모두 붙이고 떼는 방법이 설명으로 나옵니다.</li><li>방어구와 방패의 내구도는 공격 한 번에 최대 50까지만 닳습니다.</li><li>맨손으로 물을 마시려면 이제 웅크린 채 우클릭해야 합니다. 머리가 물속에 있으면 마시지 않으므로, 물속에서 블록을 우클릭하다 물을 마시는 일이 없습니다. 이때 왼손의 횃불이 함께 놓이던 문제도 고쳤습니다.</li><li>찻주전자를 부수면 아무것도 나오지 않던 문제를 고쳤습니다.</li><li>용융 니켈, 리튬, 알루미늄, 미스릴 주괴 틀의 제작법을 JEI에서 채울 때 창이 깨지던 문제를 고쳤습니다.</li><li>신성한 강타의 안내서에 다른 주문 이름이 나오던 문제를 고쳤고, 안내서가 뜨지 않던 레벨링 무기에도 안내서를 연결했습니다.</li></ul></div></section>
+<section><h2 id="s11">성능</h2><div class="sub"><ul><li>새 땅을 만들 때 CPU 코어 여러 개를 함께 써서 더 빨리 만들어집니다.</li><li>새 땅을 불러올 때 먼 풍경을 그리는 기능(Distant Horizons)이 CPU를 계속 쓰던 문제를 고쳤습니다. 먼 풍경은 그대로입니다.</li><li>게임 시작과 월드 입장 때의 계산을 줄였습니다.</li></ul></div></section>
+<section><h2 id="s12">POTATO 판</h2><div class="sub"><ul><li>마법이 부여된 도구와 활, Simply Swords의 고유 무기 19종이 보라색과 검은색으로 깨져 보이던 문제를 고쳤습니다. 저사양용 POTATO 판에서만 생기던 문제이며, 다음에 나오는 POTATO 판부터 적용됩니다.</li></ul></div></section></div></div><script>
+(()=>{const H='f3c2010ea75a0e8f2cc50fedb6e51800c6b6f2574d1e87caf455d0fbbc5cbaca',SALT='jbQj3pliKm+NJyNHyQhajQ==',IT=250000,LS='pn_admin_key',TS='pn_toast';
+const q=document.getElementById('pnq'),qn=document.getElementById('pnqn'),res=document.getElementById('pnres'),toast=document.getElementById('pntoast');
+const enc=new TextEncoder(),b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const say=t=>{toast.textContent=t;toast.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>toast.hidden=true,1600)};
+async function sha(t){const d=await crypto.subtle.digest('SHA-256',enc.encode(t));return Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,'0')).join('')}
+async function derive(code){const k=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64(SALT),iterations:IT},k,256);
+ return btoa(String.fromCharCode(...new Uint8Array(bits)))}
+async function reveal(raw){let key;try{key=await crypto.subtle.importKey('raw',b64(raw),'AES-GCM',false,['decrypt'])}catch(e){return false}
+ let ok=0,bad=0;
+ for(const el of document.querySelectorAll('[data-ct]')){try{
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(el.dataset.iv)},key,b64(el.dataset.ct));const h=new TextDecoder().decode(pt);
+  if(el.classList.contains('pn-xi')){el.dataset.text=h}else{const t=document.createElement('template');t.innerHTML=h;el.replaceWith(t.content)}ok++
+ }catch(e){bad++}}
+ document.body.classList.add('pn-admin');return bad===0}
+let busy=false;
+async function check(){const v=q.value.trim().normalize('NFC').toLowerCase();if(!v||busy)return false;
+ if(await sha(v)!==H)return false;busy=true;q.value='';filter('');
+ try{if(localStorage.getItem(LS)){localStorage.removeItem(LS);sessionStorage.setItem(TS,'일반 모드');location.reload();return true}
+  const raw=await derive(v);try{localStorage.setItem(LS,raw)}catch(e){say('이 브라우저는 모드를 기억할 수 없습니다')}await reveal(raw);say('관리자 모드');filter('')}finally{busy=false}return true}
+function norm(s){return (s||'').toLowerCase()}
+function filter(v){v=norm(v.trim());
+ if(window.PN_INDEX){res.innerHTML='';qn.textContent='';if(!v)return;
+  const rows=PN_INDEX.slice();const adm=document.body.classList.contains('pn-admin');if(adm)rows.splice(0,rows.length,...rows.filter(r=>!r[3]));document.querySelectorAll('.pn-xi[data-text]').forEach(e=>rows.push([e.dataset.r,e.dataset.l,e.dataset.text]));
+  const hit=rows.filter(r=>norm(r[2]).includes(v));qn.textContent=hit.length+'건';
+  for(const r of hit.slice(0,80)){const a=document.createElement('a');a.href=r[0]+'/';const s=document.createElement('span');s.textContent=r[1];a.append(s,r[2]);res.append(a)}
+  return}
+ let n=0;document.querySelectorAll('main li, .pn-body li').forEach(li=>{const m=!v||norm(li.textContent).includes(v);li.classList.toggle('pn-hide',!m);if(m&&v)n++});
+ document.querySelectorAll('.pn-body .sub, .pn-body section').forEach(b=>{const any=b.querySelector('li:not(.pn-hide)')||(!v&&!b.querySelector('li'));b.classList.toggle('pn-hide',!any)});
+ qn.textContent=v?n+'건':''}
+q.addEventListener('input',async()=>{if(!(await check()))filter(q.value)});
+q.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+const t0=sessionStorage.getItem(TS);if(t0){sessionStorage.removeItem(TS);say(t0)}
+const raw=localStorage.getItem(LS);if(raw)reveal(raw).then(ok=>{if(!ok)localStorage.removeItem(LS)});
+})();
+</script><style>body{padding-bottom:64px}#pn-ed{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;border:1px solid #8a6f22;background:#15170f;font:600 13px "IBM Plex Sans KR","IBM Plex Sans",sans-serif;box-shadow:0 2px 10px #0008}#pn-ed a{padding:8px 13px;color:#a29c81;text-decoration:none;white-space:nowrap}#pn-ed a.on{background:#c7a233;color:#15170f}#pn-ed a:not(.on):hover{color:#ece7d6}</style><nav id="pn-ed" aria-label="판 전환"><a class="on" href="./">일반 판</a><a href="../2026-12-12-potato/?from=2026-12-22">POTATO 판</a></nav></body></html>
