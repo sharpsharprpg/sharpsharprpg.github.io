@@ -43,9 +43,9 @@ function zMesh(sk) {
   gl.bindVertexArray(null);
   return M;
 }
-// 난이도 3 = 양자, 나머지 = 기본(웹판). 게임 ZedBoss.syncLook 과 같은 규칙.
-const Z_LOOKS = [['base', '은하계 학살자(기본)'], ['quantum', '양자 은하계 학살자']];
-const zLookFor = (diff, rune) => diff >= 3 ? 'quantum' : 'base';
+// 난이도 1 = 기본, 2 = 감전 루비(붉은색)·정복자 진주(흰색), 3 = 양자. 게임 ZedBoss.syncLook 과 같은 규칙.
+const Z_LOOKS = [['base', '은하계 학살자(기본)'], ['ruby', '루비(붉은색)'], ['pearl', '진주(흰색)'], ['quantum', '양자 은하계 학살자']];
+const zLookFor = (diff, rune) => diff >= 3 ? 'quantum' : diff === 2 ? (rune === 'elec' ? 'ruby' : rune === 'conq' ? 'pearl' : 'base') : 'base';
 Z.look = 'base'; Z.lk = {};
 function zLook(n) { // 불러오는 중이거나 파일이 없으면 null(기본 외형으로 그림)
   if (!n || n === 'base' || !Z.ready) return null; const L = Z.lk[n]; if (L) return L.ok ? L : null;

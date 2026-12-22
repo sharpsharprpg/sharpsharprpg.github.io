@@ -1243,7 +1243,7 @@ const PL_LOOK = { P: 'base', A: 'auto' };
 try { const j = JSON.parse(localStorage.getItem('zedPlayLook') || 'null'); if (j) for (const k of ['P', 'A']) if (j[k] === 'auto' || Z_LOOKS.some(x => x[0] === j[k])) PL_LOOK[k] = j[k]; } catch (e) { }
 function plLook(k) { return PL_LOOK[k] !== 'auto' ? PL_LOOK[k] : zLookFor(PL.duel.diff, typeof PLI !== 'undefined' && PLI.opt ? PLI.opt[k] : 'none'); }
 function plLookRow(k) {
-  const l = document.createElement('label'), s = document.createElement('select'); l.className = 'pf'; l.title = '난이도에 맞춤: 난이도 3 은 양자 은하계 학살자, 나머지는 기본'; l.innerHTML = '<span>외형</span>'; s.id = 'plLook' + k; s.style.width = '150px';
+  const l = document.createElement('label'), s = document.createElement('select'); l.className = 'pf'; l.title = '난이도에 맞춤: 1 기본 / 2 감전은 붉은색, 정복자는 흰색 / 3 양자 은하계 학살자'; l.innerHTML = '<span style="font-weight:700;color:#fff">스킨</span>'; s.id = 'plLook' + k; s.style.width = '150px';
   for (const [v, t] of [['auto', '난이도에 맞춤'], ...Z_LOOKS]) s.add(new Option(t, v)); s.value = PL_LOOK[k]; l.appendChild(s);
   s.addEventListener('change', () => { PL_LOOK[k] = s.value; if (plLook(k) === 'quantum') plQfxLoad(); try { localStorage.setItem('zedPlayLook', JSON.stringify(PL_LOOK)); } catch (e) { } s.blur(); }); s.addEventListener('keydown', e => e.stopPropagation()); return l;
 }
@@ -1275,10 +1275,10 @@ function plOptLayout(opt, hd, fb, ch) {
   document.head.appendChild(st);
   const U = PL.optUi = { opt }; PL.uiAi = PL.duel.on;
   const mode = mk('div', 'oMode'), bD = U.bD = mk('button', '', '허수아비 연습'), bA = U.bA = mk('button', '', 'AI 상대'); mode.append(bD, bA);
-  const cards = mk('div', 'oCards'), me = mk('div', 'oCard'), ai = U.ai = mk('div', 'oCard foe'); me.appendChild(mk('b', '', '내 제드')); ai.appendChild(mk('b', '', 'AI 제드')); cards.append(me, ai);
+  const cards = mk('div', 'oCards'), me = mk('div', 'oCard'), ai = U.ai = mk('div', 'oCard foe'); me.appendChild(mk('b', '', '내 제드')); ai.appendChild(mk('b', '', 'AI 제드')); me.append(plLookRow('P')); ai.append(plLookRow('A')); /* 12-23 사용자 "자기 스킨도 고를 수 있게": 맨 위로 */ cards.append(me, ai);
   const iw = $$('plItemUI'), iP = $$('plItP'), iA = $$('plItA'); if (iP) me.appendChild(iP); if (iA) ai.appendChild(iA);
   U.hpP = lab('plDuelHpP'); U.hpA = lab('plDuelHp'); U.armP = $$('plArmP') && lab('plArmP'); U.armA = $$('plArmA') && lab('plArmA');
-  me.append(plLookRow('P')); ai.append(plLookRow('A')); me.append(U.hpP); if (U.armP) me.append(U.armP); me.append(lab('plCdr'), lab('plAs'), lab('plRank'));
+  me.append(U.hpP); if (U.armP) me.append(U.armP); me.append(lab('plCdr'), lab('plAs'), lab('plRank'));
   U.aiEnd = lab('plDuelCdrA'); ai.append(U.aiEnd, lab('plDuelDiff'), lab('plDuelNoFz'), lab('plDuelKeep'));
   const go = U.go = mk('button', 'oGo');
   const sec = (id, t) => { const d = mk('details'), s = mk('summary', '', t), b = mk('div', 'oIn'); d.append(s, b); try { d.open = localStorage.getItem('plOptSec_' + id) === '1'; } catch (_) {} d.addEventListener('toggle', () => { try { localStorage.setItem('plOptSec_' + id, d.open ? '1' : '0'); } catch (_) {} }); s.addEventListener('click', () => setTimeout(() => s.blur(), 0)); return [d, b]; };
