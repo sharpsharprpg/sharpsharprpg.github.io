@@ -1,0 +1,511 @@
+<!doctype html><html><head>
+<meta charset="utf-8">
+<script>window.I18N_CFG={"anchor": ".brand", "ready": true};</script>
+<script id="i18n-en" type="application/json">{"SharpSharp\u0020RPG 모드팩":"SharpSharp\u0020RPG Modpack","SharpSharp 위키":"SharpSharp Wiki","SharpSharp 위키 허브":"SharpSharp Wiki Hub","계산":"Calculation","냉병기 위키":"Melee Weapon Wiki","누이구루미 위키":"Plush Wiki","데미지 계산기":"Damage Calculator","마법 위키":"Magic Wiki","모드팩 디스코드 방문하기 ↗":"Visit the Modpack Discord ↗","몬스터 위키":"Monster Wiki","방어구 위키":"Armor Wiki","성장":"Growth","세계":"World","수집":"Collection","음식 위키":"Food Wiki","장비":"Equipment","장신구 위키":"Accessory Wiki","조작":"Controls","증강 위키":"Augment Wiki","총기 위키":"Gun Wiki","키 배치도":"Key Layout","패치노트":"Patch Notes","언어":"Language","디스코드":"Discord","총과 부착물":"Guns and attachments","칼·창·도끼 등 근접 무기":"Swords, spears, axes and more","방어구와 방패":"Armor and shields","주문과 마법 장비":"Spells and magic gear","장신구 칸별 정리":"Sorted by accessory slot","보스 공략과 드롭":"Boss tactics and drops","음식과 음료":"Food and drinks","증강 효과와 단계":"Augment effects and tiers","누이구루미 모음":"Plush collection","키보드 배치 그림":"Keyboard layout chart","무기와 방어구로 계산":"Calculate from weapon and armor","목록":"List","검색":"Search","전체 보기":"View all","다른 몬스터":"Other monsters","같은 분류":"Same category","팩 선택":"Choose pack","모드팩을 선택하세요":"Choose a modpack","SharpSharp RPG 위키":"SharpSharp RPG Wiki","SharpSharp 아포칼립스 위키":"SharpSharp Apocalypse Wiki","SharpSharp 아포칼립스":"SharpSharp Apocalypse","총기 · SharpSharp 아포칼립스":"Guns · SharpSharp Apocalypse","총기 · SharpSharp RPG":"Guns · SharpSharp RPG","이 팩에서":"In this pack","라이저는 아포칼립스 팩에만 있습니다.":"Risers exist only in the Apocalypse pack."}</script>
+<script id="i18n-ja" type="application/json">{"SharpSharp\u0020RPG 모드팩":"SharpSharp\u0020RPG モッドパック","SharpSharp 위키":"SharpSharp Wiki","SharpSharp 위키 허브":"SharpSharp Wiki一覧","계산":"計算","냉병기 위키":"近接武器Wiki","누이구루미 위키":"ぬいぐるみWiki","데미지 계산기":"ダメージ計算機","마법 위키":"魔法Wiki","모드팩 디스코드 방문하기 ↗":"モッドパックのDiscordを訪問 ↗","몬스터 위키":"モンスターWiki","방어구 위키":"防具Wiki","성장":"成長","세계":"ワールド","수집":"収集","음식 위키":"食べ物Wiki","장비":"装備","장신구 위키":"アクセサリーWiki","조작":"操作","증강 위키":"オーグメントWiki","총기 위키":"銃Wiki","키 배치도":"キー配置図","패치노트":"パッチノート","언어":"言語","디스코드":"Discord","총과 부착물":"銃とアタッチメント","칼·창·도끼 등 근접 무기":"剣・槍・斧などの近接武器","방어구와 방패":"防具と盾","주문과 마법 장비":"呪文と魔法装備","장신구 칸별 정리":"装着スロット別に整理","보스 공략과 드롭":"ボス攻略とドロップ","음식과 음료":"食べ物と飲み物","증강 효과와 단계":"オーグメントの効果と段階","누이구루미 모음":"ぬいぐるみ一覧","키보드 배치 그림":"キーボード配置図","무기와 방어구로 계산":"武器と防具から計算","목록":"一覧","검색":"検索","전체 보기":"すべて見る","다른 몬스터":"ほかのモンスター","같은 분류":"同じ分類","팩 선택":"パック選択","모드팩을 선택하세요":"Modパックを選んでください","SharpSharp RPG 위키":"SharpSharp RPG Wiki","SharpSharp 아포칼립스 위키":"SharpSharp アポカリプス Wiki","SharpSharp 아포칼립스":"SharpSharp アポカリプス","총기 · SharpSharp 아포칼립스":"銃 · SharpSharp アポカリプス","총기 · SharpSharp RPG":"銃 · SharpSharp RPG","이 팩에서":"このパックでは","라이저는 아포칼립스 팩에만 있습니다.":"ライザーはアポカリプスパックにのみあります。"}</script>
+<script id="i18n-runtime">/* 12-19 사용자: "번역된 것을 토대로 위키에 버튼 jp/en/kr을 만들고, 각 번역들에 따라 위키의 언어가 바뀔 수 있게 하자"
+   방식: 위키 코드·데이터는 한국어 그대로 두고(코드가 한국어 문장을 비교·정규식으로 읽는 곳이 있음),
+   화면에 그려진 글자(텍스트 노드·title·placeholder·aria-label·alt)만 사전으로 바꾼다.
+   사전 키 = 앞뒤 공백 뺀 글자에서 숫자를 {0},{1}… 로 바꾼 것. 번역문의 {n} 자리에 원래 숫자를 그대로 넣는다.
+   빌드: wiki_tools/i18n/wk_i18n.py 가 이 파일과 사전(i18n-en, i18n-ja)을 위키 HTML 에 넣는다. */
+(function(){
+  const KEY = 'sharpsharp_wiki_lang';
+  const LANGS = [['ko','KR'],['en','EN'],['ja','JP']];
+  let lang = 'ko';
+  try{
+    const q = new URLSearchParams(location.search).get('lang');
+    if(q && /^(ko|en|ja)$/.test(q)){ lang = q; localStorage.setItem(KEY, q); }
+    else { const s = localStorage.getItem(KEY); if(s && /^(ko|en|ja)$/.test(s)) lang = s; }
+  }catch(e){}
+  const COLLECT = (function(){ try{ return new URLSearchParams(location.search).get('i18n') === 'collect'; }catch(e){ return false; } })();
+  const H = /[가-힣ㄱ-ㆎ]/;
+  const NUM = /[+\-−]?\d+(?:[.,]\d+)*/g;
+  function norm(s){
+    const nums = [];
+    let i = 0;
+    const k = s.replace(NUM, m => { nums.push(m); return '{' + (i++) + '}'; });
+    return [k, nums];
+  }
+  let DICT = null;
+  if(lang !== 'ko'){
+    try{ const el = document.getElementById('i18n-' + lang); if(el) DICT = JSON.parse(el.textContent); }catch(e){ DICT = null; }
+  }
+  // 위키별 설정(wk_i18n.py 가 window.I18N_CFG 로 넣음): anchor = 언어 버튼을 둘 요소 선택자(그 뒤에 넣음), skip = 번역하지 않을 영역(수정자 수정 칸 등)
+  const CFG = window.I18N_CFG || {};
+  const SKIP = '.i18n-skip, #edit-box, [contenteditable]' + (CFG.skip ? ', ' + CFG.skip : '');
+  const ANCHORS = (CFG.anchor ? [CFG.anchor] : []).concat(['.ed-switch', 'a.hub-link', 'a[href*="sharpsharprpg.github.io/hub"]', 'a[href*="Ms7AaGc4EpWaVbBbcyqHPK"]']);
+  const SEEN = COLLECT ? new Map() : null;   // 수집 모드: 키 → 원문 예시
+  const MISS = new Set();
+  function look(core){
+    let v = DICT[core];
+    if(v != null) return v;
+    const [k, nums] = norm(core);
+    v = DICT[k];
+    if(v == null) return null;
+    return v.replace(/\{(\d+)\}/g, (m, n) => nums[+n] != null ? nums[+n] : m);
+  }
+  // 이어 붙인 글자("이름 — 불러오는 중", "개머리판 · 흔들림 제어 25%")는 구분자로 나눠 조각마다 찾는다
+  // 큰 구분자부터 나눈다: ' · ' > ' — ' > '\n' > ': ' > ' → ' > ' / '. 조각마다 숫자 번호는 0부터 다시(빌드 keys.py 와 같은 규칙)
+  const SEPS = [' · ', ' — ', '\n', ': ', ' → ', ' / '];
+  function trParts(s, depth){
+    const v = look(s);
+    if(v != null) return v;
+    for(let i = depth; i < SEPS.length; i++){
+      const sp = SEPS[i];
+      if(s.indexOf(sp) < 0) continue;
+      const parts = s.split(sp);
+      const out = [];
+      let ok = true;
+      for(const p of parts){
+        const t = p.trim();
+        if(!t || !H.test(t)){ out.push(p); continue; }
+        const r = trParts(t, i + 1);
+        if(r == null){ ok = false; break; }
+        out.push(p.replace(t, r));
+      }
+      if(ok) return out.join(sp);
+    }
+    return null;
+  }
+  const SEP = /( — | · | \/ | → |: |\n)/;
+  function tr(raw){
+    if(!raw || !H.test(raw)) return null;
+    const lead = raw.match(/^\s*/)[0], tail = raw.match(/\s*$/)[0];
+    const core = raw.slice(lead.length, raw.length - tail.length);
+    if(!core) return null;
+    if(SEEN){ const [k] = norm(core); if(!SEEN.has(k)) SEEN.set(k, core); }
+    if(!DICT) return null;
+    let v = look(core);
+    if(v == null && SEP.test(core)) v = trParts(core, 0);
+    if(v == null){ MISS.add(norm(core)[0]); return null; }
+    return lead + v + tail;
+  }
+  const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
+  const DONE = new WeakMap();   // 노드 → 우리가 써 넣은 값(같은 값이면 다시 안 바꿈)
+  function doText(n){
+    const v = n.nodeValue;
+    if(DONE.get(n) === v) return;
+    const p = n.parentNode;
+    if(p && (p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || p.nodeName === 'TEXTAREA' || (p.closest && p.closest(SKIP)))) return;
+    const t = tr(v);
+    if(t != null && t !== v){ n.nodeValue = t; DONE.set(n, t); }
+  }
+  function doEl(el){
+    if(el.closest && el.closest(SKIP)) return;
+    for(const a of ATTRS){
+      const v = el.getAttribute && el.getAttribute(a);
+      if(v && H.test(v)){ const t = tr(v); if(t != null && t !== v) el.setAttribute(a, t); }
+    }
+    if((el.nodeName === 'INPUT' || el.nodeName === 'BUTTON') && el.type !== 'text' && el.value && H.test(el.value) && el.type !== 'search'){
+      const t = tr(el.value); if(t != null) el.value = t;
+    }
+  }
+  // 글 중간에 <b> 등 꾸밈 태그가 낀 문단은 태그째 한 번에 번역(조각마다 번역하면 어순이 깨짐). 키 = 'html:' + 정리한 innerHTML
+  const INLINE = {B:1, I:1, EM:1, STRONG:1, CODE:1, BR:1, KBD:1};
+  function mixedKey(el){
+    if(el.nodeType !== 1 || !el.firstElementChild) return null;
+    let hasText = false;
+    for(const c of el.childNodes){
+      if(c.nodeType === 3){ if(H.test(c.nodeValue)) hasText = true; }
+      else if(c.nodeType === 1){ if(c.firstElementChild) return null; if(INLINE[c.nodeName] && !c.attributes.length) continue; if(CFG.mixSpan && c.nodeName === 'SPAN' && c.attributes.length === 1 && c.hasAttribute('class')) continue; return null; }
+    }
+    if(!hasText) return null;
+    return el.innerHTML.replace(/\s+/g, ' ').trim();
+  }
+  function doMixed(el, html){
+    if(DONE.get(el) === html) return true;
+    const [k, nums] = norm(html);
+    if(SEEN && !SEEN.has('html:' + k)) SEEN.set('html:' + k, html);
+    if(!DICT) return !!SEEN;
+    const v = DICT['html:' + k];
+    if(v == null){ MISS.add('html:' + k); return false; }
+    const out = v.replace(/\{(\d+)\}/g, (m, n) => nums[+n] != null ? nums[+n] : m);
+    el.innerHTML = out; DONE.set(el, out.replace(/\s+/g, ' ').trim());
+    return true;
+  }
+  function walk(root){
+    if(!root) return;
+    if(root.nodeType === 3){ const p = root.parentNode; const mk = p && mixedKey(p); if(mk && doMixed(p, mk)) return; doText(root); return; }
+    if(root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+    if(root.nodeName === 'SCRIPT' || root.nodeName === 'STYLE') return;
+    if(root.nodeType === 1){ if(root.closest(SKIP)) return; doEl(root); const mk = mixedKey(root); if(mk && doMixed(root, mk)) return; }
+    const it = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(n){
+        if(n.nodeType === 1 && (n.nodeName === 'SCRIPT' || n.nodeName === 'STYLE' || n.matches(SKIP))) return NodeFilter.FILTER_REJECT;
+        if(n.nodeType === 1 && n !== root){ const mk = mixedKey(n); if(mk && doMixed(n, mk)){ doEl(n); return NodeFilter.FILTER_REJECT; } }
+        return NodeFilter.FILTER_ACCEPT;
+      }});
+    let n;
+    while((n = it.nextNode())){ if(n.nodeType === 3) doText(n); else doEl(n); }
+  }
+  const ACTIVE = lang !== 'ko' || COLLECT;
+  if(ACTIVE){
+    const mo = new MutationObserver(list => {
+      for(const m of list){
+        if(m.type === 'childList'){ m.addedNodes.forEach(walk); }
+        else if(m.type === 'characterData'){ doText(m.target); }
+        else if(m.type === 'attributes'){ doEl(m.target); }
+      }
+    });
+    mo.observe(document.documentElement, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:ATTRS});
+    document.addEventListener('DOMContentLoaded', () => {
+      walk(document.body);
+      if(DICT && document.title && H.test(document.title)){ const t = tr(document.title); if(t) document.title = t; }
+    });
+  }
+  // 검색(모든 위키 공통, 12-19): 위키 검색은 "한국어 이름".includes(검색어) 로 걸러서 EN/JP 화면에서 영어·일본어 이름을 치면 안 나옴.
+  // EN/JP 일 때만, 검색어에 한글이 없고 비교 대상이 한글이 든 이름이면 그 이름의 번역문(소문자)에도 검색어가 있는지 함께 본다. 한국어 화면은 그대로.
+  if(lang !== 'ko' && DICT){
+    let LC = null; const CACHE = new Map();
+    const QRE = /[A-Za-z\u3040-\u30ff\u4e00-\u9fff]/;
+    const trLow = s => {
+      let v = CACHE.get(s); if(v !== undefined) return v;
+      if(!LC){ LC = new Map(); for(const k in DICT){ if(k.length <= 80 && k.indexOf('{') < 0 && k.indexOf('html:') !== 0 && DICT[k]) LC.set(k.toLowerCase(), String(DICT[k]).toLowerCase()); } }
+      v = LC.get(s.toLowerCase().trim()) || null;
+      if(CACHE.size > 50000) CACHE.clear(); CACHE.set(s, v); return v;
+    };
+    const orig = String.prototype.includes;
+    String.prototype.includes = function(q, pos){
+      const r = orig.call(this, q, pos);
+      if(r || typeof q !== 'string' || pos || q.length < 1 || q.length > 60) return r;
+      const s = String(this);
+      if(s.length > 200 || !H.test(s) || H.test(q) || !QRE.test(q)) return r;
+      const t = trLow(s);
+      return t ? orig.call(t, q.toLowerCase()) : r;
+    };
+  }
+  // 검색: 번역된 이름으로도 찾게(화면에 보이는 이름 = 번역 이름)
+  if(lang !== 'ko' && DICT){
+    window.addEventListener('DOMContentLoaded', () => {
+      try{
+        if(typeof window.buildSearchIndex === 'function'){
+          const orig = window.buildSearchIndex;
+          window.buildSearchIndex = function(){
+            const idx = orig.apply(this, arguments);
+            if(!idx.__i18n){ idx.forEach(it => { const t = tr(it.name); if(t) it.name = t; }); idx.__i18n = true; }
+            return idx;
+          };
+        }
+      }catch(e){}
+    });
+  }
+  // 언어 버튼: 왼쪽 목록의 판 선택(.ed-switch) 바로 아래에 같은 모양으로 넣는다(12-19 사용자: 화면 고정 버튼이 3D 화면 위쪽 버튼과 겹침).
+  // .ed-switch 가 없는 페이지에서만 오른쪽 아래 고정으로 둔다.
+  function addButtons(){
+    if(document.getElementById('i18n-switch')) return;
+    let anchor = null;
+    for(const sel of ANCHORS){ const el = document.querySelector(sel); if(el){ anchor = el; break; } }
+    if(!anchor && !document.body) return;
+    const box = document.createElement('div');
+    box.id = 'i18n-switch';
+    box.className = 'i18n-skip' + (anchor ? (anchor.matches('.ed-switch') ? ' ed-switch' : ' i18n-inline') : ' i18n-float');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Language');
+    box.innerHTML = '<span class="i18n-lbl">LANG</span>' + LANGS.map(([k, l]) => `<button type="button" class="ed-sw${k === lang ? ' on' : ''}" data-lang="${k}" aria-pressed="${k === lang}">${l}</button>`).join('');
+    box.addEventListener('click', e => {
+      e.stopPropagation();
+      const b = e.target.closest('button[data-lang]');
+      if(!b || b.dataset.lang === lang) return;
+      try{ localStorage.setItem(KEY, b.dataset.lang); }catch(err){}
+      const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.toString();
+    });
+    if(anchor) anchor.insertAdjacentElement('afterend', box); else document.body.appendChild(box);
+    if(!document.getElementById('i18n-style')){
+      const st = document.createElement('style');
+      st.id = 'i18n-style';
+      st.textContent = '#i18n-switch{align-items:center}#i18n-switch .i18n-lbl{font-size:11px;color:var(--paper-faint,#8a8478);margin-right:2px}'
+        + '#i18n-switch.ed-switch{margin-top:6px}#i18n-switch .ed-sw{min-width:34px;text-align:center}'
+        + '#i18n-switch.i18n-inline{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}'
+        + '#i18n-switch.i18n-inline .ed-sw{font:inherit;font-size:11.5px;padding:5px 8px;background:transparent;color:inherit;opacity:.75;border:1px solid currentColor;cursor:pointer}'
+        + '#i18n-switch.i18n-inline .ed-sw.on{opacity:1;font-weight:700}'
+        + '#i18n-switch.i18n-float{position:fixed;right:12px;bottom:12px;z-index:50;display:flex;gap:4px;background:rgba(20,20,20,.85);padding:4px;border:1px solid rgba(255,255,255,.18)}'
+        + '#i18n-switch.i18n-float button{font:600 12px/1 "IBM Plex Sans KR",sans-serif;color:#cfc8b8;background:transparent;border:1px solid transparent;padding:5px 8px;cursor:pointer}'
+        + '#i18n-switch.i18n-float button.on{border-color:#c9a14a;color:#fff}';
+      document.head.appendChild(st);
+    }
+  }
+  function ensureButtons(){
+    addButtons();
+    // 목록을 다시 그리면 버튼이 사라지므로 다시 넣는다(가벼운 확인만)
+    new MutationObserver(() => { const b = document.getElementById('i18n-switch'); if(!b) addButtons(); else if(b.classList.contains('i18n-float') && ANCHORS.some(sel => document.querySelector(sel))){ b.remove(); addButtons(); } }).observe(document.body, {childList:true, subtree:true});
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureButtons); else ensureButtons();
+  if(lang !== 'ko') document.documentElement.lang = lang;
+  window.__i18n = {lang, tr, norm, miss: MISS, seen: SEEN, walk};
+})();
+</script>
+<meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><!--ss-theme--><style id="ss-theme-css">
+html[data-ss-theme=arona]{--ink:#eaf4fb;--panel:#ffffff;--panel-2:#dcecf8;--panel-3:#cde2f2;--line:#9fc3de;--line-soft:#c9dfef;--paper:#132a3d;--paper-dim:#3f5f78;--paper-faint:#6f8aa2;--stamp:#1a86cf;--stamp-dim:#7fb9e2;--stamp-glow:rgba(26,134,207,.14);--brass:#b0790c;--brass-dim:#d9b56a;--steel:#4a6b7e;--ok:#4b7a27;--danger:#b5402a;--blood:#a8352d;--water:#2f7fa3;--water-dim:#9cc7da;--bad:#b5402a;--neutral:#3f5f78;--r-silver:#5f6472;--r-silver-dim:#aab0bd;--r-gold:#a8760c;--r-gold-dim:#dcc07a;--r-diamond:#14837c;--r-diamond-dim:#8fd0cb;color-scheme:light}
+html[data-ss-theme=plana]{--ink:#0e1024;--panel:#161937;--panel-2:#1e2246;--panel-3:#262b56;--line:#363b70;--line-soft:#22264b;--paper:#e7e7f6;--paper-dim:#a4a6cb;--paper-faint:#6d7099;--stamp:#8f7ff7;--stamp-dim:#4f45a3;--stamp-glow:rgba(143,127,247,.18);--brass:#c4b5ff;--brass-dim:#6c61b5;--steel:#9aa6cc;--ok:#8fb77a;--danger:#e0705a;--bad:#e0705a;--neutral:#a4a6cb;--blood:#d35a5a;--water:#6fa3d8;--water-dim:#2f4f80;color-scheme:dark}
+html[data-ss-theme] body{background-color:var(--ink)!important;color:var(--paper)}
+#ss-theme-btn{position:fixed;right:12px;bottom:52px;z-index:70;font:600 12px 'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif;padding:6px 11px;border-radius:999px;border:1px solid var(--line,#3a3f2c);background:var(--panel,#1d2016);color:var(--paper,#ece7d6);cursor:pointer;opacity:.88;white-space:nowrap}
+#ss-theme-btn:hover{opacity:1;border-color:var(--stamp,#c9622a)}
+@media print{#ss-theme-btn{display:none}}
+</style><script id="ss-theme-js">(function(){
+var K='ss_wiki_theme',L=['','arona','plana'],T={ko:['테마','기본','아로나','프라나','누를 때마다 기본 → 아로나(밝은 하늘색) → 프라나(어두운 남색)'],en:['Theme','Default','Arona','Plana','Click to cycle: Default → Arona (light sky blue) → Plana (dark indigo)'],ja:['テーマ','標準','アロナ','プラナ','押すたびに 標準 → アロナ(明るい水色) → プラナ(暗い藍色)']},d=document.documentElement,mo=null,q=false,pend=[];
+function g(){try{var v=localStorage.getItem(K)||'';return L.indexOf(v)<0?'':v}catch(e){return''}}
+function rgb(c){var m=c&&c.match(/[\d.]+/g);return m?m.map(Number):null}
+function lum(a){return(.2126*a[0]+.7152*a[1]+.0722*a[2])/255}
+function bgOf(el){for(var e=el;e&&e.nodeType===1;e=e.parentElement){var cs=getComputedStyle(e);if(cs.backgroundImage&&cs.backgroundImage!=='none'&&e!==document.body)return[0,0,0];var b=rgb(cs.backgroundColor);if(b&&(b.length<4||b[3]>.5))return b}return rgb(getComputedStyle(document.body).backgroundColor)||[255,255,255]}
+function dark(a){var r=a[0]/255,g2=a[1]/255,b=a[2]/255,mx=Math.max(r,g2,b),mn=Math.min(r,g2,b),l=(mx+mn)/2,s=mx===mn?0:(l>.5?(mx-mn)/(2-mx-mn):(mx-mn)/(mx+mn)),h=0;if(mx!==mn){h=mx===r?(g2-b)/(mx-mn)+(g2<b?6:0):mx===g2?(b-r)/(mx-mn)+2:(r-g2)/(mx-mn)+4;h*=60}if(s<.15)return'var(--paper)';return'hsl('+Math.round(h)+','+Math.round(Math.max(s,.45)*100)+'%,'+Math.round(Math.min(l,.36)*100)+'%)'}
+function hx(v){v=(v||'').trim();var m=v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);if(m){var h=m[1];if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}return/^rgba?\(/i.test(v)?rgb(v):null}
+function fix(root){if(d.getAttribute('data-ss-theme')!=='arona'||!root||root.nodeType!==1)return;var els=[root].concat(Array.prototype.slice.call(root.querySelectorAll('*'),0,20000));for(var i=0;i<els.length;i++){var e=els[i];if(e.hasAttribute('data-ss-oc')||e.id==='ss-theme-btn'||!e.style||!e.style.length)continue;var o={},bg=null;for(var j=0;j<e.style.length;j++){var k=e.style[j];if(k!=='color'&&k.indexOf('--')!==0)continue;var c=hx(e.style.getPropertyValue(k));if(!c||lum(c)<.42)continue;if(bg===null)bg=lum(bgOf(e));if(bg<.5)break;o[k]=e.style.getPropertyValue(k)}var ks=Object.keys(o);if(!ks.length)continue;e.setAttribute('data-ss-oc',JSON.stringify(o));for(j=0;j<ks.length;j++)e.style.setProperty(ks[j],dark(hx(o[ks[j]])))}}
+function unfix(){var els=document.querySelectorAll('[data-ss-oc]');for(var i=0;i<els.length;i++){try{var o=JSON.parse(els[i].getAttribute('data-ss-oc'));for(var k in o)els[i].style.setProperty(k,o[k])}catch(x){}els[i].removeAttribute('data-ss-oc')}}
+function sched(ms){for(var i=0;i<ms.length;i++)for(var j=0;j<ms[i].addedNodes.length;j++){var n=ms[i].addedNodes[j];pend.push(n.nodeType===1?n:n.parentElement)}if(q)return;q=true;requestAnimationFrame(function(){q=false;var p=pend;pend=[];for(var k=0;k<p.length;k++)if(p[k]&&p[k].isConnected)fix(p[k])})}
+function a(v){if(v)d.setAttribute('data-ss-theme',v);else d.removeAttribute('data-ss-theme');unfix();if(v==='arona'&&document.body){setTimeout(function(){fix(document.body)},250);if(!mo){mo=new MutationObserver(sched);mo.observe(document.body,{childList:true,subtree:true})}}else if(mo){mo.disconnect();mo=null}lab()}
+function lab(){var b=document.getElementById('ss-theme-btn');if(!b)return;var l='ko';try{l=localStorage.getItem('sharpsharp_wiki_lang')||'ko'}catch(e){}var w=T[l]||T.ko,v=g();b.textContent=w[0]+': '+w[1+L.indexOf(v)];b.title=w[4]}
+if(g())d.setAttribute('data-ss-theme',g());
+function m(){if(!document.getElementById('ss-theme-btn')){var b=document.createElement('button');b.id='ss-theme-btn';b.type='button';b.className='i18n-skip';b.onclick=function(){var v=L[(L.indexOf(g())+1)%L.length];try{localStorage.setItem(K,v)}catch(e){}a(v)};document.body.appendChild(b)}a(g())}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',m);else m();
+document.addEventListener('click',function(){setTimeout(lab,0)},true);window.addEventListener('storage',function(e){if(e.key===K)a(g());else if(e.key==='sharpsharp_wiki_lang')lab()})})();</script><!--/ss-theme--></head><body><!--ss-lang--><style id="ss-lang-css">
+/* 페이드: 위키끼리 넘어갈 때는 브라우저 화면 전환, 같은 위키 안은 .ss-fade. 위치가 움직이지 않는 투명도 변화뿐이라 '움직임 줄이기' 설정에서도 나옴(이 PC 가 그 설정) */
+@keyframes ss-in{from{opacity:0}}
+@view-transition{navigation:auto}::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}.ss-fade,#ss-lang{animation:ss-in .25s ease-out}
+#ss-lang{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:auto;background:var(--ink,#15170f);color:var(--paper,#ece7d6)}
+#ss-lang,#ss-lang *{box-sizing:border-box;font-family:'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif}
+#ss-lang .in{min-height:100%;max-width:1280px;margin:0 auto;padding:clamp(20px,4vh,40px) clamp(16px,2.4vw,28px);display:flex;flex-direction:column;gap:clamp(16px,3vh,28px)}
+#ss-lang h2{margin:0;font-size:clamp(26px,3.4vw,40px);font-weight:700;line-height:1.25;color:inherit;display:block}#ss-lang h2::after{display:none}
+#ss-lang .pick{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+#ss-lang button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;min-height:min(56vh,480px);padding:22px 24px;text-align:left;overflow:hidden;background:var(--line,#3a3f2c);color:inherit;border:0;border-bottom:6px solid var(--line,#3a3f2c);border-radius:0;cursor:pointer}
+#ss-lang button b{display:block;font-size:clamp(28px,3vw,42px);font-weight:700;line-height:1.2}
+#ss-lang button span{display:block;margin-top:4px;font-size:17px}
+#ss-lang button img{position:absolute;right:20px;bottom:18px;width:78%;height:62%;object-fit:contain;object-position:right bottom}
+#ss-lang button:hover,#ss-lang button.on{border-bottom-color:var(--brass,#c7a233)}
+#ss-lang button:focus-visible{outline:3px solid var(--brass,#c7a233);outline-offset:-3px}
+@media(max-width:820px){#ss-lang .pick{grid-template-columns:1fr}#ss-lang button{min-height:150px;padding:18px 20px}#ss-lang button span{max-width:55%}#ss-lang button img{width:42%;height:84%;bottom:10px}}
+</style><script id="ss-lang-js">(function(){
+/* 언어 선택 화면: 고른 적이 없으면 처음 한 번, 그 뒤엔 ssPickLang() 로 다시 연다. 저장 키는 번역 기능과 같음 */
+var K='sharpsharp_wiki_lang',R=/^(ko|en|ja)$/,cur=null,q=null;
+try{q=new URLSearchParams(location.search).get('lang')}catch(e){}
+try{cur=localStorage.getItem(K)}catch(e){}
+if(q&&R.test(q))cur=q;
+var known=R.test(cur||'');
+var L=[['ko','한국어','한국어로 보기','monst'],['en','English','Read in English','ignis'],['ja','日本語','日本語で見る','ender']];
+function open(first){
+  if(document.getElementById('ss-lang'))return;
+  var g=known?cur:((navigator.language||'ko').slice(0,2).toLowerCase());if(!R.test(g))g='en';
+  var d=document.createElement('dialog');d.id='ss-lang';d.className='i18n-skip';d.setAttribute('aria-labelledby','ss-lang-t');
+  var T={ko:'언어를 선택하세요',en:'Choose your language',ja:'言語を選んでください'};
+  d.innerHTML='<div class="in"><h2 id="ss-lang-t" lang="'+g+'">'+T[g]+'</h2><div class="pick">'+L.map(function(l){return'<button type="button" data-l="'+l[0]+'" lang="'+l[0]+'"'+(l[0]===g?' class="on" autofocus':'')+'><b>'+l[1]+'</b><span>'+l[2]+'</span><img src="../design/lang_'+l[3]+'.webp" alt=""></button>'}).join('')+'</div></div>';
+  function shut(){document.documentElement.style.overflow='';if(!d.isConnected)return;d.remove()}
+  function fade(){if(!d.animate)return shut();d.style.pointerEvents='none';d.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'}).finished.then(shut,shut)}
+  d.addEventListener('close',shut);
+  d.addEventListener('cancel',function(e){e.preventDefault();if(!first)shut()});
+  d.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-l]');if(!b)return;
+    var v=b.getAttribute('data-l'),was=known?cur:'ko',ok=false;
+    try{localStorage.setItem(K,v);ok=localStorage.getItem(K)===v}catch(x){}
+    known=true;cur=v;
+    if(v===was){fade();document.dispatchEvent(new Event('ss-lang'));return}
+    var u=new URL(location.href);if(ok)u.searchParams.delete('lang');else u.searchParams.set('lang',v);
+    if(u.href===location.href)location.reload();else location.replace(u.href);
+  });
+  if(first)d.style.animation='none';document.body.appendChild(d);document.documentElement.style.overflow='hidden';
+  if(d.showModal)d.showModal();else d.setAttribute('open','');
+}
+window.ssPickLang=function(){open(false)};
+if(!known&&!/[?&]i18n=collect/.test(location.search))open(true);
+})();</script><!--/ss-lang-->
+<title>SharpSharp 아포칼립스 위키</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 위키들(총기 위키 계열)과 같은 단일 다크 테마: 먹색 바탕, 놋쇠·인장색, 각진 칸 */
+:root{
+  color-scheme:dark;
+  --ink:#15170f; --panel:#1d2016; --panel-2:#262a1c; --line:#3a3f2c; --line-soft:#282c1c;
+  --paper:#ece7d6; --paper-dim:#a29c81; --paper-faint:#6f6a53;
+  --brass:#c7a233; --brass-dim:#8a6f22; --stamp:#c9622a; --stamp-glow:rgba(201,98,42,.16);
+  --font:'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif;
+}
+html,body{background:var(--ink)}
+html body *{font-family:var(--font)}
+body{color:var(--paper);font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
+.wrap{max-width:1100px;margin:0 auto;padding-block:36px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:30px}
+.brand{border-bottom:1px solid var(--line);padding-bottom:16px}
+.brand h1{margin:0;font-size:26px;font-weight:700;line-height:1.2}
+.brand .sub{color:var(--paper-faint);font-size:12px;margin-top:6px}
+section{display:flex;flex-direction:column;gap:10px}
+h2{margin:0;font-size:13px;font-weight:600;color:var(--brass);display:flex;gap:10px;align-items:center}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+a.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--panel);min-width:0;
+  transition:border-color .15s, background .15s}
+a.card:hover{border-color:var(--stamp);background:var(--panel-2)}
+a.card:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+.plate{aspect-ratio:4/3;max-width:100%;display:grid;place-items:center;background:var(--ink);border-bottom:1px solid var(--line-soft);
+  background-image:radial-gradient(circle at 50% 55%,var(--stamp-glow),transparent 65%)}
+.plate img{max-width:62%;max-height:72%;object-fit:contain}
+.plate img.px{image-rendering:pixelated;width:44%;height:auto}
+.name{padding:10px 14px 12px;display:flex;flex-direction:column;gap:2px}
+.ko{font-size:17px;font-weight:700;white-space:nowrap}
+.en{font-size:12px;color:var(--paper-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion: reduce){a.card{transition:none}}
+
+/* ---- 검색 칸 ---- */
+.srch-stat{font-size:15px;color:var(--paper-dim);line-height:1.5}
+.srch-stat progress[hidden],.srch-stat button[hidden]{display:none}
+.srch-stat button{min-height:44px;min-width:44px;padding:0 16px;font-size:15px;font-weight:600;color:var(--ink);background:var(--brass);border:1px solid var(--brass-dim);border-radius:0;cursor:pointer}
+.srch-stat button:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+.srch-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.srch-stat.err{color:var(--stamp)}
+.srch-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.srch-bar progress{flex:1 1 160px;min-width:120px;height:10px;accent-color:var(--brass)}
+.srch-res{display:flex;flex-direction:column;gap:8px}
+.srch-res:empty{display:none}
+a.hit{display:flex;flex-direction:column;gap:4px;min-height:44px;padding:12px 14px;border:1px solid var(--line);background:var(--panel);color:inherit;text-decoration:none;min-width:0}
+a.hit:hover{border-color:var(--stamp);background:var(--panel-2)}
+a.hit:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+.hit-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.hit-name{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.hit-wiki{font-size:13px;color:var(--brass);white-space:nowrap}
+.hit-cat{font-size:13px;color:var(--paper-faint);overflow-wrap:anywhere}
+.hit-desc{font-size:15px;color:var(--paper-dim);line-height:1.5;overflow-wrap:anywhere}
+@media (prefers-reduced-motion: reduce){a.hit{transition:none}}
+.ans{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--brass-dim);background:var(--panel-2);min-width:0}
+.ans-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ans-face{width:36px;height:36px;object-fit:contain;image-rendering:pixelated;background:var(--ink);border:1px solid var(--line);border-radius:8px;flex:none}
+.ans-who{font-size:15px;font-weight:700;color:var(--brass)}
+.ans-tag{font-size:13px;color:var(--paper-faint);border:1px solid var(--line);padding:1px 8px}
+.ans-body p{margin:0 0 6px;font-size:15px;line-height:1.65;color:var(--paper);overflow-wrap:anywhere}
+.ans-body p:last-child{margin:0;color:var(--paper-dim)}
+.ans-ev{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line-soft);padding-top:8px}
+.ans-evl{font-size:13px;color:var(--paper-faint)}
+.ans-chip{display:flex;flex-direction:column;gap:2px;padding:6px 10px;border:1px solid var(--line);background:var(--panel);min-width:0}
+.ans-chip b{font-size:13px;font-weight:600;color:var(--brass);overflow-wrap:anywhere}
+.ans-chip span{font-size:13px;color:var(--paper-dim);line-height:1.45;overflow-wrap:anywhere}
+.ans-chip:not(.used){border-style:dashed}
+details.ans-chip>summary{display:flex;flex-direction:column;gap:2px;cursor:pointer;list-style:none;min-height:24px}
+details.ans-chip>summary::-webkit-details-marker{display:none}
+details.ans-chip>summary::after{content:'펼쳐 보기';font-size:12px;color:var(--paper-faint)}
+details.ans-chip[open]>summary::after{content:'접기'}
+details.ans-chip>summary:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+.ans-full{margin-top:6px;padding-top:6px;border-top:1px solid var(--line-soft);font-size:13px;color:var(--paper-dim);line-height:1.55;overflow-wrap:anywhere}
+.ans-code{margin-top:8px;padding:8px 10px;border:1px dashed var(--line);font-size:13px;color:var(--paper-dim);line-height:1.55;overflow-wrap:anywhere}
+.ans-code b{color:var(--brass);font-weight:600}
+.ans-code p{margin:4px 0 0}
+.ans-sep{font-size:13px;color:var(--paper-faint);margin-top:2px}
+.rc-m{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line-soft);padding-top:8px}
+.rc-mh{font-size:14px;font-weight:700;color:var(--brass)}
+.rc-steps{margin:0;padding:0 0 0 22px;display:flex;flex-direction:column;gap:6px}
+.rc-steps li{font-size:14px;line-height:1.55;color:var(--paper);overflow-wrap:anywhere}
+.rc-steps li.done{color:var(--paper-faint)}
+.rc-also{font-size:13px;color:var(--paper-faint);margin:10px 0 2px}
+.rc-st{font-weight:600}
+.rc-l{font-size:13px;color:var(--paper-dim);line-height:1.55;overflow-wrap:anywhere}
+.rc-pat{margin:4px 0;padding:6px 10px;font:13px/1.35 ui-monospace,Consolas,monospace;color:var(--paper);background:var(--panel);border:1px solid var(--line);width:max-content;max-width:100%;overflow-x:auto}
+.rc-own{border-top:1px solid var(--line-soft);padding-top:6px;font-size:13px;color:var(--paper-dim)}
+.rc-own summary{cursor:pointer;min-height:24px;color:var(--paper-faint)}
+.rc-own summary:focus-visible,.rc-own input:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+.rc-own label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.rc-own input{width:18px;height:18px;accent-color:var(--brass)}
+
+/* ---- 싯딤의 상자(프라나) ---- */
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+/* 펼친 창은 일부러 페이지를 덮음(사용자 의도). 아래 여백은 접힌 버튼 높이만 유지. 좁은 화면은 가로 꽉이라 창 높이만큼 비워 마지막 내용이 가려지지 않게 함 */
+body.pl-open{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+.pl{position:fixed;z-index:50;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + var(--kb,0px));display:flex;flex-direction:column;align-items:flex-end}
+.pl-fab{display:flex;align-items:center;gap:8px;min-height:48px;min-width:48px;padding:0 16px;font-size:15px;font-weight:600;color:var(--brass);background:var(--panel-2);border:1px solid var(--brass-dim);border-radius:12px;cursor:pointer}
+.pl-fab:hover{border-color:var(--brass);background:var(--panel)}
+.pl-fab:focus-visible,.pl-min:focus-visible,.pl-cv:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+.pl-fab i{width:9px;height:9px;border-radius:50%;background:var(--stamp);box-shadow:0 0 0 3px var(--stamp-glow)}
+.pl:not(.closed) .pl-fab{display:none}
+.pl.closed .pl-win{display:none}
+.pl{--kb:0px}
+.pl-win{--plw:clamp(264px,50vw,900px);--plh:clamp(400px,54vh,900px);--winh:min(var(--plh),calc(var(--vvh,100vh) - 24px));box-sizing:border-box;width:min(var(--plw),calc(100vw - 24px));height:var(--winh);padding:6px;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 6px 24px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.pl-screen{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--ink);border:1px solid var(--line-soft);border-radius:8px;overflow:hidden;
+  background-image:radial-gradient(circle at 50% 78%,var(--stamp-glow),transparent 62%)}
+.pl-bar{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding-left:12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.pl-bar i{width:8px;height:8px;border-radius:50%;background:var(--brass)}
+.pl-who{font-size:13px;color:var(--paper-dim);white-space:nowrap}
+.pl-title{flex:none;font-size:13px;font-weight:600;color:var(--brass);white-space:nowrap}
+.pl-bar .pl-who{flex:1;margin-left:2px}
+.pl-min{width:44px;height:44px;padding:0;font-size:20px;line-height:1;color:var(--paper-dim);background:transparent;border:0;border-radius:0;cursor:pointer}
+.pl-min:hover{color:var(--paper);background:var(--panel-2)}
+.pl-say{position:absolute;z-index:2;left:8px;right:8px;bottom:6px;box-sizing:border-box;max-height:56%;overflow-y:auto;padding:6px 10px;font-size:14px;line-height:1.45;color:var(--paper);background:rgba(20,20,24,.88);background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--brass-dim);border-radius:8px;opacity:0;pointer-events:none;transition:opacity .25s;overflow-wrap:anywhere}
+@media (max-width:480px){body.pl-open{padding-bottom:calc(50vh + 24px + env(safe-area-inset-bottom,0px))}.pl-win{width:calc(100vw - 24px)}}
+.pl-say.on{opacity:1;pointer-events:auto}
+.pl-say::after{display:none!important;display:none;content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;margin-left:-5px;background:var(--panel);border-right:1px solid var(--brass-dim);border-bottom:1px solid var(--brass-dim);transform:rotate(45deg)}
+.pl-stage{flex:none;height:calc(var(--winh) * .37);min-height:96px;position:relative}
+.pl-cv{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.pl-cv:active{cursor:grabbing}
+.pl-stage.flat{display:grid;place-items:center}
+.pl-2d{max-width:80%;max-height:90%;image-rendering:pixelated;cursor:pointer}
+@media (prefers-reduced-motion: reduce){.pl-say{transition:none}}
+
+.pl-fab em{font-style:normal;font-size:13px;font-weight:600;color:var(--ink);background:var(--brass);padding:2px 8px;border-radius:10px}
+.pl-chat{flex:1;min-height:0;position:relative;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line-soft)}
+.pl-chat:focus-visible{outline:2px solid var(--stamp);outline-offset:-2px}
+.turn{display:flex;flex-direction:column;gap:6px;flex:none}
+.turn-q{align-self:flex-end;max-width:88%;padding:4px 10px;font-size:13px;line-height:1.4;color:var(--paper-dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
+.turn-a{display:flex;flex-direction:column;gap:8px;min-width:0}
+details.rel>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:13px;color:var(--brass);list-style:none}
+details.rel>summary::-webkit-details-marker{display:none}
+details.rel>summary::before{content:'B8';margin-right:6px}
+details.rel[open]>summary::before{content:'BE'}
+details.rel>summary:focus-visible,.rel-more:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+details.rel[open]{display:flex;flex-direction:column;gap:6px}
+.rel-more{min-height:44px;font:inherit;font-size:14px;color:var(--brass);background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.pl-stat[hidden]{display:none}
+.pl-stat{flex:none;padding:2px 10px;font-size:12px;line-height:1.35;min-height:18px}
+.pl-stat,.pl-stat span{font-size:12px}
+.pl-stat button{min-height:36px;font-size:13px}
+.pl-form{flex:none;display:flex;gap:8px;margin:0;padding:6px 8px 8px;border-top:1px solid var(--line);background:var(--panel)}
+.pl-form input{flex:1;min-width:0;min-height:44px;box-sizing:border-box;padding:0 12px;font:inherit;font-size:16px;color:var(--paper);background:var(--ink);border:1px solid var(--line);border-radius:22px;outline:none}
+.pl-form input::placeholder{color:var(--paper-faint)}
+.pl-form input:focus{border-color:var(--brass);box-shadow:0 0 0 2px var(--stamp-glow)}
+.pl-form button{min-height:44px;min-width:64px;padding:0 16px;font-size:15px;font-weight:600;color:var(--ink);background:var(--brass);border:1px solid var(--brass-dim);border-radius:22px;cursor:pointer}
+.pl-form button:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+.pl-screen .ans{padding:8px 10px}
+@media (max-width:480px){.pl-stage{height:calc(var(--winh) * .30)}}
+@media (max-height:620px){.pl-stage{height:calc(var(--winh) * .30)}}
+</style><style id="d3-css">
+/* 팩 선택: 팩마다 큰 칸 하나 */
+.pk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:10px}
+.pk-t{position:relative;display:block;min-height:min(66vh,560px);overflow:hidden;padding:24px 26px;background:var(--line);color:var(--paper);text-decoration:none;border-bottom:6px solid var(--line)}
+.pk-t b{display:block;word-break:keep-all;font-size:clamp(30px,3.6vw,46px);font-weight:700;line-height:1.2}.pk-t small{display:block;margin-top:4px;font-size:17px}
+.pk-t:hover{border-bottom-color:var(--brass)}.pk-t:focus-visible{outline:3px solid var(--brass);outline-offset:-3px}
+.pk-t img{position:absolute;object-fit:contain;transition:transform .15s}.pk-t:hover img{transform:translateY(-8px)}
+.pk-t .m{left:21%;bottom:16px;width:58%;height:66%;object-position:center bottom}
+.pk-t .px{image-rendering:pixelated;width:24%;height:24%}.pk-t .a{right:20px;top:17%;width:38%;height:36%}.pk-t .l{left:22px;bottom:22px}.pk-t .r{right:22px;bottom:22px}
+.pk-t .g{left:6%;bottom:6%;width:88%;height:68%}
+@media(max-width:760px){.pk-t{min-height:270px;padding:16px 18px}.pk-t small{font-size:15px}.pk-t .g{height:48%;bottom:6%}}
+@media(prefers-reduced-motion:reduce){.pk-t img{transition:none}}
+
+/* 3안 그림 도감 배치, 색은 지금 위키 토큰 그대로 */
+.wrap{max-width:1280px;gap:24px;padding-block:32px 96px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+.d3-top{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
+.d3-top h1{margin:0 auto 0 0;font-size:34px;font-weight:700;line-height:1.2}
+.d3-top a,.d3-top button{display:inline-flex;align-items:center;min-height:44px;padding:0;font-size:16px;font-weight:600;color:var(--paper);background:none;border:0;border-bottom:3px solid var(--brass);border-radius:0;text-decoration:none;cursor:pointer}
+.d3-top a:hover,.d3-top button:hover{color:var(--brass)}
+.d3-top :focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+.d3-m{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:224px;gap:10px}
+.d3-t{position:relative;grid-column:span 4;min-width:0;overflow:hidden;padding:18px 20px;background:var(--line);color:var(--paper);text-decoration:none;border-bottom:4px solid var(--line)}
+.d3-t b{display:block;font-size:23px;font-weight:700;line-height:1.25}
+.d3-t small{display:block;font-size:15px;line-height:1.5}
+.d3-t img{position:absolute;right:20px;bottom:16px;width:58%;height:62%;object-fit:contain;object-position:right bottom;transition:transform .15s}
+.d3-t img.px{image-rendering:pixelated}
+.d3-t[href*="/gun/"] img{width:72%;height:70%}
+.d3-t:hover{border-bottom-color:var(--brass)}.d3-t:hover img{transform:translateY(-8px)}
+.d3-t:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.d3-t.q{grid-column:span 3}.d3-t.h{grid-column:span 6}
+.d3-t.big{grid-row:span 2;background:var(--panel-2);border-bottom-color:var(--panel-2)}.d3-t.big:hover{border-bottom-color:var(--brass)}.d3-t.big b{font-size:40px}.d3-t.big small{font-size:17px}.d3-t.big img{width:84%;height:74%}
+#i18n-switch{display:none!important}
+@media(max-width:1000px){.d3-t,.d3-t.q,.d3-t.h{grid-column:span 6}.d3-t.big{grid-column:span 12}}
+@media(max-width:760px){.wrap{padding-block:20px 96px;padding-left:16px;padding-right:16px}.d3-top{gap:4px 22px}.d3-top h1{flex:1 0 100%;font-size:28px}.d3-m{grid-auto-rows:170px;gap:8px}.d3-t{padding:14px}.d3-t b{font-size:19px}.d3-t small{font-size:14px}.d3-t img{right:12px;bottom:10px;height:50%}.d3-t.big b{font-size:32px}.d3-t.big img{height:72%}}
+@media(prefers-reduced-motion:reduce){.d3-t img{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="d3-top"><h1>SharpSharp 아포칼립스 위키</h1><a href="../">팩 선택</a><button type="button" onclick="ssPickLang()">언어</button><a href="https://discord.gg/mUb4BPJcX3" target="_blank" rel="noopener">디스코드</a></header>
+  <main class="pk">
+    <a class="pk-t" href="../gun/?pack=apocalypse"><b>총기 위키</b><small>총과 부착물</small><img class="g" src="../design/gun3d.webp" alt=""></a>
+  </main>
+</div>
+
+</body></html>
