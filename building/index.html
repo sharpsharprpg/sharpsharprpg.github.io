@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>SHARPSHARP 건물 위키</title>
+<meta name="claude:search" content="SHARPSHARP GUNPLAY 건물 위키. 용도별 건물 69가지의 겉모습·층별 안쪽 사진, 크기, 층수, 전리품 상자 수. 분류: 주거, 사무·금융, 상업, 공공·의료·교육, 여가·공원, 상징 고층, 산업, 교통·주차, 하천·재개발, 군사, 도시 밖. 건물: 필로티 빌라, 반지하풍 빌라, 양옥, 상가주택, 한옥, 가게 두 칸 상가주택, 동네 시설, 빌라촌, 아파트 한 동, 아파트 단지, 단지 상가, 단지 놀이터, 어린이공원, 고층 오피스, 중층 임대 빌딩, 꼬마빌딩, 은행 지점, 업무 지구, 근린상가, 저층 점포, 먹자골목, 전통시장, 패션 매장, 학원 거리 상가, 전자 집단상가, 용산식 전자상가, 차량 센터, 대형 마트, 병원, 경찰서, 소방서, 구청, 세무서, 학교 본동, 학교 체육관, 학교 전체, 경기장, 팔각정, 정자 공원, 유흥가 골목, 필로티 상가, 검은 고층, 덩굴 고층, 부품 공장, 군수 공장, 대형 공장, 식품 공장, 저장 탱크, 지하철역, 지하철 출구, 지하철 터널, 고가도로, 육교, 노천 주차장, 지하주차장, 폐허 주차 건물, 하천, 재개발: 철거 현장, 재개발: 공사 현장, 재개발: 이주한 빈 동네, 전초기지, 육군">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+
+/* 레이아웃: 총기·방어구·냉병기·마법 위키(Ordnance Manifest 셸)와 같은 왼쪽 목록 + 오른쪽 상세. 단일 다크 룩(야전 교범 톤).
+   토큰은 armor_wiki/template.html 과 같은 값(2026-11-13, 사용자 "테마가 이상한데?" → 위키 공통 테마로 통일). */
+:root{
+  color-scheme:dark;
+  --ink:#15170f; --panel:#1d2016; --panel-2:#262a1c; --panel-3:#2e321f;
+  --line:#3a3f2c; --line-soft:#282c1c;
+  --paper:#ece7d6; --paper-dim:#a29c81; --paper-faint:#6f6a53;
+  --stamp:#c9622a; --stamp-dim:#7a3f1e; --stamp-glow:rgba(201,98,42,.16);
+  --brass:#c7a233; --brass-dim:#8a6f22;
+  --steel:#8fa3a8;
+  --tip-bg:#140a1c; --tip-edge:#2b0f5c;
+  --radius:2px;
+  --f:'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif;
+}
+*{box-sizing:border-box}
+html body *{font-family:var(--f)}
+body{margin:0; background:var(--ink); color:var(--paper); font-family:var(--f); font-size:14px; line-height:1.55; font-variant-numeric:tabular-nums}
+::selection{background:var(--stamp); color:var(--ink)}
+a{color:var(--brass)}
+img{image-rendering:pixelated}
+button{font:inherit; color:inherit}
+:focus-visible{outline:2px solid var(--stamp); outline-offset:2px}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--ink)}
+
+.app{display:grid; grid-template-columns:340px minmax(0,1fr); min-height:100vh}
+.side{position:sticky; top:0; height:100vh; overflow-y:auto; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column}
+.side::-webkit-scrollbar{width:8px} .side::-webkit-scrollbar-thumb{background:var(--line); border-radius:4px}
+.brand{padding:20px 18px 16px; padding-left:max(18px,env(safe-area-inset-left,0px)); border-bottom:1px solid var(--line); cursor:pointer;
+  background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(0,0,0,.12) 8px 9px)}
+.brand .kicker{font-size:10px; letter-spacing:.18em; color:var(--stamp); text-transform:uppercase; margin-bottom:6px}
+.brand h1{font-size:24px; font-weight:700; letter-spacing:.03em; line-height:1.1; text-transform:uppercase; margin:0}
+.hub-link{display:inline-block;margin-top:10px;font-size:.82em;color:var(--brass);border:1px solid var(--brass-dim);padding:4px 10px;text-decoration:none;white-space:nowrap}.hub-link:hover{border-color:var(--brass);color:var(--paper)}
+.brand .sub{font-size:11px; color:var(--paper-faint); margin-top:6px}
+.search{position:relative; padding:14px 18px; padding-left:max(18px,env(safe-area-inset-left,0px)); border-bottom:1px solid var(--line)}
+.search input{width:100%; background:var(--ink); border:1px solid var(--line); color:var(--paper); font-size:13px; padding:9px 12px; outline:none; border-radius:0}
+.search input::placeholder{color:var(--paper-faint)}
+.search input:focus{border-color:var(--stamp)}
+.results{position:absolute; left:18px; right:18px; top:calc(100% - 4px); z-index:40; background:var(--panel-3); border:1px solid var(--stamp-dim); box-shadow:0 8px 24px rgba(0,0,0,.5); max-height:60vh; overflow-y:auto}
+.results button{display:flex; align-items:center; gap:9px; width:100%; text-align:left; padding:7px 12px; border:0; border-bottom:1px solid var(--line-soft); background:none; cursor:pointer; font-size:13px}
+.results button:hover,.results button:focus-visible{background:var(--panel-2)}
+.results img{width:24px; height:24px; flex:none}
+.results .m{margin-left:auto; font-size:10.5px; color:var(--paper-faint); border:1px solid var(--line); padding:1px 5px; white-space:nowrap}
+nav.navlist{padding:10px 0 30px}
+.nav-item{display:flex; align-items:center; gap:10px; width:100%; padding:6px 17px 6px max(26px,env(safe-area-inset-left,0px)); cursor:pointer; border:0; border-left:2px solid transparent; background:none; text-align:left; font-size:14px; color:var(--paper-dim)}
+.nav-item:hover{background:var(--panel-2); color:var(--paper)}
+.nav-item.on{background:var(--panel-3); border-left-color:var(--stamp); color:var(--paper)}
+.nav-item .c{margin-left:auto; font-size:12px; color:var(--paper-faint)}
+.nav-item.edited .c::before{content:"● "; color:var(--stamp); font-size:.75em}
+.nav-sep{height:1px; background:var(--line-soft); margin:8px 17px}
+.side-toggle{display:none; position:fixed; top:calc(12px + env(safe-area-inset-top,0px)); left:max(12px, env(safe-area-inset-left,0px)); z-index:60; width:42px; height:42px; align-items:center; justify-content:center; background:var(--panel-3); border:1px solid var(--line); cursor:pointer; font-size:18px}
+.side-backdrop{position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:50}
+.nav-fabs{position:fixed; top:calc(10px + env(safe-area-inset-top,0px)); left:calc(340px - 12px); transform:translateX(-100%); z-index:58; display:flex; gap:6px}
+.fab{width:38px; height:38px; padding:0; display:inline-flex; align-items:center; justify-content:center; background:var(--panel-3); border:1px solid var(--stamp-dim); cursor:pointer}
+.fab svg{width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round}
+.fab:hover{border-color:var(--stamp); color:var(--stamp)}
+#backFab[disabled]{opacity:.35; cursor:default}
+a.fab{color:inherit; text-decoration:none; box-sizing:border-box}
+.fab:focus-visible{outline:2px solid var(--stamp); outline-offset:2px}
+#hubFab{display:none}
+.brand{padding-right:110px}
+
+main{min-width:0; padding-block:34px 80px; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px))}
+#main{max-width:1040px; margin:0 auto}
+@media (min-width:1001px){ main{padding-left:40px; padding-right:40px} }
+h1{font-size:30px; font-weight:700; line-height:1.2; margin:0 0 6px; text-wrap:balance}
+h2{display:flex; align-items:baseline; gap:10px; font-size:15px; font-weight:600; margin:30px 0 12px; color:var(--paper); text-wrap:balance}
+h2::after{content:""; flex:1; height:1px; background:var(--line)}
+h2 .src{order:2}
+.lead{color:var(--paper-dim); font-size:15px; margin:0 0 16px; max-width:66ch}
+.subhead{font-size:12px; color:var(--brass); margin:16px 0 8px; font-weight:500}
+
+.tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); border:1px solid var(--line); border-right:none; border-bottom:none; margin:18px 0 10px}
+.tile{min-width:0; padding:12px 14px; background:none; border:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line); cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:4px}
+.tile:hover{background:var(--panel-2)}
+.tile b{font-size:20px; font-weight:600; color:var(--brass); white-space:nowrap}
+.tile span{font-size:12px; color:var(--paper-faint); white-space:nowrap}
+
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px}
+.card{display:flex; gap:10px; align-items:center; padding:8px 10px; background:var(--panel); border:1px solid var(--line); cursor:pointer; text-align:left; color:var(--paper); text-decoration:none; font-size:13px; min-width:0}
+.card:hover,.card:focus-visible{border-color:var(--stamp); outline:none}
+.card img{width:40px; height:40px; flex:none; background:var(--ink); border:1px solid var(--line-soft); object-fit:contain}
+.card .t{min-width:0}
+.card .n{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.card .s{color:var(--paper-faint); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.card.ed{border-color:var(--stamp-dim)}
+.card.ed .n::after{content:" ●"; color:var(--stamp); font-size:.75em}
+
+/* 아이템 화면 */
+.item-top{display:flex; gap:22px; align-items:center; flex-wrap:wrap; padding-bottom:22px; border-bottom:1px solid var(--line); margin-bottom:8px}
+.item-top img{width:128px; height:128px; flex:none; padding:22px; background:var(--panel); border:1px solid var(--line); outline:1px dashed var(--line-soft); outline-offset:-7px; object-fit:contain}
+.item-top > div{flex:1; min-width:220px}
+.chips{display:flex; gap:6px; flex-wrap:wrap; margin:6px 0}
+.chip{display:inline-flex; align-items:center; font-size:11px; padding:3px 7px; border:1px solid var(--stamp-dim); color:var(--stamp); background:var(--stamp-glow); white-space:nowrap}
+.chip.g{border-color:var(--line); color:var(--paper-dim); background:none}
+.chip.no{border-color:var(--stamp); color:var(--paper); background:var(--stamp-dim)}
+/* 아이템 화면 = 한 단으로 위에서 아래(다른 위키와 같음, 11-13 사용자: 한 스크롤로) */
+.cols{display:block}
+.tip{max-width:560px}
+.tip{background:var(--tip-bg); color:#f2f2f2; border:2px solid var(--tip-edge); padding:10px 12px; font-size:14px; line-height:1.5; box-shadow:inset 0 0 0 1px #000, 0 0 0 1px #000}
+.tip .l{white-space:pre-wrap; overflow-wrap:anywhere}
+.tip .gap{height:8px}
+.box{background:var(--panel); border:1px solid var(--line); padding:10px 14px; font-size:13.5px}
+.box p{margin:0 0 6px; max-width:70ch}
+.src{color:var(--paper-faint); font-size:11.5px}
+details.src{margin-top:4px; overflow-wrap:anywhere}
+details.src summary{cursor:pointer; color:var(--brass)}
+.tw{overflow-x:auto; border:1px solid var(--line)}
+table.t{width:100%; border-collapse:collapse; font-size:13px}
+table.t th{background:var(--panel-2); text-align:left; font-size:11px; color:var(--paper-faint); padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; font-weight:500}
+table.t td{padding:6px 10px; border-bottom:1px solid var(--line-soft); vertical-align:top}
+.num{white-space:nowrap; font-variant-numeric:tabular-nums}
+.edv{color:var(--stamp)} .edv::after{content:" ●"; font-size:.7em}
+.banner{border:1px solid var(--brass-dim); background:var(--panel); padding:10px 14px; margin:14px 0; font-size:13.5px}
+.cat-h{font-size:11px; color:var(--brass); font-weight:500; margin:10px 0 4px}
+.cat-h:first-child{margin-top:0}
+.loot{list-style:none; padding:0; margin:0 0 6px; border:1px solid var(--line)}
+.loot li{padding:6px 12px; border-bottom:1px solid var(--line-soft); font-size:13px; overflow-wrap:anywhere}
+.loot li:last-child{border-bottom:none}
+.loot .num{color:var(--brass)}
+.loot .id{display:block; color:var(--paper-faint); font-size:10.5px; overflow-wrap:anywhere}
+.box .loot{border:none} .box .loot li{padding:4px 0}
+.rec{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:6px 0 18px}
+.rlbl{font-size:11px; color:var(--paper-faint); width:100%}
+.rgrid{display:grid; gap:3px; background:var(--ink); padding:6px; border:1px solid var(--brass-dim)}
+.cell{width:42px; height:42px; background:var(--panel-2); border:1px solid var(--line-soft); display:flex; align-items:center; justify-content:center; position:relative; flex:none}
+.flow .cell, .rec > .cell{width:52px; height:52px; background:var(--panel); border-color:var(--line)}
+.rec > .cell:last-of-type{border-color:var(--stamp); box-shadow:0 0 0 1px var(--stamp-glow)}
+a.cell:hover{border-color:var(--stamp)}
+.cell img{width:72%; height:72%; object-fit:contain}
+.cell .q{position:absolute; bottom:-6px; right:-6px; background:var(--stamp); color:var(--ink); font-size:10px; font-weight:700; padding:1px 4px}
+.arrow{color:var(--paper-faint); font-size:18px}
+.flow{display:flex; gap:6px; flex-wrap:wrap}
+.lan{display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:2px 14px; font-size:13px; color:var(--paper-dim); margin-bottom:6px}
+.lan div{display:flex; gap:6px; align-items:center; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lan img{width:20px; height:20px; flex:none}
+.mono-id{color:var(--paper-faint); font-size:11.5px; overflow-wrap:anywhere}
+
+/* 수치 수정 (방어구·냉병기 위키와 같은 모양) */
+.edit-box{border:1px dashed var(--line); background:var(--panel); padding:12px 14px; margin:24px 0}
+.ed-h{font-weight:600; color:var(--brass); margin-bottom:8px}
+.ed-hint{font-weight:400; color:var(--paper-faint); font-size:12px; margin-left:6px}
+.ed-row{display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:8px 12px; margin-bottom:8px; align-items:end}
+.ed-row label{display:flex; flex-direction:column; gap:3px; font-size:12.5px; color:var(--paper-dim); min-width:0}
+.ed-row label span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ed-row input{padding:5px 7px; border:1px solid var(--line); background:var(--ink); color:var(--paper); font-size:13px; min-width:0}
+.ed-row .ed-note{grid-column:1/-1}
+.ed-btns{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.ed-btn{padding:5px 10px; border:1px solid var(--line); background:transparent; color:var(--paper); cursor:pointer; font-size:13px}
+.ed-btn.pri{border-color:var(--stamp); color:var(--stamp)}
+.ed-btn:disabled{opacity:.5; cursor:default}
+.ed-msg{color:var(--paper-faint); font-size:12px}
+.ed-foot{color:var(--paper-faint); font-size:12px; margin-top:6px}
+.ed-local{color:var(--stamp); font-size:12px; margin-top:6px; line-height:1.6}
+.ed-copy{width:100%; margin-top:6px; background:var(--ink); color:var(--paper); border:1px solid var(--line); font-size:12px}
+#tip{position:fixed; z-index:70; pointer-events:none; background:var(--panel-3); border:1px solid var(--stamp-dim); padding:6px 10px; font-size:13px; max-width:300px; box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#tip .tg{display:block; color:var(--paper-faint); font-size:11.5px; margin-top:2px}
+#modeToast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:80; background:var(--panel-3); border:1px solid var(--stamp-dim); color:var(--paper); padding:8px 14px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .15s}
+#modeToast.show{opacity:1}
+
+@media (max-width:1000px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side-toggle{display:flex}
+  .side{position:fixed; top:0; left:0; width:82vw; max-width:340px; height:100%; z-index:55; transform:translateX(-100%); transition:transform .2s ease; box-shadow:4px 0 26px rgba(0,0,0,.5); padding-top:env(safe-area-inset-top,0px)}
+  .side.open{transform:none}
+  .brand{padding-right:18px}
+  .nav-fabs{left:calc(62px + env(safe-area-inset-left,0px)); transform:none; top:calc(12px + env(safe-area-inset-top,0px))}
+  #hubFab{display:inline-flex}
+  .nav-fabs{z-index:54}
+  main{padding-top:72px}
+}
+/* 모바일 글자·누르는 영역 (11-16 사용자 지시, 모든 위키 공통 기준: ≤1100px, 카테고리 버튼 16px·44px, 항목 줄 15px·44px, 보조 글자 13px) */
+@media (max-width:1100px){
+  .nav-item{font-size:16px; min-height:44px; padding-top:8px; padding-bottom:8px}
+  .nav-item .c{font-size:13px}
+  .search input{font-size:16px; min-height:44px}
+  .results button{font-size:15px; min-height:44px}
+  .results .m{font-size:13px}
+  .card{font-size:15px; min-height:56px}
+  .card .s{font-size:13px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .loot li{font-size:15px; padding-top:9px; padding-bottom:9px}
+  .box .loot li{padding:8px 0}
+  .hub-link{display:inline-flex; align-items:center; min-height:44px; font-size:14px}
+  .brand .kicker, .brand .sub, .subhead, table.t th, .ed-hint, .ed-msg, .ed-foot, .ed-local, .ed-row label, .ed-copy{font-size:13px}
+  .ed-row input{font-size:16px; min-height:44px}
+  .ed-btn{font-size:14px; min-height:44px}
+}
+@media (max-width:1000px){
+  .fab, .side-toggle{width:44px; height:44px}
+  .nav-fabs{left:calc(64px + env(safe-area-inset-left,0px))}
+  main{padding-top:76px}
+  .loot .id, .cat-h, .tile span, .chip, .rlbl, .mono-id, .src{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){ #modeToast{transition:none} .side{transition:none} }
+
+/* ---- 건물 위키에서 더한 것 ---- */
+.brand .kicker,.brand h1{letter-spacing:0; text-transform:none}
+.nav-item.on{font-weight:600}
+.pgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px}
+.pcard{display:flex; flex-direction:column; min-width:0; background:var(--panel); border:1px solid var(--line); color:var(--paper); text-decoration:none}
+.pcard:hover,.pcard:focus-visible{border-color:var(--stamp)}
+.pcard.ed{border-color:var(--stamp-dim)}
+.pcard .im{position:relative; aspect-ratio:4/3; background:#cfd9e2; overflow:hidden}
+.pcard .im img{width:100%; height:100%; object-fit:contain; display:block; image-rendering:auto}
+.pcard .tx{padding:9px 11px 11px; min-width:0}
+.pcard .no{font-size:12px; color:var(--brass)}
+.pcard .n{font-size:15px; font-weight:600; line-height:1.35}
+.pcard.ed .n::after{content:" ●"; color:var(--stamp); font-size:.75em}
+.pcard .s{font-size:12.5px; color:var(--paper-dim); margin-top:3px}
+.flag{position:absolute; left:0; bottom:0; font-size:12px; padding:2px 8px; background:var(--ink); color:var(--paper)}
+.flag.old{background:var(--stamp-dim)}
+.no-big{font-size:14px; color:var(--brass)}
+.show{position:relative; margin:18px 0 8px}
+.strip{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; background:#cfd9e2; border:1px solid var(--line)}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always; height:min(66vh,640px); padding:0; border:0; background:none; cursor:zoom-in; display:flex; align-items:center; justify-content:center}
+.strip button:focus-visible{outline-offset:-4px}
+.strip img,.lb img{image-rendering:auto}
+.strip img{max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain}
+.ar{position:absolute; top:50%; transform:translateY(-50%); width:44px; height:44px; border:1px solid var(--stamp-dim); background:var(--panel-3); color:var(--paper); cursor:pointer; font-size:20px; line-height:1}
+.ar:hover{border-color:var(--stamp)} .ar[disabled]{opacity:.3; cursor:default}
+.ar.l{left:8px} .ar.r{right:8px}
+.cap{display:flex; gap:12px; justify-content:space-between; padding:6px 2px; font-size:14px; color:var(--paper-dim)}
+.thumbs{display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; margin-top:4px}
+.thumbs button{min-width:0; padding:0; border:1px solid var(--line); background:var(--panel); cursor:pointer; text-align:left}
+.thumbs button.on{border-color:var(--stamp)}
+.thumbs img{width:100%; height:74px; object-fit:contain; background:#cfd9e2; display:block; image-rendering:auto}
+.thumbs span{display:block; padding:4px 7px; font-size:12.5px; color:var(--paper-dim)}
+.facts{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); border:1px solid var(--line); border-right:0; border-bottom:0; margin:16px 0}
+.facts div{padding:10px 14px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); min-width:0}
+.facts b{display:block; font-size:17px; font-weight:600; color:var(--brass); white-space:nowrap}
+.facts span{font-size:12.5px; color:var(--paper-dim)}
+.pn{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:26px 0 0}
+.pn a{min-height:44px; padding:9px 13px; border:1px solid var(--line); background:var(--panel); color:var(--paper); text-decoration:none; min-width:0}
+.pn a:hover{border-color:var(--stamp)} .pn a small{display:block; color:var(--paper-dim); font-size:12.5px} .pn a:last-child{text-align:right}
+.lb{border:0; padding:0; margin:0; width:100vw; height:100dvh; max-width:none; max-height:none; background:#0b0c08; color:var(--paper)}
+.lb::backdrop{background:#0b0c08}
+.lb .vw{position:absolute; inset:56px 0 0; overflow:auto; display:flex}
+.lb .vw img{margin:auto; max-width:100%; max-height:100%; cursor:zoom-in; background:#cfd9e2}
+.lb.full .vw img{max-width:none; max-height:none; cursor:zoom-out}
+.lb .bar{position:absolute; inset:0 0 auto; height:56px; display:flex; align-items:center; gap:8px; padding:0 10px}
+.lb .bar p{margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px}
+.lb .bar button{min-width:44px; height:44px; border:1px solid var(--line); background:var(--panel-3); cursor:pointer; font-size:16px}
+.lead,.src{color:var(--paper-dim)}
+@media (max-width:1000px){ .strip button{height:min(56vh,460px)} }
+@media (max-width:520px){ .pgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))} }
+</style>
+</head>
+<body>
+<button class="side-toggle" id="sideToggle" type="button" aria-label="목록 열기">☰</button>
+<div class="side-backdrop" id="sideBackdrop" hidden></div>
+<div class="nav-fabs">
+  <button class="fab" id="backFab" type="button" aria-label="뒤로가기" title="뒤로가기" disabled><svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"/></svg></button>
+  <button class="fab" id="homeFab" type="button" aria-label="처음 화면" title="처음 화면"><svg viewBox="0 0 24 24"><path d="M4 11.5 L12 4.5 L20 11.5"/><path d="M6.5 10 V19.5 H17.5 V10"/></svg></button>
+  <a class="fab" id="hubFab" href="https://sharpsharprpg.github.io/hub/" target="_blank" rel="noopener" aria-label="위키 모음으로 가기" title="위키 모음으로 가기"><svg viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="5" height="5"/><rect x="14.5" y="4.5" width="5" height="5"/><rect x="4.5" y="14.5" width="5" height="5"/><rect x="14.5" y="14.5" width="5" height="5"/></svg></a>
+</div>
+<div class="app">
+  <aside class="side" id="sidePanel">
+    <div class="brand" id="home" role="link" tabindex="0">
+      <div class="kicker">SHARPSHARP GUNPLAY</div>
+      <h1>건물 위키</h1>
+      <div class="sub" id="brandSub"></div>
+      <a class="hub-link" href="https://sharpsharprpg.github.io/hub/" target="_blank" rel="noopener">위키 모음으로 가기 ↗</a>
+    </div>
+    <div class="search"><input id="q" type="search" placeholder="건물 이름, 용도 검색" autocomplete="off" aria-label="건물 검색"><div class="results" id="res" hidden></div></div>
+    <nav class="navlist" id="side" aria-label="용도 목록"></nav>
+  </aside>
+  <main><div id="main"></div></main>
+</div>
+<dialog class="lb" id="lb" aria-label="사진 크게 보기"><div class="bar"><p id="lbCap"></p><button type="button" id="lbP" aria-label="이전 사진">‹</button><button type="button" id="lbN" aria-label="다음 사진">›</button><button type="button" id="lbX">닫기</button></div><div class="vw" id="lbV"><img id="lbI" alt=""></div></dialog>
+<script src="thumbs.js"></script>
+<script>
+{
+const W = {"cats":[["home","주거"],["office","사무·금융"],["shop","상업"],["public","공공·의료·교육"],["play","여가·공원"],["landmark","상징 고층"],["industry","산업"],["traffic","교통·주차"],["scene","하천·재개발"],["military","군사"],["wild","도시 밖"]],"items":[{"id":"villa_pilotis","cat":"home","name":"필로티 빌라","desc":"1층을 기둥만 세워 주차장으로 비운 붉은 벽돌 빌라.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":228,"z":-316,"loot":1,"photos":[{"f":"img/villa_pilotis_0.webp","c":"겉모습","w":1065,"h":1008},{"f":"img/villa_pilotis_1.webp","c":"1층 안쪽","w":1031,"h":824},{"f":"img/villa_pilotis_2.webp","c":"2층 안쪽","w":889,"h":715},{"f":"img/villa_pilotis_3.webp","c":"3층 안쪽","w":889,"h":715},{"f":"img/villa_pilotis_4.webp","c":"4층 안쪽","w":889,"h":715}],"size":[22,20,20],"floors":4,"under":0},{"id":"villa_basement","cat":"home","name":"반지하풍 빌라","desc":"1층 창을 낮게 낸 반지하 느낌의 3층 벽돌 빌라. 실제 지하층은 없다. 옥상에 물탱크와 옥탑방이 있다.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":228,"z":-341,"loot":7,"photos":[{"f":"img/villa_basement_0.webp","c":"겉모습","w":1039,"h":914},{"f":"img/villa_basement_1.webp","c":"1층 안쪽","w":1004,"h":814},{"f":"img/villa_basement_2.webp","c":"2층 안쪽","w":823,"h":693},{"f":"img/villa_basement_3.webp","c":"3층 안쪽","w":823,"h":707}],"size":[21,20,16],"floors":3,"under":0},{"id":"yangok","cat":"home","name":"양옥","desc":"바깥 계단으로 2층에 오르는 단독 주택.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-253,"z":1,"loot":5,"photos":[{"f":"img/yangok_0.webp","c":"겉모습","w":972,"h":764},{"f":"img/yangok_1.webp","c":"1층 안쪽","w":937,"h":772},{"f":"img/yangok_2.webp","c":"2층 안쪽","w":702,"h":611}],"size":[19,19,12],"floors":2,"under":0},{"id":"shophouse","cat":"home","name":"상가주택","desc":"1층은 가게, 위층은 살림집인 건물.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":340,"z":302,"loot":0,"photos":[{"f":"img/shophouse_0.webp","c":"겉모습","w":1039,"h":949},{"f":"img/shophouse_1.webp","c":"1층 안쪽","w":1004,"h":814},{"f":"img/shophouse_2.webp","c":"2층 안쪽","w":833,"h":693},{"f":"img/shophouse_3.webp","c":"3층 안쪽","w":833,"h":693}],"size":[21,20,16],"floors":3,"under":0},{"id":"hanok","cat":"home","name":"한옥","desc":"기와지붕을 얹은 ㄱ자 집과 마당.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-359,"z":203,"loot":5,"photos":[{"f":"img/hanok_0.webp","c":"겉모습","w":1110,"h":758},{"f":"img/hanok_1.webp","c":"1층 안쪽","w":1068,"h":898}],"size":[22,23,7],"floors":1,"under":0},{"id":"town_shop","cat":"home","name":"가게 두 칸 상가주택","desc":"1층에 슈퍼와 반찬가게가 나란히 있고 위층은 살림집인 건물.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-226,"z":-59,"loot":0,"photos":[{"f":"img/town_shop_0.webp","c":"겉모습","w":987,"h":902},{"f":"img/town_shop_1.webp","c":"1층 안쪽","w":950,"h":794},{"f":"img/town_shop_2.webp","c":"2층 안쪽","w":819,"h":707},{"f":"img/town_shop_3.webp","c":"3층 안쪽","w":884,"h":707}],"size":[19,20,16],"floors":3,"under":0},{"id":"town_facility","cat":"home","name":"동네 시설","desc":"빌라촌에 들어가는 슈퍼, 세탁소, 미용실, 학원, 교회의 설계 그림. 시험 월드에서 따로 확인하지 못해 옛 그림만 있다.","state":"pic","src":"예전에 만든 그림","photos":[{"f":"img/town_facility_0.webp","c":"설계 그림 (층 평면과 정면)","w":1356,"h":1800}]},{"id":"villa_town","cat":"home","name":"빌라촌","desc":"빌라와 양옥이 좁은 골목을 끼고 모인 동네.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-336,"z":-189,"loot":22,"photos":[{"f":"img/villa_town_0.webp","c":"겉모습","w":1643,"h":1140}]},{"id":"apt","cat":"home","name":"아파트 한 동","desc":"복도와 집이 층마다 반복되는 긴 아파트.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-229,"z":248,"loot":19,"photos":[{"f":"img/apt_0.webp","c":"겉모습","w":1513,"h":1065},{"f":"img/apt_1.webp","c":"1층 안쪽","w":1528,"h":880},{"f":"img/apt_2.webp","c":"2층 안쪽","w":1357,"h":812},{"f":"img/apt_3.webp","c":"3층 안쪽","w":1357,"h":750},{"f":"img/apt_4.webp","c":"5층 안쪽","w":1357,"h":715}],"size":[57,19,25],"floors":5,"under":0},{"id":"apt_complex","cat":"home","name":"아파트 단지","desc":"아파트 여러 동과 주차장, 놀이터, 경비실이 있는 단지. 폭격 구덩이가 난 곳도 있다.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-201,"z":253,"loot":83,"photos":[{"f":"img/apt_complex_0.webp","c":"겉모습","w":1600,"h":1037}]},{"id":"apt_shops","cat":"home","name":"단지 상가","desc":"아파트 단지 안의 낮은 상가.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-365,"z":159,"loot":5,"photos":[{"f":"img/apt_shops_0.webp","c":"겉모습","w":1358,"h":844},{"f":"img/apt_shops_1.webp","c":"1층 안쪽","w":1344,"h":889},{"f":"img/apt_shops_2.webp","c":"2층 안쪽","w":1032,"h":641}],"size":[35,17,10],"floors":2,"under":0},{"id":"playground","cat":"home","name":"단지 놀이터","desc":"아파트 동 사이의 놀이터.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-317,"z":91,"loot":0,"photos":[{"f":"img/playground_0.webp","c":"겉모습","w":1005,"h":601}]},{"id":"kids_park","cat":"home","name":"어린이공원","desc":"빌라촌 안의 작은 공원과 정자.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-301,"z":-152,"loot":1,"photos":[{"f":"img/kids_park_0.webp","c":"겉모습","w":1491,"h":1042}]},{"id":"office_high","cat":"office","name":"고층 오피스","desc":"12~18층 사무 빌딩. 옥상에 헬기장이 있는 것도 있다.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":74,"z":82,"loot":52,"photos":[{"f":"img/office_high_0.webp","c":"겉모습","w":1011,"h":1800},{"f":"img/office_high_1.webp","c":"지하 1층 안쪽","w":1517,"h":1457},{"f":"img/office_high_2.webp","c":"1층 안쪽","w":1517,"h":1435},{"f":"img/office_high_3.webp","c":"2층 안쪽","w":1293,"h":1282},{"f":"img/office_high_4.webp","c":"10층 안쪽","w":1293,"h":1282},{"f":"img/office_high_5.webp","c":"18층 안쪽","w":1293,"h":1282}],"size":[35,59,99],"floors":18,"under":1},{"id":"office_mid","cat":"office","name":"중층 임대 빌딩","desc":"6~10층짜리 임대 사무 건물.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":140,"z":65,"loot":15,"photos":[{"f":"img/office_mid_0.webp","c":"겉모습","w":1430,"h":1557},{"f":"img/office_mid_1.webp","c":"지하 1층 안쪽","w":1388,"h":1111},{"f":"img/office_mid_2.webp","c":"1층 안쪽","w":1388,"h":1084},{"f":"img/office_mid_3.webp","c":"2층 안쪽","w":1189,"h":986},{"f":"img/office_mid_4.webp","c":"4층 안쪽","w":1216,"h":997},{"f":"img/office_mid_5.webp","c":"6층 안쪽","w":1189,"h":987}],"size":[32,27,38],"floors":6,"under":1},{"id":"office_small","cat":"office","name":"꼬마빌딩","desc":"4~6층짜리 작은 사무 건물.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":109,"z":62,"loot":13,"photos":[{"f":"img/office_small_0.webp","c":"겉모습","w":920,"h":1355},{"f":"img/office_small_1.webp","c":"1층 안쪽","w":883,"h":762},{"f":"img/office_small_2.webp","c":"2층 안쪽","w":745,"h":696},{"f":"img/office_small_3.webp","c":"4층 안쪽","w":723,"h":696},{"f":"img/office_small_4.webp","c":"6층 안쪽","w":686,"h":632}],"size":[17,19,36],"floors":6,"under":0},{"id":"bank","cat":"office","name":"은행 지점","desc":"3~4층 은행. 지하에 금고실이 있다.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":192,"z":67,"loot":10,"photos":[{"f":"img/bank_0.webp","c":"겉모습","w":1144,"h":1245},{"f":"img/bank_1.webp","c":"지하 1층 안쪽","w":1091,"h":1001},{"f":"img/bank_2.webp","c":"1층 안쪽","w":1091,"h":964},{"f":"img/bank_3.webp","c":"2층 안쪽","w":906,"h":843},{"f":"img/bank_4.webp","c":"3층 안쪽","w":906,"h":844},{"f":"img/bank_5.webp","c":"4층 안쪽","w":906,"h":844}],"size":[21,27,29],"floors":4,"under":1},{"id":"office_block","cat":"office","name":"업무 지구","desc":"고층, 중층, 꼬마빌딩이 한 구획에 섞인 거리.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":106,"z":110,"loot":194,"photos":[{"f":"img/office_block_0.webp","c":"겉모습","w":1696,"h":1598}]},{"id":"neighborhood","cat":"shop","name":"근린상가","desc":"3~5층에 여러 가게가 층마다 들어찬 상가 건물.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-306,"z":-61,"loot":16,"photos":[{"f":"img/neighborhood_0.webp","c":"겉모습","w":1428,"h":1458},{"f":"img/neighborhood_1.webp","c":"지하 1층 안쪽","w":1390,"h":1078},{"f":"img/neighborhood_2.webp","c":"1층 안쪽","w":1392,"h":1041},{"f":"img/neighborhood_3.webp","c":"2층 안쪽","w":1313,"h":993},{"f":"img/neighborhood_4.webp","c":"3층 안쪽","w":1286,"h":993},{"f":"img/neighborhood_5.webp","c":"5층 안쪽","w":1247,"h":993}],"size":[33,25,29],"floors":5,"under":1},{"id":"low_shops","cat":"shop","name":"저층 점포","desc":"2~3층짜리 작은 가게가 붙어 선 줄.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":70,"z":-289,"loot":16,"photos":[{"f":"img/low_shops_0.webp","c":"겉모습","w":1232,"h":1087},{"f":"img/low_shops_1.webp","c":"1층 안쪽","w":1207,"h":872},{"f":"img/low_shops_2.webp","c":"2층 안쪽","w":1128,"h":846},{"f":"img/low_shops_3.webp","c":"3층 안쪽","w":1128,"h":846}],"size":[31,21,19],"floors":3,"under":0},{"id":"food_alley","cat":"shop","name":"먹자골목","desc":"가운데 골목 양쪽으로 1~2층 식당이 늘어선 거리.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":-372,"z":369,"loot":14,"photos":[{"f":"img/food_alley_0.webp","c":"겉모습","w":1535,"h":920},{"f":"img/food_alley_1.webp","c":"1층 안쪽","w":1527,"h":1016},{"f":"img/food_alley_2.webp","c":"거리 전체","w":1655,"h":1110}],"size":[54,31,14],"floors":1,"under":0},{"id":"market","cat":"shop","name":"전통시장","desc":"유리 지붕 통로 양쪽에 점포가 이어진 시장.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":213,"z":238,"loot":13,"photos":[{"f":"img/market_0.webp","c":"겉모습","w":1487,"h":847},{"f":"img/market_1.webp","c":"1층 안쪽","w":1493,"h":1002},{"f":"img/market_2.webp","c":"시장 전체","w":1592,"h":1032}],"size":[56,32,10],"floors":1,"under":0},{"id":"fashion","cat":"shop","name":"패션 매장","desc":"큰 진열창이 있는 옷가게 건물. 위층에는 다른 가게도 섞인다.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":139,"z":236,"loot":15,"photos":[{"f":"img/fashion_0.webp","c":"겉모습","w":1400,"h":1339},{"f":"img/fashion_1.webp","c":"1층 안쪽","w":1369,"h":1008},{"f":"img/fashion_2.webp","c":"2층 안쪽","w":1234,"h":919},{"f":"img/fashion_3.webp","c":"3층 안쪽","w":1234,"h":919},{"f":"img/fashion_4.webp","c":"4층 안쪽","w":1236,"h":919},{"f":"img/fashion_5.webp","c":"패션 거리 전체","w":1565,"h":1115}],"size":[35,25,24],"floors":4,"under":0},{"id":"academy","cat":"shop","name":"학원 거리 상가","desc":"층마다 학원, 서점, 카페가 들어선 상가.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-59,"z":206,"loot":14,"photos":[{"f":"img/academy_0.webp","c":"겉모습","w":1318,"h":1211},{"f":"img/academy_1.webp","c":"지하 1층 안쪽","w":1284,"h":1005},{"f":"img/academy_2.webp","c":"1층 안쪽","w":1284,"h":974},{"f":"img/academy_3.webp","c":"2층 안쪽","w":1247,"h":952},{"f":"img/academy_4.webp","c":"3층 안쪽","w":1232,"h":952},{"f":"img/academy_5.webp","c":"학원 거리 전체","w":1582,"h":1084}],"size":[34,27,19],"floors":3,"under":1},{"id":"tech_arcade","cat":"shop","name":"전자 집단상가","desc":"4~5층에 작은 전자 점포가 빽빽한 건물. 월드 끝에 걸려 뒤쪽 한 칸쯤이 잘렸을 수 있다.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":139,"z":363,"loot":19,"photos":[{"f":"img/tech_arcade_0.webp","c":"겉모습","w":1505,"h":1460},{"f":"img/tech_arcade_1.webp","c":"1층 안쪽","w":1513,"h":1302},{"f":"img/tech_arcade_2.webp","c":"2층 안쪽","w":1431,"h":1213},{"f":"img/tech_arcade_3.webp","c":"3층 안쪽","w":1369,"h":1213},{"f":"img/tech_arcade_4.webp","c":"5층 안쪽","w":1369,"h":1213}],"size":[35,42,29],"floors":5,"under":0},{"id":"electro_market","cat":"shop","name":"용산식 전자상가","desc":"컴퓨터·전화기·음향 가게가 모인 3~4층 도매 상가.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":69,"z":363,"loot":11,"photos":[{"f":"img/electro_market_0.webp","c":"겉모습","w":1471,"h":1249},{"f":"img/electro_market_1.webp","c":"1층 안쪽","w":1511,"h":1322},{"f":"img/electro_market_2.webp","c":"2층 안쪽","w":1323,"h":1202},{"f":"img/electro_market_3.webp","c":"3층 안쪽","w":1323,"h":1202}],"size":[31,39,19],"floors":3,"under":0},{"id":"car_center","cat":"shop","name":"차량 센터","desc":"앞마당과 정비칸이 있는 카센터·타이어 가게.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":70,"z":503,"loot":4,"photos":[{"f":"img/car_center_0.webp","c":"겉모습","w":1266,"h":923},{"f":"img/car_center_1.webp","c":"1층 안쪽","w":1230,"h":980}],"size":[32,27,16],"floors":1,"under":0},{"id":"mart","cat":"shop","name":"대형 마트","desc":"3층 마트와 앞 주차장.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":368,"z":-190,"loot":81,"photos":[{"f":"img/mart_0.webp","c":"겉모습","w":1479,"h":1219},{"f":"img/mart_1.webp","c":"1층 안쪽","w":1489,"h":1300},{"f":"img/mart_2.webp","c":"2층 안쪽","w":1370,"h":1221},{"f":"img/mart_3.webp","c":"3층 안쪽","w":1370,"h":1221},{"f":"img/mart_4.webp","c":"주차장까지","w":1696,"h":1084}],"size":[55,74,26],"floors":3,"under":0},{"id":"hospital","cat":"public","name":"병원","desc":"본관과 응급실, 옥상 표시가 있는 큰 병원.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-203,"z":-189,"loot":15,"photos":[{"f":"img/hospital_0.webp","c":"겉모습","w":1486,"h":1265},{"f":"img/hospital_1.webp","c":"1층 안쪽","w":1511,"h":1254},{"f":"img/hospital_2.webp","c":"2층 안쪽","w":1202,"h":1015},{"f":"img/hospital_3.webp","c":"4층 안쪽","w":1044,"h":1015},{"f":"img/hospital_4.webp","c":"6층 안쪽","w":1030,"h":1015}],"size":[54,58,29],"floors":6,"under":0},{"id":"police","cat":"public","name":"경찰서","desc":"지하에 유치장과 무기고가 있는 경찰서. 옥상에 헬기장이 있다.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-39,"z":-191,"loot":54,"photos":[{"f":"img/police_0.webp","c":"겉모습","w":1612,"h":1212},{"f":"img/police_1.webp","c":"지하 1층 안쪽","w":1589,"h":1262},{"f":"img/police_2.webp","c":"1층 안쪽","w":1589,"h":1243},{"f":"img/police_3.webp","c":"2층 안쪽","w":1287,"h":1104},{"f":"img/police_4.webp","c":"3층 안쪽","w":1287,"h":1104}],"size":[57,53,21],"floors":3,"under":1},{"id":"fire","cat":"public","name":"소방서","desc":"차고와 숙소가 있는 소방서.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-345,"z":-9,"loot":38,"photos":[{"f":"img/fire_0.webp","c":"겉모습","w":1500,"h":1382},{"f":"img/fire_1.webp","c":"1층 안쪽","w":1532,"h":1196},{"f":"img/fire_2.webp","c":"2층 안쪽","w":1475,"h":1099},{"f":"img/fire_3.webp","c":"3층 안쪽","w":1475,"h":1099}],"size":[44,37,37],"floors":3,"under":0},{"id":"civic","cat":"public","name":"구청","desc":"정면에 흰 기둥을 세운 관공서 청사. 민원실, 사무실, 회의실이 있다.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":207,"z":149,"loot":15,"photos":[{"f":"img/civic_0.webp","c":"겉모습","w":1452,"h":1371},{"f":"img/civic_1.webp","c":"지하 1층 안쪽","w":1517,"h":1141},{"f":"img/civic_2.webp","c":"1층 안쪽","w":1224,"h":1015},{"f":"img/civic_3.webp","c":"2층 안쪽","w":1348,"h":864},{"f":"img/civic_4.webp","c":"3층 안쪽","w":1224,"h":864},{"f":"img/civic_5.webp","c":"5층 안쪽","w":1224,"h":895}],"size":[50,39,38],"floors":5,"under":1},{"id":"tax","cat":"public","name":"세무서","desc":"1층 민원실 위로 사무실과 서고가 있는 세무서. 지하에 금고형 안전실이 있다.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-201,"z":-4,"loot":60,"photos":[{"f":"img/tax_0.webp","c":"겉모습","w":1489,"h":1256},{"f":"img/tax_1.webp","c":"지하 1층 안쪽","w":1464,"h":1123},{"f":"img/tax_2.webp","c":"1층 안쪽","w":1464,"h":1092},{"f":"img/tax_3.webp","c":"2층 안쪽","w":1289,"h":972},{"f":"img/tax_4.webp","c":"3층 안쪽","w":1289,"h":972},{"f":"img/tax_5.webp","c":"4층 안쪽","w":1289,"h":972}],"size":[43,32,24],"floors":4,"under":1},{"id":"school_main","cat":"public","name":"학교 본동","desc":"교실이 긴 복도를 따라 늘어선 학교 건물.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":105,"z":-238,"loot":13,"photos":[{"f":"img/school_main_0.webp","c":"겉모습","w":1635,"h":907},{"f":"img/school_main_1.webp","c":"1층 안쪽","w":1697,"h":852},{"f":"img/school_main_2.webp","c":"2층 안쪽","w":1563,"h":760},{"f":"img/school_main_3.webp","c":"3층 안쪽","w":1553,"h":760},{"f":"img/school_main_4.webp","c":"4층 안쪽","w":1553,"h":760}],"size":[88,16,20],"floors":4,"under":0},{"id":"school_gym","cat":"public","name":"학교 체육관","desc":"학교 옆의 체육관.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":67,"z":-154,"loot":5,"photos":[{"f":"img/school_gym_0.webp","c":"겉모습","w":1508,"h":1193},{"f":"img/school_gym_1.webp","c":"1층 안쪽","w":1462,"h":1456}],"size":[25,48,12],"floors":1,"under":0},{"id":"school","cat":"public","name":"학교 전체","desc":"본동 두 채, 구름다리, 체육관, 운동장.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":106,"z":-189,"loot":29,"photos":[{"f":"img/school_0.webp","c":"겉모습","w":1560,"h":1073}]},{"id":"stadium","cat":"play","name":"경기장","desc":"관중석이 둥글게 둘러싼 경기장. 안에 임시 천막이 있다.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":244,"z":-190,"loot":2,"photos":[{"f":"img/stadium_0.webp","c":"겉모습","w":1683,"h":1404},{"f":"img/stadium_1.webp","c":"1층 안쪽","w":1716,"h":1371}],"size":[60,59,29],"floors":1,"under":0},{"id":"pavilion","cat":"play","name":"팔각정","desc":"공원 한가운데 계단 위에 선 팔각정.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":244,"z":254,"loot":2,"photos":[{"f":"img/pavilion_0.webp","c":"겉모습","w":1518,"h":890},{"f":"img/pavilion_1.webp","c":"지붕을 걷어 낸 모습","w":1177,"h":723}]},{"id":"pavilion_park","cat":"play","name":"정자 공원","desc":"팔각정, 산책로, 매점, 임시 주둔지가 있는 큰 공원.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":243,"z":253,"loot":29,"photos":[{"f":"img/pavilion_park_0.webp","c":"겉모습","w":1591,"h":932}]},{"id":"nightlife","cat":"play","name":"유흥가 골목","desc":"붉은 벽돌 술집이 양쪽으로 붙은 골목.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":105,"z":225,"loot":31,"photos":[{"f":"img/nightlife_0.webp","c":"겉모습","w":1495,"h":1273},{"f":"img/nightlife_1.webp","c":"1층 안쪽","w":1524,"h":1597},{"f":"img/nightlife_2.webp","c":"2층 안쪽","w":1465,"h":1460}],"size":[31,64,14],"floors":2,"under":0},{"id":"pilotis_arcade","cat":"landmark","name":"필로티 상가","desc":"큰길 위에 기둥을 세우고 길게 걸친 상가 아파트. 시험 월드에 나온 곳이 없어 아직 사진이 없다.","state":"none","src":"","photos":[]},{"id":"tower_black","cat":"landmark","name":"검은 고층","desc":"도시 한가운데의 검은 폐허 고층 건물.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-50,"z":-48,"loot":15,"photos":[{"f":"img/tower_black_0.webp","c":"겉모습","w":1302,"h":1800},{"f":"img/tower_black_1.webp","c":"1층 안쪽","w":1478,"h":1043},{"f":"img/tower_black_2.webp","c":"2층 안쪽","w":1312,"h":913},{"f":"img/tower_black_3.webp","c":"7층 안쪽","w":1295,"h":913},{"f":"img/tower_black_4.webp","c":"12층 안쪽","w":1320,"h":913}],"size":[61,39,101],"floors":12,"under":0},{"id":"tower_vine","cat":"landmark","name":"덩굴 고층","desc":"덩굴에 뒤덮인 폐허 고층 건물.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":77,"z":-47,"loot":21,"photos":[{"f":"img/tower_vine_0.webp","c":"겉모습","w":696,"h":1800},{"f":"img/tower_vine_1.webp","c":"1층 안쪽","w":1512,"h":1206},{"f":"img/tower_vine_2.webp","c":"2층 안쪽","w":1124,"h":925},{"f":"img/tower_vine_3.webp","c":"11층 안쪽","w":1134,"h":914},{"f":"img/tower_vine_4.webp","c":"21층 안쪽","w":1098,"h":914}],"size":[39,39,150],"floors":21,"under":0},{"id":"factory_parts","cat":"industry","name":"부품 공장","desc":"톱니 지붕의 공장. 굴뚝과 크레인이 있다.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":516,"z":76,"loot":5,"photos":[{"f":"img/factory_parts_0.webp","c":"겉모습","w":1585,"h":1109},{"f":"img/factory_parts_1.webp","c":"1층 안쪽","w":1577,"h":1183}],"size":[54,39,22],"floors":1,"under":0},{"id":"factory_military","cat":"industry","name":"군수 공장","desc":"군용 물자를 만들던 큰 공장.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":511,"z":-220,"loot":6,"photos":[{"f":"img/factory_military_0.webp","c":"겉모습","w":1596,"h":1113},{"f":"img/factory_military_1.webp","c":"1층 안쪽","w":1612,"h":1373}],"size":[53,64,12],"floors":1,"under":0},{"id":"factory_large","cat":"industry","name":"대형 공장","desc":"한 구획의 반을 차지하는 가장 큰 공장.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":387,"z":-370,"loot":8,"photos":[{"f":"img/factory_large_0.webp","c":"겉모습","w":1800,"h":942},{"f":"img/factory_large_1.webp","c":"1층 안쪽","w":1800,"h":1178}],"size":[117,61,13],"floors":1,"under":0},{"id":"factory_food","cat":"industry","name":"식품 공장","desc":"통조림과 가공식품을 만들던 공장. 저장 탱크가 옆에 붙어 있다. 시험 월드에 나온 한 채는 다 무너져서 온전한 모습은 옛 그림으로 보여 준다.","state":"pic","src":"예전에 만든 그림","photos":[{"f":"img/factory_food_0.webp","c":"옛 그림","w":684,"h":369}]},{"id":"tanks","cat":"industry","name":"저장 탱크","desc":"원통 저장 탱크가 줄지어 선 산업 부지. 월드 끝에 걸려 동쪽이 잘렸다.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":514,"z":-341,"loot":29,"photos":[{"f":"img/tanks_0.webp","c":"겉모습","w":1407,"h":1090}]},{"id":"subway","cat":"traffic","name":"지하철역","desc":"위는 대합실, 아래는 승강장. 에스컬레이터로 이어진다.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":21,"z":32,"loot":30,"photos":[{"f":"img/subway_0.webp","c":"역 전체 (흙을 걷어 낸 모습)","w":1800,"h":1024},{"f":"img/subway_1.webp","c":"대합실","w":1708,"h":910},{"f":"img/subway_2.webp","c":"승강장","w":1708,"h":910}]},{"id":"subway_exit","cat":"traffic","name":"지하철 출구","desc":"길가의 지하철역 계단 입구.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-21,"z":4,"loot":0,"photos":[{"f":"img/subway_exit_0.webp","c":"겉모습","w":744,"h":554}]},{"id":"tunnel","cat":"traffic","name":"지하철 터널","desc":"역과 역을 잇는 지하 선로.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-170,"z":32,"loot":0,"photos":[{"f":"img/tunnel_0.webp","c":"터널 (흙을 걷어 낸 모습)","w":1587,"h":1066}]},{"id":"viaduct","cat":"traffic","name":"고가도로","desc":"큰길 위를 지나는 고가도로. 끊어진 구간이 있다.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":22,"z":-178,"loot":0,"photos":[{"f":"img/viaduct_0.webp","c":"겉모습","w":1659,"h":1281}]},{"id":"footbridge","cat":"traffic","name":"육교","desc":"큰길을 건너는 보행 다리.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":22,"z":-353,"loot":0,"photos":[{"f":"img/footbridge_0.webp","c":"겉모습","w":1524,"h":816}]},{"id":"parking_open","cat":"traffic","name":"노천 주차장","desc":"차가 빽빽이 버려진 큰 주차장.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":87,"z":-339,"loot":11,"photos":[{"f":"img/parking_open_0.webp","c":"겉모습","w":1638,"h":992}]},{"id":"parking_under","cat":"traffic","name":"지하주차장","desc":"건물 아래의 넓은 주차장. 비교에 쓴 두 도시 월드에서는 넓은 지하주차장을 찾지 못했다.","state":"pic","src":"예전에 만든 그림","photos":[{"f":"img/parking_under_0.webp","c":"옛 그림 (왼쪽이 지하주차장)","w":992,"h":397},{"f":"img/parking_under_1.webp","c":"옛 평면 그림","w":1706,"h":774},{"f":"img/parking_under_2.webp","c":"옛 단면 그림","w":1062,"h":762}]},{"id":"parking_tower","cat":"traffic","name":"폐허 주차 건물","desc":"교외에 선 여러 층 주차 건물. 물이 고이고 덩굴이 덮였다.","state":"old","src":"시험 월드 world (12-25 00:07, 옛 판)","world":"world","x":1017,"z":554,"loot":87,"photos":[{"f":"img/parking_tower_0.webp","c":"겉모습","w":1583,"h":1348},{"f":"img/parking_tower_1.webp","c":"1층 안쪽","w":1695,"h":1378},{"f":"img/parking_tower_2.webp","c":"2층 안쪽","w":1537,"h":1240},{"f":"img/parking_tower_3.webp","c":"3층 안쪽","w":1533,"h":1288}],"size":[110,113,37],"floors":3,"under":0},{"id":"river","cat":"scene","name":"하천","desc":"도시를 가로지르는 하천과 산책로, 다리.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":243,"z":-47,"loot":0,"photos":[{"f":"img/river_0.webp","c":"겉모습","w":1705,"h":1136},{"f":"img/river_1.webp","c":"다리","w":1640,"h":954},{"f":"img/river_2.webp","c":"징검다리","w":1705,"h":950}]},{"id":"redev_raze","cat":"scene","name":"재개발: 철거 현장","desc":"반쯤 헐린 집과 잔해가 남은 철거 구역.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-201,"z":-330,"loot":14,"photos":[{"f":"img/redev_raze_0.webp","c":"겉모습","w":1636,"h":1003}]},{"id":"redev_build","cat":"scene","name":"재개발: 공사 현장","desc":"타워크레인과 흙막이 구덩이가 있는 아파트 공사장.","state":"new","src":"시험 월드 city_k5 (12-25 08:43, 가장 새 도시)","world":"city_k5","x":-62,"z":-330,"loot":22,"photos":[{"f":"img/redev_build_0.webp","c":"겉모습","w":1654,"h":1470}]},{"id":"redev_vacant","cat":"scene","name":"재개발: 이주한 빈 동네","desc":"사람이 떠나고 철거를 기다리는 동네.","state":"pic","src":"예전에 만든 그림","photos":[{"f":"img/redev_vacant_0.webp","c":"옛 그림","w":1338,"h":874},{"f":"img/redev_vacant_1.webp","c":"옛 그림, 가까이","w":1339,"h":847}]},{"id":"mil_outpost","cat":"military","name":"전초기지","desc":"흙벽과 감시탑, 천막, 헬기장이 있는 작은 기지.","state":"new","src":"시험 월드 mil_1 (12-25 08:59)","world":"mil_1","x":914,"z":126,"loot":63,"photos":[{"f":"img/mil_outpost_0.webp","c":"겉모습","w":1701,"h":1103}]},{"id":"mil_army","cat":"military","name":"육군 주둔지","desc":"본부, 막사, 연병장, 사격장이 있는 주둔지.","state":"new","src":"시험 월드 mil_1 (12-25 08:59)","world":"mil_1","x":941,"z":-292,"loot":100,"photos":[{"f":"img/mil_army_0.webp","c":"겉모습","w":1775,"h":1169}]},{"id":"mil_air","cat":"military","name":"공군 기지","desc":"활주로와 격납고, 관제탑이 있는 기지.","state":"new","src":"시험 월드 mil_1 (12-25 08:59)","world":"mil_1","x":-2725,"z":-1125,"loot":85,"photos":[{"f":"img/mil_air_0.webp","c":"겉모습","w":1800,"h":961}]},{"id":"mil_navy","cat":"military","name":"해군 기지","desc":"부두, 크레인, 창고, 본부가 있는 항구 기지.","state":"old","src":"시험 월드 world (12-25 00:07, 옛 판)","world":"world","x":-1136,"z":-1167,"loot":84,"photos":[{"f":"img/mil_navy_0.webp","c":"겉모습","w":1800,"h":1225}]},{"id":"mil_park","cat":"military","name":"공원 임시 주둔지","desc":"공원 한쪽에 컨테이너와 철망으로 급히 세운 주둔지.","state":"prev","src":"시험 월드 city_x2 (12-25 07:58, 바로 앞 판 도시)","world":"city_x2","x":205,"z":212,"loot":24,"photos":[{"f":"img/mil_park_0.webp","c":"겉모습","w":1490,"h":876}]},{"id":"shipwreck","cat":"military","name":"난파선","desc":"바다에 가라앉거나 떠밀려 온 배. 시험 월드에서 찾지 못해 아직 사진이 없다.","state":"none","src":"","photos":[]},{"id":"warship","cat":"military","name":"먼바다 군함","desc":"바다 한가운데 버려진 군함.","state":"old","src":"시험 월드 world (12-25 00:07, 옛 판)","world":"world","x":-385,"z":630,"loot":28,"photos":[{"f":"img/warship_0.webp","c":"겉모습","w":1716,"h":1339}]},{"id":"watchtower","cat":"wild","name":"감시탑","desc":"도시 밖에 선 높은 감시탑. 상태가 세 가지다.","state":"pic","src":"예전에 만든 그림","photos":[{"f":"img/watchtower_0.webp","c":"옛 그림: 세 가지 상태와 관측실 평면","w":1005,"h":1800},{"f":"img/watchtower_1.webp","c":"더 앞선 옛 그림","w":1197,"h":1118}]},{"id":"power_plant","cat":"wild","name":"발전소","desc":"냉각탑이 있는 발전소와 옆 주차 건물.","state":"pic","src":"예전에 만든 그림","photos":[{"f":"img/power_plant_0.webp","c":"옛 그림","w":1086,"h":659}]}]};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ITEMS = W.items, BYID = {}, GNAME = Object.fromEntries(W.cats);
+const STATE = {new:'', prev:'이전 판', old:'옛 판', pic:'옛 그림', none:'사진 없음'};
+const STATE_LONG = {new:'가장 새 시험 월드에서 새로 그린 그림', prev:'바로 앞 판 월드에서 새로 그린 그림. 지금 모습과 조금 다를 수 있음', old:'옛 판 월드에서 새로 그린 그림. 옛 모습일 수 있음', pic:'예전에 만든 그림. 옛 모습일 수 있음', none:'아직 사진이 없음'};
+ITEMS.forEach((it, i) => { it.ix = i; it.no = String(i + 1).padStart(2, '0'); it.g = it.cat; it.n = it.name; BYID[it.id] = it;
+  it.mods = []; const m = (attr, l, v) => { if (typeof v === 'number') it.mods.push({attr, l, v, op:'ADDITION', slot:''}); };
+  m('loot', '전리품 상자 수', it.loot);   // 저장이 순번(m0…)이라 늘 있는 칸을 맨 앞에 둠
+  if (it.size){ m('floors', '지상 층수', it.floors); m('under', '지하 층수', it.under); m('w', '가로(칸)', it.size[0]); m('d', '세로(칸)', it.size[1]); m('h', '높이(칸)', it.size[2]); }
+  });
+document.getElementById('brandSub').textContent = `${ITEMS.length}가지 건물과 구역`;
+const modTxt = (m, v) => String(v === undefined ? m.v : v);
+const val = (it, attr) => { const k = it.mods.findIndex(m => m.attr === attr); if (k < 0) return null; const e = edOf(it.id); return e && typeof e['m' + k] === 'number' ? {v:e['m' + k], o:it.mods[k].v} : {v:it.mods[k].v}; };
+const num = x => x.o === undefined ? esc(x.v) : `<span class="edv" title="원래 ${esc(x.o)}">${esc(x.v)}</span>`;
+const go = it => '#i-' + encodeURIComponent(it.id);
+
+function buildNav(){
+  const s = document.getElementById('side');
+  s.innerHTML = `<button class="nav-item" data-go="">전체 <span class="c">${ITEMS.length}</span></button><div class="nav-sep"></div>` +
+    W.cats.map(([g, n]) => { const c = ITEMS.filter(i => i.g === g).length; return c ? `<button class="nav-item" data-go="g-${g}" data-g="${g}">${esc(n)} <span class="c">${c}</span></button>` : ''; }).join('');
+  s.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { if (location.hash.slice(1) === b.dataset.go){ closeSide(); window.scrollTo(0, 0); } else location.hash = b.dataset.go; }));
+}
+function markNav(){
+  const h = location.hash.slice(1), it = h.startsWith('i-') ? BYID[dec(h.slice(2))] : null;
+  document.querySelectorAll('.nav-item').forEach(b => { const on = b.dataset.go === h || !!(it && b.dataset.g === it.g);
+    b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    if (b.dataset.g) b.classList.toggle('edited', ITEMS.some(i => i.g === b.dataset.g && edOf(i.id))); });
+}
+const dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+function sub(it){
+  if (!it.size) return it.desc;
+  const f = val(it, 'floors'), u = val(it, 'under'), l = val(it, 'loot');
+  return `${f.v}층${u.v ? ' · 지하 ' + u.v + '층' : ''} · 상자 ${l.v}개`;
+}
+const flag = it => STATE[it.state] ? `<span class="flag${it.state === 'prev' ? '' : ' old'}">${STATE[it.state]}</span>` : '';
+const card = it => `<a class="pcard${edOf(it.id) ? ' ed' : ''}" href="${go(it)}"><div class="im">${it.photos.length ? `<img src="${(window.TH || {})[it.id] || it.photos[0].f}" alt="${esc(it.n)}" loading="lazy">` : ''}${flag(it)}</div><div class="tx"><div class="no">${it.no}</div><div class="n">${esc(it.n)}</div><div class="s">${esc(sub(it))}</div></div></a>`;
+const NOTE = '사진은 게임 화면이 아니라, 시험 월드 파일을 읽어서 그린 그림입니다.';
+
+function showHome(){
+  const m = document.getElementById('main');
+  m.innerHTML = `<h1>건물 위키</h1><p class="lead">SHARPSHARP GUNPLAY 도시와 주변에 나오는 건물·구역 ${ITEMS.length}가지입니다. 사진을 누르면 겉모습과 층별 안쪽, 크기, 상자 수를 볼 수 있습니다.</p><p class="src">${NOTE} “이전 판”, “옛 판”, “옛 그림” 표시가 있으면 지금 모습과 다를 수 있습니다.</p>` +
+    W.cats.map(([g, n]) => { const its = ITEMS.filter(i => i.g === g); return its.length ? `<h2>${esc(n)} <span class="src">${its.length}</span></h2><div class="pgrid">${its.map(card).join('')}</div>` : ''; }).join('');
+}
+function showGroup(g){
+  document.getElementById('main').innerHTML = `<h1>${esc(GNAME[g])}</h1><p class="src">${NOTE}</p><div class="pgrid">${ITEMS.filter(i => i.g === g).map(card).join('')}</div>`;
+}
+let CUR = null, AT = 0;
+function showItem(it){
+  const m = document.getElementById('main'), P = it.photos; if (CUR !== it){ CUR = it; AT = 0; }
+  const f = val(it, 'floors'), u = val(it, 'under'), w = val(it, 'w'), d = val(it, 'd'), h = val(it, 'h'), l = val(it, 'loot'), fact = (b, s) => `<div><b>${b}</b><span>${s}</span></div>`;
+  const e = edOf(it.id);
+  m.innerHTML = `<div class="no-big">${it.no} · <a href="#g-${it.g}">${esc(GNAME[it.g])}</a></div><h1>${esc(it.n)}</h1><p class="lead">${esc(it.desc)}</p>
+    ${P.length ? `<div class="show"><div class="strip" id="strip" tabindex="-1">${P.map((p, i) => `<button type="button" data-i="${i}" aria-label="${esc(p.c)} 크게 보기"><img src="${esc(p.f)}" alt="${esc(it.n)} ${esc(p.c)}" width="${p.w}" height="${p.h}"${i ? ' loading="lazy"' : ''}></button>`).join('')}</div>
+    ${P.length > 1 ? '<button type="button" class="ar l" id="pv" aria-label="이전 사진">‹</button><button type="button" class="ar r" id="nx" aria-label="다음 사진">›</button>' : ''}</div>
+    <div class="cap"><span id="cap" aria-live="polite"></span><span id="cnt"></span></div>` : '<div class="banner">아직 사진이 없습니다.</div>'}
+    ${P.length > 1 ? `<div class="thumbs">${P.map((p, i) => `<button type="button" data-t="${i}"><img src="${esc(p.f)}" alt="" loading="lazy"><span>${esc(p.c)}</span></button>`).join('')}</div>` : ''}
+    <div class="facts">${it.size ? fact(num(w) + ' × ' + num(d), '가로 × 세로 (칸)') + fact(num(h), '높이 (칸)') + fact(num(f) + '층' + (u.v || u.o ? ' + 지하 ' + num(u) + '층' : ''), '층수') : ''}${l ? fact(num(l) + '개', it.size ? '전리품 상자' : '전리품 상자 (구역 전체)') : ''}${it.world ? fact(it.x + ', ' + it.z, '있는 자리 (x, z)') : ''}</div>
+    ${e && e.note ? `<div class="banner">메모: ${esc(e.note)}</div>` : ''}
+    <p class="src">${P.length ? esc(STATE_LONG[it.state]) + '.' : ''}${it.world ? ' ' + esc(it.src) : ''}${it.world ? '. 자리는 이 시험 월드 기준이라 실제 플레이 월드와 다릅니다.' : ''}${it.size ? ' 크기·층수·상자 수는 이 한 채를 센 값이고, 같은 종류라도 건물마다 다릅니다.' : ''}</p>
+    ${editBoxHtml(it)}<nav class="pn" aria-label="앞뒤 건물">${[[-1, '이전'], [1, '다음']].map(([k, t]) => { const o = ITEMS[(it.ix + k + ITEMS.length) % ITEMS.length]; return `<a href="${go(o)}"><small>${t} · ${o.no}</small>${esc(o.n)}</a>`; }).join('')}</nav>`;
+  wireEditBox(m, it);
+  if (!P.length){ SLIDE = null; return; }
+  const st = document.getElementById('strip'), pv = document.getElementById('pv'), nx = document.getElementById('nx');
+  const mark = () => { document.getElementById('cap').textContent = P[AT].c; document.getElementById('cnt').textContent = `${AT + 1} / ${P.length}`;
+    if (pv){ pv.disabled = AT === 0; nx.disabled = AT === P.length - 1; }
+    m.querySelectorAll('[data-t]').forEach(b => { const on = +b.dataset.t === AT; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+  const to = (i, smooth) => { AT = Math.max(0, Math.min(P.length - 1, i)); st.scrollTo({left: AT * st.clientWidth, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant'}); mark(); };
+  let t = 0; st.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { if (st.isConnected){ AT = Math.max(0, Math.min(P.length - 1, Math.round(st.scrollLeft / st.clientWidth))); mark(); } }, 90); });
+  if (pv){ pv.addEventListener('click', () => to(AT - 1, true)); nx.addEventListener('click', () => to(AT + 1, true)); }
+  m.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { to(+b.dataset.t, true); st.scrollIntoView({block:'nearest'}); }));
+  st.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => openLb(+b.dataset.i)));
+  SLIDE = to; to(AT);
+}
+let SLIDE = null;
+const lb = document.getElementById('lb'), lbI = document.getElementById('lbI');
+function drawLb(){ const p = CUR.photos[AT]; lb.classList.remove('full'); lbI.src = p.f; lbI.alt = CUR.n + ' ' + p.c; document.getElementById('lbCap').textContent = `${CUR.n} · ${p.c} (${AT + 1} / ${CUR.photos.length})`;
+  document.getElementById('lbP').disabled = AT === 0; document.getElementById('lbN').disabled = AT === CUR.photos.length - 1; }
+function openLb(i){ AT = i; drawLb(); lb.showModal(); }
+const stepLb = k => { const n = AT + k; if (n < 0 || n >= CUR.photos.length) return; AT = n; drawLb(); };
+document.getElementById('lbP').addEventListener('click', () => stepLb(-1));
+document.getElementById('lbN').addEventListener('click', () => stepLb(1));
+document.getElementById('lbX').addEventListener('click', () => lb.close());
+lb.addEventListener('close', () => { if (SLIDE && document.getElementById('strip')) SLIDE(AT); });
+lbI.addEventListener('click', e => { const r = lbI.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height, v = document.getElementById('lbV');
+  if (lb.classList.toggle('full')){ v.scrollLeft = fx * lbI.offsetWidth - v.clientWidth / 2; v.scrollTop = fy * lbI.offsetHeight - v.clientHeight / 2; } });
+document.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const k = e.key === 'ArrowLeft' ? -1 : 1;
+  if (lb.open){ if (!lb.classList.contains('full')){ e.preventDefault(); stepLb(k); } } else if (SLIDE && document.getElementById('strip')){ e.preventDefault(); SLIDE(AT + k, true); } });
+window.addEventListener('resize', () => { if (SLIDE && document.getElementById('strip')) SLIDE(AT); });
+
+const hist = []; let curHash = null, restoring = false;
+function render(){
+  const raw = location.hash.slice(1);
+  if (curHash !== null && curHash !== raw){ hist.push([curHash, window.scrollY]); if (hist.length > 60) hist.shift(); }
+  curHash = raw; document.getElementById('backFab').disabled = !hist.length;
+  const h = dec(raw);
+  if (h.startsWith('i-') && BYID[h.slice(2)]) showItem(BYID[h.slice(2)]);
+  else if (h.startsWith('g-') && GNAME[h.slice(2)]) showGroup(h.slice(2));
+  else showHome();
+  markNav();
+}
+window.addEventListener('hashchange', () => { if (lb.open) lb.close(); render(); if (!restoring) window.scrollTo(0, 0); closeSide(); });
+document.getElementById('backFab').addEventListener('click', () => { const e = hist.pop(); if (!e) return;
+  curHash = null; restoring = true; location.hash = e[0] || ''; if (!e[0]) render();
+  setTimeout(() => { window.scrollTo(0, e[1] || 0); restoring = false; document.getElementById('backFab').disabled = !hist.length; }, 60); });
+const goHome = () => { if (location.hash.slice(1)) location.hash = ''; else { closeSide(); window.scrollTo(0, 0); } };
+document.getElementById('homeFab').addEventListener('click', goHome);
+const sidePanel = document.getElementById('sidePanel'), backdrop = document.getElementById('sideBackdrop');
+function closeSide(){ sidePanel.classList.remove('open'); backdrop.hidden = true; }
+document.getElementById('sideToggle').addEventListener('click', () => { if (sidePanel.classList.contains('open')) closeSide(); else { sidePanel.classList.add('open'); backdrop.hidden = false; } });
+backdrop.addEventListener('click', closeSide);
+document.getElementById('home').addEventListener('click', e => { if (!e.target.closest('.hub-link')) goHome(); });
+document.getElementById('home').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('.hub-link')) goHome(); });
+
+const q = document.getElementById('q'), res = document.getElementById('res');
+ITEMS.forEach(it => it._h = `${it.no} ${it.n} ${GNAME[it.g]} ${it.desc} ${it.photos.map(p => p.c).join(' ')}`.toLowerCase());
+q.addEventListener('input', () => {
+  const t = q.value.trim().toLowerCase(); if (!t){ res.hidden = true; return; }
+  const ws = t.split(/\s+/), hit = ITEMS.filter(it => ws.every(x => it._h.includes(x))).sort((a, b) => b.n.includes(t) - a.n.includes(t));
+  res.innerHTML = hit.length ? hit.map(it => `<button type="button" data-ix="${it.ix}">${it.photos.length ? `<img src="${(window.TH || {})[it.id] || it.photos[0].f}" alt="" style="image-rendering:auto;object-fit:contain">` : ''}${esc(it.n)}<span class="m">${esc(GNAME[it.g])}</span></button>`).join('') : '<button type="button" disabled>찾는 건물이 없습니다</button>';
+  res.hidden = false;
+  res.querySelectorAll('[data-ix]').forEach(b => b.addEventListener('click', () => { location.hash = go(ITEMS[+b.dataset.ix]).slice(1); res.hidden = true; q.value = ''; closeSide(); }));
+});
+q.addEventListener('keydown', async e => {
+  if (e.key === 'Escape'){ res.hidden = true; return; }
+  if (e.key !== 'Enter') return;
+  if (await isEditCode(q.value)){ q.value = ''; res.hidden = true; setEditMode(!EDIT_MODE); return; }
+  const b = res.querySelector('[data-ix]'); if (b && !res.hidden) b.click();
+});
+document.addEventListener('click', e => { if (!e.target.closest('.search')) res.hidden = true; });
+
+/* 수치 수정: 장신구 위키 edits.js 를 build.py 가 옮겨 넣음 */
+const EDIT_CODE_SHA = '05bff14780d8b1f19bf0aec20d800f179dbbd3ea1c91d034a0056733e267b906';
+const MODE_KEY = 'building_wiki.editMode', LS_KEY = 'building_wiki_edits_v1';
+let EDIT_MODE = false;
+try { EDIT_MODE = localStorage.getItem(MODE_KEY) === '1'; } catch (e) {}
+const EDITS = {}, LOCAL_EXTRA = {};
+let EDB = null, CAN_EDIT = false, EDIT_STATE = 'loading', LOCAL = false, EDIT_WHY = '';
+async function sha256hex(t){
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { return ''; }
+}
+async function isEditCode(t){ t = t.trim().toLowerCase(); return t.length >= 8 && t.length <= 64 && (await sha256hex(t)) === EDIT_CODE_SHA; }
+function toast(msg){
+  let el = document.getElementById('modeToast');
+  if (!el){ el = document.createElement('div'); el.id = 'modeToast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = msg; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1800);
+}
+function setEditMode(on){ EDIT_MODE = on; try { localStorage.setItem(MODE_KEY, on ? '1' : '0'); } catch (e) {} toast(on ? '수정자 모드' : '일반 모드'); rerenderForEdits(true); }
+function lsLoad(){ try { const v = localStorage.getItem(LS_KEY); const o = v ? JSON.parse(v) : {}; return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } }
+// 공유에서 지웠는데 이 브라우저 사본을 지우지 못한 항목: {id: 그 사본의 at}. 올리기에서 빼서 지운 수정이 되살아나지 않게 함 (11-16 누이구루미 v22 결함 점검)
+const TOMB_KEY = 'building_wiki_edits_deleted_v1'; const TOMB = (() => { try { const v = JSON.parse(localStorage.getItem(TOMB_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })();
+function tombAdd(id, at){ TOMB[id] = at === undefined ? null : at; try { localStorage.setItem(TOMB_KEY, JSON.stringify(TOMB)); } catch (e) {} try { sessionStorage.setItem(TOMB_KEY, JSON.stringify(TOMB)); } catch (e) {} }   // 로컬·세션·메모리   // 저장이 막혀도 이 탭 메모리에는 남김
+let TOMB_READ_AT = 0;
+function tombRead(){ const now = Date.now(); if (now - TOMB_READ_AT < 200) return; TOMB_READ_AT = now; for (const st of ['localStorage', 'sessionStorage']) { try { const v = JSON.parse(window[st].getItem(TOMB_KEY) || '{}'); if (v && typeof v === 'object') for (const k of Object.keys(v)) if (!(k in TOMB)) TOMB[k] = v[k]; } catch (e) {} } }   // 다른 탭이 남긴 기록도 합침
+const isNewDel = r => !!r && ('id' in r || 'del_at0' in r || 'del_shared_at' in r || 'del_prev' in r);   /* ③ 저장소가 null 칸을 버려도 새 형식으로 판정 */
+const delAts = r => { if (!r) return []; const a = Array.isArray(r.del_prev) ? r.del_prev.slice() : []; for (const v of [r.del_at0, r.del_shared_at]) if (v != null) a.push(v); return a.filter((v, i) => v != null && a.indexOf(v) === i); };
+const prevDelAts = id => { const a = [].concat(DEL_HIST[id] || [], (LOCAL_EXTRA[id] && Array.isArray(LOCAL_EXTRA[id].del_prev)) ? LOCAL_EXTRA[id].del_prev : [], (EDITS[id] && Array.isArray(EDITS[id].del_prev)) ? EDITS[id].del_prev : [], delAts(SH_DEL[id])); const u = []; for (let i = a.length - 1; i >= 0; i--) if (a[i] != null && u.indexOf(a[i]) < 0) u.unshift(a[i]); return u.slice(-40); };   /* 가장 최근 삭제를 맨 뒤에 두어 40개로 자를 때 남김 */   /* ① 이전 삭제들에서 지운 사본 시각: 삭제 기록 또는 그것을 덮은 저장 문서의 del_prev */
+const DEL_HIST = {};   /* 이 페이지가 본 모든 삭제 이력(삭제 기록·일반 문서 del_prev·내 삭제) id → [지운 사본 at] (마법 v69) */
+function addHist(id, arr){ if (!arr || !arr.length) return; const h = DEL_HIST[id] || (DEL_HIST[id] = []); for (const v of arr) if (v != null && h.indexOf(v) < 0) h.push(v); if (h.length > 40) h.splice(0, h.length - 40); }
+const noPrev = x => { const c = Object.assign({}, x); delete c.del_prev; return JSON.stringify(c); };   /* 같은 값 비교는 del_prev 빼고 */
+const LAST_SH = {};   /* 이 탭이 공유에 마지막으로 쓴 일반 문서 at (v71) */
+const SH_DEL = {};   // 공유 쪽 삭제 기록 문서 {id: {deleted, at, del_at0, del_shared_at}} (onSnapshot·올리기) → 다시 열어 묘비가 없어도 같은 판정
+const isTomb = (id, c) => { if (!c) return false; tombRead(); if (c.at != null && DEL_HIST[id] && DEL_HIST[id].indexOf(c.at) >= 0) return true; if (Object.prototype.hasOwnProperty.call(TOMB, id) && (c.at === undefined ? null : c.at) === TOMB[id]) return true;
+  const r = SH_DEL[id]; if (!r) return false;
+  if (isNewDel(r)) return c.at != null && delAts(r).indexOf(c.at) >= 0;   // 지운 그 사본만(시각 비교 없음, 기준 v66 + del_prev)
+  const tl = tms(c.at), ts = tms(r.at); return isFinite(tl) && isFinite(ts) && tl <= ts; };   // 옛 기록(필드 없음): 두 시각이 모두 유효할 때만 비교   // 두 시각이 모두 유효할 때만   // 공유에서 이 사본보다 나중에 지움
+function lsSave(o){ try { localStorage.setItem(LS_KEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
+const SW_RES = {};   /* id → 마지막 공유 쓰기의 실패 사유 {timeout, fail, msg} (성공이면 null) */
+let SW_TIMEOUT_HIT = false, TRY_SHARED = false, TRY0 = false, NO_DB = false, UPLOADING = false, RECOVER = false, UNSUB = null, SW_MSG = '', SHARED_FAIL = '';
+const localOnly = () => LOCAL || (!CAN_EDIT && !TRY_SHARED);
+// 시각 = 이 위키가 쓰는 ISO 문자열(new Date().toISOString())만 인정. '1'·'garbage 5'·숫자 5 처럼 Date.parse 가 날짜로 읽는 잘못된 값은 NaN(=모름) (11-16 총기 위키 v300 결함 점검)
+const ISO_AT = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/;
+const tms = x => (typeof x === 'string' && ISO_AT.test(x)) ? Date.parse(x) : NaN;
+// 화면의 로컬 그림자 = 항상 localStorage 내용(LOCAL 여부와 무관)
+try { window.addEventListener('storage', e => { if (e.key === LS_KEY || e.key === null) { try { if (LOCAL) { const o = lsLoad(); for (const k of Object.keys(EDITS)) delete EDITS[k]; Object.assign(EDITS, o); } syncExtra(); rerenderForEdits('bg'); } catch (x) {} } }); } catch (e) {}   // 저장 안 된 입력이 있으면(커서가 떠나도) 다시 그리지 않음 → 입력값 보존, 다음 화면 이동·저장 때 반영
+try { document.addEventListener('input', e => { const t = e.target; if (t && t.closest && t.closest('.edit-box')) t.dataset.dirty = '1'; }, true); } catch (e) {}   // 다른 탭에서 바뀐 이 브라우저 사본을 화면에 반영
+function syncExtra(){ for (const k of Object.keys(LOCAL_EXTRA)) delete LOCAL_EXTRA[k]; Object.assign(LOCAL_EXTRA, lsLoad()); }
+// 쓰기가 거부됐을 때의 db 오류 코드: 권한 없음은 별도 코드가 없고 invalid_argument 로 옴
+const REFUSED_CODES = ['invalid_argument', 'not_granted', 'revoked', 'capability_disabled', 'capability_removed', 'transform_error'];
+// 기준 구현(마법 위키 v57 lsDropIf)과 같게: 쓴 값과 같은 시각(at)의 로컬 사본만 지움 → 그 사이 새로 보관된 사본은 남음
+function lsDrop(id, at){ const o = lsLoad(); if (id in o && (o[id] || {}).at === at) { delete o[id]; lsSave(o); } syncExtra(); }
+// 모든 공유 저장소 쓰기의 단일 통로. 성공 = true, 거부·그 밖의 오류 = false(호출자가 브라우저 저장 후 SW_MSG 를 알림).
+// 같은 항목의 공유 쓰기는 한 번에 하나만(11-16 서버 도착 순서 역전 결함, 음식 위키 v19 PENDING 방식):
+// 진행 중이면 새 저장은 이 브라우저에 보관하고 FLUSH_WANT 표시 → 앞선 쓰기가 끝나면 flushPending 이 이어서 올림.
+const PENDING = {}, FLUSH_WANT = {};
+function flushPending(id){
+  if (FLUSH_WANT[id] && (LOCAL || !(CAN_EDIT || TRY_SHARED))) { delete FLUSH_WANT[id]; syncExtra(); rerenderForEdits('bg'); return; }   // 공유 쓰기 불가 → 표시만 지움(사본은 이 브라우저에 남음, 삭제가 막히지 않게)
+  if (PENDING[id] || UPLOADING || !FLUSH_WANT[id]) return;
+  const c = lsLoad()[id]; delete FLUSH_WANT[id]; if (!c || isTomb(id, c)) return;
+  sharedWrite(() => { const w = Object.assign({}, c), pv = prevDelAts(id); if (pv.length) w.del_prev = pv; else delete w.del_prev; return EDB.collection('edits').doc(id).set(w).then(() => { LAST_SH[id] = w.at; }); }, id, '저장', c.at).then(ok => {
+    if (ok) { delete ED_FAIL[id]; if (!(EDITS[id] && tms(EDITS[id].at) > tms(c.at))) EDITS[id] = c; rerenderForEdits('bg'); toast('보관해 둔 수정을 공유 저장소에 올렸습니다'); }
+    else { syncExtra(); rerenderForEdits('bg'); toast((SW_RES[id] || {}).msg + (CAN_EDIT ? ' 올리기 버튼으로 다시 올릴 수 있습니다.' : ' 수정 내용 복사로 꺼내 둘 수 있습니다.')); }
+  });
+}
+// 20초 안에 응답이 없으면 실패로 처리(호출자는 이 브라우저에 보관)하되, PENDING 은 실제 쓰기가 끝날 때까지 유지해
+// 같은 항목의 다음 쓰기가 앞선 쓰기보다 먼저 서버에 닿지 않게 함(기준: 마법 위키 v58 SW_CHAIN 과 같은 보장).
+const SW_TIMEOUT = 20000;
+async function sharedWrite(fn, id, verb, at){
+  PENDING[id] = (PENDING[id] || 0) + 1;
+  let real = null, timedOut = false;
+  const guarded = () => { real = Promise.resolve().then(fn); return Promise.race([real, new Promise((_, j) => setTimeout(() => { timedOut = true; j({code: 'timeout', message: '공유 저장소 응답 없음(20초)'}); }, SW_TIMEOUT))]); };
+  const release = () => { if (--PENDING[id] <= 0) delete PENDING[id]; setTimeout(() => flushPending(id), 0); };
+  try { return await sharedWrite0(guarded, id, verb, at); }
+  finally {
+    if (real && timedOut) real.then(() => {   // 늦게라도 성공하면: 저장은 같은 시각 사본만 정리, 삭제는 화면에서도 지우고 안내를 바로잡음
+      try {
+        if (/결과 모름/.test(SHARED_FAIL)) SHARED_FAIL = '';   /* 늦게 성공 → '결과 모름' 안내 지움 */
+        SW_RES[id] = null;
+        if (verb === '삭제') { delete EDITS[id]; try { delete ED_FAIL[id]; } catch (x) {} toast('늦게 도착한 삭제가 공유 저장소에 반영됐습니다.'); }
+        else lsDrop(id, at);
+        rerenderForEdits('bg');
+      } catch (e) {}
+    }, () => {}).finally(release);
+    else release();
+  }
+}
+async function sharedWrite0(fn, id, verb, at){
+  SW_RES[id] = null;
+  try { await fn(); }
+  catch (e) {
+    const why = (e && (e.code || e.message)) || '오류';
+    let to = false, fail = '', msg = '';
+    if (e && REFUSED_CODES.indexOf(e.code) >= 0 && !CAN_EDIT) {
+      TRY_SHARED = false;
+      msg = verb === '삭제' ? '공유 저장소에 쓸 권한이 없어(위키 소유자 계정만 가능) 공유 값은 지우지 못하고 이 브라우저의 수정만 지웠습니다.' : '공유 저장소에 쓸 권한이 없어(위키 소유자 계정만 가능) 이 브라우저에만 저장했습니다.';
+    } else {
+      to = why === 'timeout';
+      fail = to ? '공유 ' + verb + ' 결과 모름(응답이 늦음 — 새로고침해 확인)' : '공유 ' + verb + ' 실패(' + why + ')';
+      msg = to ? (verb === '삭제' ? '공유 저장소 응답이 늦어 삭제 결과를 모릅니다 — 이 브라우저 수정은 그대로 두었습니다. 새로고침해 확인해 주세요.' : '공유 저장소 응답이 늦어 저장 결과를 모릅니다 — 이 브라우저에 저장했습니다(새로고침해 확인).') : (verb === '삭제' ? '공유 저장소 삭제 실패(' + why + ') — 공유 값은 남아 있고 이 브라우저의 수정만 지웠습니다.' : '공유 ' + verb + ' 실패(' + why + ') — 이 브라우저에 보관했습니다.');
+    }
+    SW_RES[id] = {timeout: to, fail, msg};   /* 이 쓰기만의 실패 사유(항목별) — 전역 하나에 두면 await 사이 다른 쓰기가 덮음(11-16 방어구·몬스터 리뷰) */
+    SW_TIMEOUT_HIT = to; SHARED_FAIL = fail; SW_MSG = msg;   /* 전역은 화면 안내 띠(failNote)용 */
+    return false;
+  }
+  SW_RES[id] = null; SHARED_FAIL = '';
+  if (!CAN_EDIT) { TRY_SHARED = false; CAN_EDIT = true; }
+  if (at === null) syncExtra(); else lsDrop(id, at);   // null = 호출자가 직접 정리(삭제)
+  return true;
+}
+// 반환: 'shared' / 'local'(처음부터 브라우저 저장) / 'fallback'(공유 실패 → 브라우저 저장, 알림 띄움)
+const STORE = {
+  async set(id, d){
+    d = JSON.parse(JSON.stringify(d));
+    { const pv = prevDelAts(id); if (pv.length) d.del_prev = pv; }   /* ① 삭제 기록을 덮는 새 저장도 이전에 지운 사본 시각을 이어 가짐 */
+    let fb = false;
+    // 올리는 중이거나 같은 항목 쓰기가 진행 중 → 버리지 않고 이 브라우저에 보관, 끝나면 자동으로 올림 (기준: 마법 위키 v58)
+    if ((UPLOADING || PENDING[id]) && !LOCAL && (CAN_EDIT || TRY_SHARED)) {   // 앞선 공유 쓰기 진행 중 → 동시에 보내지 않고 이 브라우저에 먼저 보관, 끝나면 자동으로 올림
+      const o0 = lsLoad(); if (o0[id] && tms(o0[id].at) > tms(d.at)) return 'newer';   // 이 브라우저에 더 새로운 수정이 있어 이번 값은 저장 안 함
+      o0[id] = d; if (!lsSave(o0)) throw {message: '앞선 저장이 진행 중인데 이 브라우저에도 저장할 수 없습니다(저장 공간 차단·부족)'};
+      FLUSH_WANT[id] = true; syncExtra(); rerenderForEdits('bg');
+      toast('앞선 저장이 아직 끝나지 않아 이 브라우저에 먼저 보관했습니다. 끝나면 자동으로 공유 저장소에 올립니다.');
+      setTimeout(() => { if (PENDING[id] && FLUSH_WANT[id]) toast('공유 저장소가 30초째 응답하지 않습니다. 수정은 이 브라우저에 보관 중이며, 응답이 오면 자동으로 올립니다(수정 내용 복사로 따로 보관할 수 있습니다).'); }, 30000);
+      return 'queued';
+    }
+    if (!LOCAL && (CAN_EDIT || TRY_SHARED)) { if (await sharedWrite(() => { const pv = prevDelAts(id); if (pv.length) d.del_prev = pv; else delete d.del_prev; return EDB.collection('edits').doc(id).set(d).then(() => { LAST_SH[id] = d.at; }); }, id, '저장', d.at))   /* ② del_prev 는 쓰기 직전에 계산(그 사이 끝난 삭제까지 반영) */ { if (!(EDITS[id] && tms(EDITS[id].at) > tms(d.at))) EDITS[id] = d; rerenderForEdits('bg'); return 'shared'; } fb = true; }   // 더 새로운 값이 먼저 들어와 있으면 화면을 옛 값으로 되돌리지 않음
+    const o = lsLoad();
+    // 늦게 끝난 쓰기가 그 사이 보관된 더 새로운 로컬 사본을 덮지 않게 (11-16 방어구 위키 v54 결함 점검)
+    if (fb && o[id] && tms(o[id].at) > tms(d.at)) { syncExtra(); rerenderForEdits('bg'); return 'newer'; }
+    o[id] = d;
+    if (!lsSave(o)) { throw (fb && (SW_RES[id] || {}).timeout) ? {unknown: true, timeoutLocal: true, message: '공유 저장소 응답이 늦어 저장 결과를 모르고, 이 브라우저에도 저장할 수 없습니다(저장 공간 차단·부족)'} : {message: (fb ? ((SW_RES[id] || {}).fail || '공유 저장소에 쓸 권한 없음') + ', 그리고 ' : '') + '이 브라우저에도 저장할 수 없습니다(저장 공간 차단·부족)'}; }
+    if (LOCAL) EDITS[id] = d;
+    syncExtra(); rerenderForEdits('bg');
+    if (fb) toast((SW_RES[id] || {}).msg);
+    return fb ? 'fallback' : 'local';
+  },
+  async del(id){
+    const clickCopy = lsLoad()[id];   /* v71: 누른 순간의 사본(at·정리 대상) 고정 */
+    if (UPLOADING) throw {message: '올리는 중에는 지울 수 없습니다. 잠시 뒤 다시 눌러 주세요.'};
+    for (let w = 0; (PENDING[id] || FLUSH_WANT[id]) && w < 100; w++) await new Promise(r => setTimeout(r, 100));   /* 같은 항목 저장이 진행 중이면 최대 10초 기다림(마법 v69) */
+    if (UPLOADING) throw {message: '공유 저장소로 올리는 중입니다. 끝난 뒤 다시 눌러 주세요.'};
+    if (PENDING[id] || FLUSH_WANT[id]) throw {message: '이 항목의 앞선 저장이 아직 진행 중입니다. 잠시 뒤 다시 눌러 주세요.'};
+    let fb = false;
+    // 삭제를 시작할 때의 로컬 사본을 기억 → 끝났을 때 그 사본과 같을 때만 지움(그 사이 새로 보관된 수정은 남김)
+    const start = JSON.stringify(clickCopy === undefined ? null : clickCopy);
+    const dropIfSame = () => { const o2 = lsLoad(); if (id in o2 && JSON.stringify(o2[id]) === start) { delete o2[id]; return lsSave(o2); } return true; };
+    const at0 = (clickCopy || {}).at; let delDoc = null;
+    const mkDel = () => (delDoc = {id, deleted: true, at: new Date().toISOString(), del_at0: at0 == null ? null : at0, del_shared_at: (id in LAST_SH ? LAST_SH[id] : (EDITS[id] && EDITS[id].at)) || null, del_prev: prevDelAts(id)});   /* v71: 줄 안 set 직전에 만듦(del_shared_at = 줄에서 마지막으로 쓴 값 LAST_SH, 없으면 확정 공유 값) */
+    if (!LOCAL && (CAN_EDIT || TRY_SHARED) && (lsLoad()[id] || EDITS[id])) { if (await sharedWrite(() => EDB.collection('edits').doc(id).set(mkDel()).then(() => { SH_DEL[id] = delDoc; addHist(id, delAts(delDoc)); LAST_SH[id] = null; }), id, '삭제', null)   /* 기준 v70: 성공 즉시 기록 → 같은 줄 다음 쓰기의 del_prev 에 들어감 */   /* 문서를 지우지 않고 삭제 기록을 남김 → 다음 방문의 올리기도 공유 쪽이 더 새로워 건너뜀 (11-16 마법 v64 검토) */) { delete EDITS[id]; SH_DEL[id] = delDoc; addHist(id, delAts(delDoc)); const okL = dropIfSame(); if (!okL) { const c = lsLoad()[id]; if (c) tombAdd(id, c.at); } syncExtra(); rerenderForEdits('bg'); if (!okL) throw {message: '공유 저장소에서는 지웠지만 이 브라우저에 남은 사본은 지우지 못했습니다(저장 공간 차단)'}; return 'shared'; } fb = true; }
+    if (fb && (SW_RES[id] || {}).fail) throw (SW_RES[id] || {}).timeout ? {unknown: true, message: (SW_RES[id] || {}).msg} : {message: (SW_RES[id] || {}).fail.replace('공유 삭제 실패', '공유 저장소 삭제 실패') + ' — 공유 값과 이 브라우저 수정을 모두 그대로 두었습니다. 잠시 뒤 다시 눌러 주세요'};   /* 오류·무응답(거부 아님): 아무것도 지우지 않음 (마법 v66 error-local) */
+    const o = lsLoad(); if (id in o && JSON.stringify(o[id]) !== start) { syncExtra(); rerenderForEdits('bg'); if (fb) toast((SW_RES[id] || {}).msg); return fb ? 'refused' : 'local'; }
+    if (fb && !(id in o)) { toast('공유 저장소에 쓸 권한이 없어 공유 값은 지우지 못했습니다(이 브라우저에는 지울 수정이 없음).'); return 'refused'; }
+    delete o[id];
+    if (!lsSave(o)) { throw {message: '이 브라우저의 수정을 지우지 못했습니다(저장 공간 차단)'}; }
+    if (LOCAL) delete EDITS[id];
+    syncExtra(); rerenderForEdits('bg');
+    if (fb) toast((SW_RES[id] || {}).msg);
+    return fb ? 'refused-local' : 'local';
+  }
+};
+// 이 브라우저에만 저장된 수정을 공유 저장소로 올림(편집자 확정일 때만). 공유 쪽이 더 새로우면 공유 값 유지(로컬에 남김).
+function uploadBtnHtml(){
+  if (!EDIT_MODE || LOCAL || !CAN_EDIT) return '';
+  const o = lsLoad(), n = Object.keys(o).filter(k => !isTomb(k, o[k])).length;
+  return n ? `<div class="ed-btns"><button type="button" id="edUp" class="ed-btn">이 브라우저에만 저장된 수정 ${n}건을 공유 저장소로 올리기</button><span id="edUpMsg" class="ed-msg" role="status"></span></div>` : '';
+}
+function wireUpload(root){
+  const b = root.querySelector('#edUp'); if (!b) return;
+  // 올리기 한 건이 15초 넘게 응답이 없으면 오류로 끝내 UPLOADING 이 풀리게 함(로컬 수정은 그대로 남음)
+  const upTmo = p => Promise.race([p, new Promise((_, j) => setTimeout(() => j({code: 'timeout', message: '공유 저장소 응답 없음'}), 15000))]);
+  const m = root.querySelector('#edUpMsg');
+  b.addEventListener('click', async () => {
+    if (UPLOADING) return;
+    UPLOADING = true; b.disabled = true;
+    const o = lsLoad(), ids = Object.keys(o); let up = 0, skip = 0, same = 0, noT = 0, busy = 0, chg = 0, noTs = 0, gone = 0, fail = '', stopped = false, stopMsg = '', pend = null;
+    try {
+      for (const id of ids) {
+        m.textContent = '올리는 중… ' + (up + skip + same + noT + busy + chg + noTs + gone + 1) + '/' + ids.length;
+        const ref = EDB.collection('edits').doc(id), snap = await upTmo(ref.get()), sh = snap.exists ? snap.data() : null;
+        if (isTomb(id, o[id])) { lsDrop(id, o[id].at); gone++; continue; }   // 공유에서 이미 지운 수정의 남은 사본 → 올리지 않음
+        if (PENDING[id] || FLUSH_WANT[id]) { busy++; continue; }   // 이 항목의 저장이 진행 중 → 동시에 쓰지 않음(끝나면 자동으로 올라감)
+        const cur = lsLoad()[id]; if (!cur || String(cur.at) !== String((o[id] || {}).at)) { chg++; continue; }   // 그 사이 바뀜(다른 탭) → 건너뜀(로컬은 건드리지 않음)
+        const tl = tms((o[id] || {}).at), ts = sh ? tms(sh.at) : NaN;
+        if (sh) addHist(id, sh.deleted ? delAts(sh) : (Array.isArray(sh.del_prev) ? sh.del_prev : []));
+        if (!(sh && sh.deleted) && isTomb(id, o[id])) { lsDrop(id, o[id].at); gone++; continue; }   /* 방금 늘린 이력으로 지운 사본이면 올리지 않고 정리 */
+        if (sh && sh.deleted) { SH_DEL[id] = sh; if (isTomb(id, o[id])) { lsDrop(id, o[id].at); gone++; continue; } }   // 지운 그 사본은 정리, 별개 사본은 아래 시각 비교   // 공유에서 이 사본보다 나중에 지움 → 올리지 않고 사본 정리
+        if (sh && !isFinite(tl)) { noT++; continue; }   // 로컬 시각 없음 → 비교 불가, 로컬에 남김
+        if (sh && noPrev(sh) === noPrev(o[id])) { lsDrop(id, o[id].at); same++; continue; }   // 공유에 완전히 같은 값이 있음(늦게 성공한 쓰기 등) → 사본만 정리 (기준 구현 v57)
+        if (sh && !isFinite(ts)) { noTs++; continue; }   // 공유 쪽 시각을 알 수 없음 → 덮지 않고 로컬에 남김 (11-16 몬스터 위키 v52 결함 점검)
+        if (sh && tl <= ts) { skip++; continue; }   // 같은 시각인데 내용이 다르면 덮지 않음
+        const upDoc = Object.assign({}, o[id]); { const pv = prevDelAts(id); if (pv.length) upDoc.del_prev = pv; }   /* 삭제 기록을 덮어도 이전에 지운 사본 시각을 이어 감 */
+        const raw = ref.set(upDoc).then(() => { LAST_SH[id] = upDoc.at; }); pend = raw;
+        if (!(await sharedWrite(() => raw, id, '저장', o[id].at))) { stopped = true; stopMsg = (SW_RES[id] || {}).msg || ''; break; }
+        pend = null; up++;
+      }
+    } catch (err) { fail = ' 실패: ' + ((err && (err.code || err.message)) || err); }
+    // 시간 초과로 끝났어도 원래 쓰기는 늦게 서버에 닿을 수 있음 → 그 쓰기가 끝날 때까지(최대 2분) 저장·삭제를 계속 막아,
+    // 그 사이 새로 저장한 값이 늦게 닿은 옛 값에 덮이지 않게 함
+    if (pend) try { if (m) m.textContent ='공유 저장소 응답을 기다리는 중… (최대 2분, 이 동안은 저장할 수 없습니다)'; await Promise.race([Promise.resolve(pend).catch(() => {}), new Promise(r => setTimeout(r, 120000))]); } catch (e) {}
+    UPLOADING = false;
+    Object.keys(FLUSH_WANT).forEach(k => setTimeout(() => flushPending(k), 0));
+    toast('공유 저장소로 ' + up + '건 올림' + (same ? ', ' + same + '건은 이미 올라가 있어 정리' : '') + (skip ? ', 공유 쪽이 더 새로워 ' + skip + '건은 이 브라우저에 그대로 두었습니다' : '') + (noT ? ', 시각 정보가 없어 ' + noT + '건은 건너뜀(이 브라우저에 그대로 둠)' : '') + (busy ? ', 저장이 진행 중인 ' + busy + '건은 끝나면 자동으로 올라갑니다' : '') + (gone ? ', 공유에서 이미 지운 ' + gone + '건은 올리지 않고 이 브라우저 사본을 정리했습니다' : '') + (chg ? ', 올리는 사이 바뀐 ' + chg + '건은 이 브라우저에 그대로 두었습니다' : '') + (noTs ? ', 공유 쪽 시각을 알 수 없는 ' + noTs + '건은 덮지 않고 이 브라우저에 그대로 두었습니다' : '') + (stopped ? ', ' + stopMsg + ' 나머지는 이 브라우저에 그대로 두었습니다' : '') + fail);
+    if (m) m.textContent = '끝남 — 결과는 알림을 확인해 주세요';
+    if (fail || stopped) b.disabled = false;
+    rerenderForEdits('bg');   // 올리기 뒤: 같은 칸에 저장 안 된 입력이 있으면 미룸
+  });
+}
+function localWhyHtml(){
+  if (LOCAL && NO_DB) return '이 화면에서는 공유 저장소를 쓸 수 없어(claude.ai 에 로그인하지 않았거나 이 보기에서 저장소가 열리지 않음) <b>이 브라우저에만</b> 저장됩니다. 위키 소유자 계정으로 claude.ai 에 로그인해 열면 공유 저장됩니다. 지금 저장한 것은 로그인 뒤 "공유 저장소로 올리기"로 옮기거나 <b>수정 내용 복사</b>로 채팅에 붙여 넣어 주세요.';
+  if (LOCAL) return `공유 저장소에 연결되지 않아(${esc(EDIT_WHY)}) <b>이 브라우저에만</b> 저장됩니다. 다 고친 뒤 <b>수정 내용 복사</b>를 눌러 채팅에 붙여 넣어 주세요.`;
+  return '이 계정에는 이 위키의 편집 권한이 없습니다(위키 소유자의 계정이어야 공유 저장소에 저장됩니다). 그래서 <b>이 브라우저에만</b> 저장됩니다. 다 고친 뒤 <b>수정 내용 복사</b>를 눌러 채팅에 붙여 넣어 주세요.';
+}
+// 일반 모드에서는 수정값을 전혀 보이지 않음. applied=true(게임에 반영됨)는 대기 중 수정이 아님
+const edOf = id => { if (!EDIT_MODE) return null; const x0 = LOCAL_EXTRA[id], x = (x0 && isTomb(id, x0)) ? null : x0, y0 = EDITS[id], y = (LOCAL && y0 && isTomb(id, y0)) ? null : y0;   /* 로컬 모드에서는 EDITS 도 브라우저 사본이라 같이 거름 */   /* 공유에서 지운 수정의 남은 사본은 화면·병합에서 뺌 */ let e = x || y; if (x && y) { const tx = tms(x.at), ty = tms(y.at); e = (isFinite(tx) && (!isFinite(ty) || tx > ty)) ? x : y; }   /* 마법 v66 mergedEd 와 같은 선택 */ return (e && !e.applied) ? e : null; };
+function editsText(){
+  const o = lsLoad(), src = Object.keys(o).filter(k => !isTomb(k, o[k])).map(k => { const c = Object.assign({}, o[k]); delete c.del_prev; return c; });   /* 복사에는 내부 기록(del_prev) 빼고 */   // 공유에서 지운 수정의 남은 사본은 복사에서 뺌
+  return '건물 위키 수정 내용 ' + src.length + '건\n' + JSON.stringify(src);
+}
+async function copyEdits(btn){
+  const txt = editsText();
+  try { await navigator.clipboard.writeText(txt); btn.textContent = '복사됨 — 채팅에 붙여 넣어 주세요'; }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = txt; ta.className = 'ed-copy'; ta.rows = 4; btn.after(ta); ta.select(); btn.textContent = '아래 글을 복사해 채팅에 붙여 넣어 주세요'; }
+}
+function editBoxHtml(it){
+  if (!EDIT_MODE) return '';
+  if (EDIT_STATE === 'loading')
+    return `<section class="edit-box"><div class="ed-h">수치 수정 <span class="ed-hint">저장소 연결 중…</span></div></section>`;
+  const e = edOf(it.id) || {};
+  const oL = lsLoad(), nLocal = Object.keys(oL).filter(k => !isTomb(k, oL[k])).length;
+  const tombNote = isTomb(it.id, oL[it.id]) ? '<div class="ed-local">공유 저장소에서는 이미 지운 수정의 사본이 이 브라우저에 남아 있습니다. 화면·올리기·복사에서는 빠져 있습니다(수정 없음). <button type="button" id="edTomb" class="ed-btn">남은 사본 지우기</button></div>' : '';
+  const failNote = (!localOnly() && CAN_EDIT && SHARED_FAIL && nLocal) ? `<div class="ed-local">${esc(SHARED_FAIL)} — 이 브라우저에 보관됨, 아래 올리기 버튼으로 다시 시도해 주세요.</div>` : '';
+  const foot = localOnly()
+    ? `<div class="ed-local">${localWhyHtml()}</div>`
+    : failNote + `<div class="ed-foot">${TRY_SHARED ? '편집 권한을 확인하지 못해 저장할 때 공유 저장소에 먼저 시도합니다(안 되면 이 브라우저에 저장). ' : ''}빈칸 = 원래 값 그대로. 저장하면 수정자 모드로 보는 모두에게 바로 보이고, Claude 가 이 값으로 게임 파일을 고칩니다. 모양이나 배치처럼 칸이 없는 것은 메모로 남겨 주세요.</div>`;
+  const fields = it.mods.map((m, k) => {
+    const pct = m.op !== 'ADDITION';
+    return `<label><span title="${esc(m.l)}">${esc(m.l)} ${pct ? '(%)' : ''}</span><input id="ed_m${k}" type="number" step="any" inputmode="decimal" value="${typeof e['m' + k] === 'number' ? (pct ? +(e['m' + k] * 100).toFixed(4) : e['m' + k]) : ''}" placeholder="${esc(pct ? +(m.v * 100).toFixed(4) : m.v)}"></label>`;
+  }).join('');
+  return `<section class="edit-box"><div class="ed-h">수치 수정${it.tiers ? ' · ' + esc((it.tiers.find(t => t.id === it.id) || {}).n || '') + ' 기준' : ''} <span class="ed-hint">원래 값 · ${it.mods.length ? esc(it.mods.map(m => m.l + ' ' + modTxt(m)).join(' / ')) : '수치 없음'}</span></div>
+    <div class="ed-row">${fields}<label class="ed-note"><span>메모</span><input id="edNote" type="text" maxlength="300" value="${esc(e.note || '')}" placeholder="바꾸고 싶은 점이나 이유 (선택)"></label></div>
+    <div class="ed-btns"><button type="button" id="edSave" class="ed-btn pri">저장</button>
+      ${edOf(it.id) ? '<button type="button" id="edDel" class="ed-btn">수정 취소(원래 값)</button>' : ''}
+      ${nLocal ? `<button type="button" id="edCopy" class="ed-btn">수정 내용 복사 (${nLocal}건)</button>` : ''}
+      <span id="edMsg" class="ed-msg" role="status">${esc(ED_FAIL[it.id] || ((ED_LAST[it.id] && ED_LAST[it.id].until > Date.now()) ? ED_LAST[it.id].t : ''))}</span></div>${tombNote}${foot}${uploadBtnHtml()}</section>`;
+}
+// 저장·되돌리기 실패 문구는 항목별로 기억 → 다시 그려도 남음(성공하면 지움) (11-16 누이구루미 v21 결함 점검)
+const ED_FAIL = {}, ED_LAST = {};   /* ED_LAST: 마지막 결과 문구 8초 — 실시간 반영으로 다시 그려도 바로 사라지지 않게 */ let SNAP_SEEN = false;   // 첫 스냅샷 뒤부터 새로 들어온 문서 = 다른 기기·탭 저장
+function wireEditBox(root, it){
+  // 결과 문구는 저장한 그 항목 화면에만: 그 사이 다른 아이템으로 옮겼으면 항목 이름을 붙여 알림으로
+  const say = (h0, t) => { ED_LAST[it.id] = {t: it.n + ': ' + t, until: Date.now() + 8000}; if (location.hash === h0) { const mm = root.querySelector('#edMsg'); if (mm) { mm.textContent = it.n + ': ' + t; return; } } toast(it.n + ': ' + t); };
+  const save = root.querySelector('#edSave'); if (!save) return;
+  wireUpload(root);
+  const msg = root.querySelector('#edMsg');
+  const cp = root.querySelector('#edCopy'); if (cp) cp.addEventListener('click', () => copyEdits(cp));
+  save.addEventListener('click', async () => {
+    // 손대지 않은 칸(value===defaultValue)은 화면의 옛 값 대신 지금 최신 저장값을 씀 → 다시 그리기를 미루는 동안 다른 탭·기기가 바꾼 칸을 덮지 않음 (11-16 총기 v301·몬스터 v54 결함 점검)
+    const cur = edOf(it.id) || {}, untouched = el => el.value === el.defaultValue && el.dataset.dirty !== '1' && !(el.validity && el.validity.badInput);
+    const vals = {}; let bad = false, kept = 0;
+    it.mods.forEach((m, k) => { const el = root.querySelector('#ed_m' + k);
+      if (untouched(el)) { if (typeof cur['m' + k] === 'number') { vals['m' + k] = cur['m' + k]; if (String(el.value) !== String(m.op !== 'ADDITION' ? +(cur['m' + k] * 100).toFixed(4) : cur['m' + k])) kept++; } else if (el.value.trim() !== '') kept++; return; }
+      if (el.validity && el.validity.badInput) { bad = true; return; }   // '-'·'e' 같은 잘못된 글자만 있으면 지우지 않고 막음
+      const s = el.value.trim(); if (s === '') return;
+      const n = Number(s); if (!isFinite(n)) { bad = true; return; } vals['m' + k] = m.op !== 'ADDITION' ? n / 100 : n; });
+    const noteEl = root.querySelector('#edNote');
+    let note; if (untouched(noteEl)) { note = (cur.note || '').trim(); if (note !== noteEl.value.trim()) kept++; } else note = noteEl.value.trim();
+    if (bad){ msg.textContent = '숫자만 넣어 주세요.'; return; }
+    save.disabled = true; msg.textContent = '저장 중…'; const h0 = location.hash; let wasDel = false;
+    const snap = [...root.querySelectorAll('.edit-box input')].map(x => [x, x.value]);   // 누른 순간의 값: 저장이 성공했을 때 이 값 그대로인 칸만 '저장 안 된 입력' 표시를 지움(실패하면 보호 유지)
+    try {
+      let r;
+      if (!Object.keys(vals).length && !note) { wasDel = true; r = await STORE.del(it.id); }
+      else {
+        const d = {id: it.id, name: it.n, group: it.g, at: new Date().toISOString(), mods: it.mods.map(m => ({attr: m.attr, l: m.l, op: m.op, slot: m.slot}))};
+        it.mods.forEach((m, k) => { d['orig_m' + k] = m.v; });
+        Object.assign(d, vals); if (note) d.note = note;
+        r = await STORE.set(it.id, d);
+      }
+      if (r === 'newer') { say(h0, '이 브라우저에 더 새로운 수정이 있어 이번 값은 저장하지 않았습니다. 입력한 값은 칸에 남아 있습니다.'); return; }   // 저장 안 됨 → 보호 유지
+      delete ED_FAIL[it.id];
+      { snap.forEach(([x, v]) => { if (x.value === v) { delete x.dataset.dirty; x.defaultValue = v; } }); rerenderForEdits('bg'); }   // 저장됨(공유·로컬·대기 보관 모두 저장된 것) → 그 사이 다시 입력한 칸이 없으면 다시 그림
+      if (kept) toast('손대지 않은 칸 ' + kept + '개는 다른 탭·기기에서 바뀐 최신 값을 그대로 두었습니다.');
+      if (wasDel) { const t = r === 'shared' ? '수정을 지웠습니다(원래 값)' : r === 'local' ? '이 브라우저의 수정을 지웠습니다(원래 값)' : r === 'refused-local' ? '공유 저장소에는 되돌리지 못했습니다(쓸 권한 없음) — 이 브라우저의 수정만 지웠습니다' : '되돌리지 못했습니다: 공유 저장소에 쓸 권한이 없습니다'; if (r === 'refused' || r === 'refused-local') ED_FAIL[it.id] = t; say(h0, t); return; }   /* 11-16 마법 v67: 거부로 끝나면 '지웠습니다' 대신 실패 안내 */
+      say(h0, r === 'shared' ? '저장됨' : r === 'queued' ? '이 브라우저에 먼저 보관됨(앞선 저장이 끝나면 자동으로 공유 저장소에 올림)' : (r === 'fallback' && (SW_RES[it.id] || {}).timeout) ? '이 브라우저에 저장됨 — 공유 저장은 결과를 모릅니다(새로고침해 확인)' : '이 브라우저에 저장됨');
+    } catch (err) { const t = (err && err.code === 'not_granted') ? '저장 권한이 없습니다. 이 저장은 반영되지 않았습니다.' : ((err && err.unknown) ? '' : (wasDel ? '지우기 안 됨: ' : '저장 안 됨: ')) + ((err && err.message) || err); ED_FAIL[it.id] = t + (wasDel ? '' : (err && err.timeoutLocal) ? ' — 공유에는 저장됐을 수 있습니다. 새로고침해 확인해 주세요.' : ' — 이 수정은 저장되지 않았습니다. 다시 입력해 저장해 주세요.'); say(h0, t + ' — 입력한 값은 칸에 남아 있습니다.'); }
+    finally { save.disabled = false; }
+  });
+  const tb = root.querySelector('#edTomb');
+  if (tb) tb.addEventListener('click', () => { const c = lsLoad()[it.id]; if (c && isTomb(it.id, c)) { lsDrop(it.id, c.at); if (LOCAL && !(it.id in lsLoad())) delete EDITS[it.id]; } const still = !!(lsLoad()[it.id] && isTomb(it.id, lsLoad()[it.id]));   /* 누르는 순간 묘비인지 다시 확인 → 그 사이 다른 탭의 새 수정은 지우지 않음 */ rerenderForEdits(true); const mm = root.querySelector('#edMsg'); if (mm) mm.textContent = it.n + ': ' + (still ? '남은 사본을 지우지 못했습니다(이 브라우저 저장 공간 차단). 화면·올리기에서는 계속 빠져 있습니다.' : '남은 사본을 지웠습니다.'); });
+  const del = root.querySelector('#edDel');
+  if (del) del.addEventListener('click', async () => { del.disabled = true; save.disabled = true; msg.textContent = '되돌리는 중…'; const h1 = location.hash; const snapD = [...root.querySelectorAll('.edit-box input')].map(x => [x, x.value]);
+    try { const rd = await STORE.del(it.id); delete ED_FAIL[it.id]; const td = rd === 'shared' ? '수정을 지웠습니다(원래 값)' : rd === 'local' ? '이 브라우저의 수정을 지웠습니다(원래 값)' : rd === 'refused-local' ? '공유 저장소에는 되돌리지 못했습니다(쓸 권한 없음) — 이 브라우저의 수정만 지웠습니다' : '되돌리지 못했습니다: 공유 저장소에 쓸 권한이 없습니다'; if (rd === 'refused' || rd === 'refused-local') ED_FAIL[it.id] = td; ED_LAST[it.id] = {t: it.n + ': ' + td, until: Date.now() + 8000}; snapD.forEach(([x, v]) => { if (x.value === v) { delete x.dataset.dirty; x.defaultValue = v; } }); rerenderForEdits('bg'); say(h1, ED_LAST[it.id].t.slice(it.n.length + 2)); } catch (err) { const t = ((err && err.unknown) ? '' : '되돌리기 안 됨: ') + ((err && err.message) || err); ED_FAIL[it.id] = t; say(h1, t); const dd = root.querySelector('#edDel') || del; dd.disabled = false; } finally { const ss = root.querySelector('#edSave'); if (ss) ss.disabled = false; save.disabled = false; } });
+}
+// 저장 안 된 입력: 입력 이벤트 표시(dirty) 또는 값이 그려질 때 값과 다름 또는 숫자 칸에 잘못된 글자(증강 v20 기준 함께)
+function editBoxUnsaved(){ return [...document.querySelectorAll('.edit-box input')].some(x => x.dataset.dirty === '1' || x.value !== x.defaultValue || (x.validity && x.validity.badInput)); }
+function rerenderForEdits(force){
+  const a = document.activeElement;
+  // 사용자가 누르지 않은 다시 그리기(실시간 반영·자동 올리기·다른 탭 등)는 입력 중이거나 저장 안 된 입력이 있으면 미룸 → 입력값 보존
+  if (force !== true && editBoxUnsaved()) { markNav(); return; }   // 타이핑은 언제나 input 이벤트 → dirty 로 판정
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+}
+function goLocal(why, soft){
+  LOCAL = true; TRY_SHARED = false; EDIT_STATE = 'local'; EDIT_WHY = why; RECOVER = !!soft;
+  if (!soft && UNSUB) { try { UNSUB(); } catch (e) {} UNSUB = null; }
+  const o = lsLoad(); for (const k of Object.keys(EDITS)) delete EDITS[k]; Object.assign(EDITS, o); syncExtra(); rerenderForEdits('bg');
+}
+(async () => {
+  const timer = setTimeout(() => { if (EDIT_STATE === 'loading') goLocal('저장소 응답 없음', true); }, 10000);   // 초기화 어디서 멈춰도 10초 뒤 로컬 모드. 늦게 끝나면 복귀
+  const tmo = (p, ms) => Promise.race([Promise.resolve(p), new Promise(r => setTimeout(() => r(undefined), ms))]);
+  try {
+    if (!(window.claude && window.claude.use)) { clearTimeout(timer); goLocal('claude.ai 뷰어 밖에서 열림'); return; }
+    const db = await window.claude.use('db');
+    if (!db) { clearTimeout(timer); NO_DB = true; goLocal('저장소 기능 없음'); return; }
+    EDB = db;
+    let user = null;
+    try { user = await tmo(window.claude.use('user'), 4000) || null; } catch (e) { user = null; }
+    let ce = false, ow = false, dw = null;
+    if (user) {
+      try { ce = !!(await tmo(user.canEdit(), 4000)); } catch (e) {}
+      try { ow = !!(await tmo(user.isOwner(), 4000)); } catch (e) {}
+      try { dw = await tmo(user.can('data.write'), 4000); } catch (e) {}
+    }
+    CAN_EDIT = ce || ow;   // 확인된 편집자만. can('data.write') 는 interact 수준이라 판정에 쓰지 않음
+    TRY0 = !CAN_EDIT && dw !== false; TRY_SHARED = TRY0;   // 모름/interact → 저장 때 한 번 시도, 거부되면 브라우저 저장
+    syncExtra();
+    UNSUB = db.collection('edits').onSnapshot(snap => {
+      clearTimeout(timer);
+      if (LOCAL && !RECOVER) return;   // 이미 로컬 모드로 확정됨 → 늦게 온 스냅샷 무시
+      if (RECOVER) { LOCAL = false; RECOVER = false; EDIT_WHY = ''; TRY_SHARED = TRY0; }
+      const prev = Object.assign({}, EDITS);   // 비우기 전에 기억 → 바뀐 항목의 실패 문구를 지움
+      for (const k of Object.keys(EDITS)) delete EDITS[k]; for (const k of Object.keys(SH_DEL)) delete SH_DEL[k];
+      snap.docs.forEach(d => { const v = d.data(); if (!v) return; const p0 = prev[d.id]; if (!v.deleted && (p0 ? p0.at !== v.at : SNAP_SEEN)) delete ED_FAIL[d.id];   // 삭제 기록이 돌아올 때는 지우지 않음(이 브라우저 사본 정리 실패 문구 보존)
+        if (v.deleted) { SH_DEL[d.id] = v; addHist(d.id, delAts(v)); return; }
+        if (Array.isArray(v.del_prev)) addHist(d.id, v.del_prev);   // 공유 쪽 삭제 기록 = 수정 없음(화면·병합·복사에서 빠짐)
+        EDITS[d.id] = v; });
+      if (!(snap.metadata && snap.metadata.hasPendingWrites)) { const lo = lsLoad(); for (const k of Object.keys(lo)) { const c = lo[k]; if (c && c.at != null && !PENDING[k] && !FLUSH_WANT[k] && isTomb(k, c)) lsDrop(k, c.at); } syncExtra(); }   /* ⑤ 다른 탭·기기에 남은 지운 그 사본 정리(정확 일치만) */
+      for (const k of Object.keys(LAST_SH)) if (!PENDING[k] && !FLUSH_WANT[k]) delete LAST_SH[k];   /* 진행 중 쓰기가 없으면 확정 공유 값(EDITS)이 기준(기준 v71) */
+      SNAP_SEEN = true; EDIT_STATE = 'ready'; rerenderForEdits('bg');
+    }, e => { clearTimeout(timer); goLocal('저장소 읽기 실패' + (e && e.code ? ': ' + e.code : '')); });
+    rerenderForEdits('bg');
+  } catch (e) { clearTimeout(timer); goLocal('저장소 연결 실패'); }
+})();
+buildNav();
+render();
+
+}
+</script>
+</body>
+</html>
