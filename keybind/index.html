@@ -273,6 +273,9 @@ document.addEventListener('click',function(){setTimeout(lab,0)},true);window.add
 #ss-lang button:hover,#ss-lang button.on{border-bottom-color:var(--brass,#c7a233)}
 #ss-lang button:focus-visible{outline:3px solid var(--brass,#c7a233);outline-offset:-3px}
 @media(max-width:820px){#ss-lang .pick{grid-template-columns:1fr}#ss-lang button{min-height:150px;padding:18px 20px}#ss-lang button span{max-width:55%}#ss-lang button img{width:42%;height:84%;bottom:10px}}
+/* 언어 단추: 언어 → Language → 言語 가 차례로 나타났다 사라짐(12-25 사용자: 외국인이 한글을 못 읽으므로). 칸 너비는 가장 긴 글자에 고정 */
+@keyframes ss-cyc{0%{opacity:0}6%,27%{opacity:1}33%,100%{opacity:0}}
+.ss-cyc{display:inline-grid;justify-items:center;align-items:center;white-space:nowrap}.ss-cyc>span{grid-area:1/1;opacity:0;animation:ss-cyc 9s linear infinite!important}.ss-cyc>span:first-child{opacity:1}
 </style><script id="ss-lang-js">(function(){
 /* 언어 선택 화면: 고른 적이 없으면 처음 한 번, 그 뒤엔 ssPickLang() 로 다시 연다. 저장 키는 번역 기능과 같음 */
 var K='sharpsharp_wiki_lang',R=/^(ko|en|ja)$/,cur=null,q=null;
@@ -304,7 +307,17 @@ function open(first){
   if(d.showModal)d.showModal();else d.setAttribute('open','');
 }
 window.ssPickLang=function(){open(false)};
-if(!known&&!/[?&]i18n=collect/.test(location.search))open(true);
+function cyc(){
+  var W=[['ko','언어'],['en','Language'],['ja','言語']],c=known?cur:'ko';
+  W=W.filter(function(w){return w[0]===c}).concat(W.filter(function(w){return w[0]!==c}));   /* 지금 언어부터 */
+  document.querySelectorAll('.d3-lang,button[onclick*="ssPickLang"]').forEach(function(b){
+    if(b.querySelector('.ss-cyc'))return;
+    b.setAttribute('aria-label','언어 / Language / 言語');b.classList.add('i18n-skip');
+    b.innerHTML='<span class="ss-cyc" aria-hidden="true">'+W.map(function(w,i){return'<span lang="'+w[0]+'" style="animation-delay:'+(i*3-9.6)+'s!important">'+w[1]+'</span>'}).join('')+'</span>';
+  });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',cyc);else cyc();
+if(!known&&!/[?&]i18n=collect/.test(location.search)){if(document.body)open(true);else document.addEventListener('DOMContentLoaded',function(){open(true)})}   /* 증강 위키는 <body> 태그가 없어 이 시점에 body 가 아직 없음 */
 })();</script><!--/ss-lang-->
 <title>SharpSharp 키 배치도</title>
 <meta name="claude:viewport-fit-sides" content="cover">
