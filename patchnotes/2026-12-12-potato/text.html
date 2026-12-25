@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SHARPSHARP RPG 2.0 BETA POTATO 패치노트</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title data-pi="0">SHARPSHARP RPG 2.0 BETA POTATO 패치노트</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><style>
 :root{color-scheme:dark;--ink:#15170f;--panel:#1d2016;--panel-2:#262a1c;--line:#3a3f2c;--line-soft:#282c1c;
 --paper:#ece7d6;--paper-dim:#a29c81;--paper-faint:#6f6a53;--brass:#c7a233;--brass-dim:#8a6f22;--stamp:#c9622a;
 --font:'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif}
@@ -67,10 +67,75 @@ document.addEventListener('click',function(){setTimeout(lab,0)},true);window.add
 .wrap{max-width:1000px;padding-top:calc(92px + env(safe-area-inset-top,0px))}h1,.hero h1{font-size:clamp(30px,4.4vw,48px);line-height:1.15}
 a.item{border:0;border-bottom:3px solid var(--line);padding:18px 20px}a.item:hover{border-color:var(--brass)}a.item b{font-size:20px}.meta,a.item span{color:var(--paper-dim)}
 h2,section{scroll-margin-top:72px}
-</style></head><body><div class="wrap"><div class="top"><a href="../">← 패치노트 목록</a><a href="https://sharpsharprpg.github.io/hub/">위키 모음</a></div><div class="pn-search"><input type="search" id="pnq" placeholder="패치노트 검색" autocomplete="off" aria-label="패치노트 검색"><span id="pnqn"></span></div><div id="pnres"></div><div id="pntoast" hidden></div><h1>SHARPSHARP RPG 2.0 BETA POTATO 패치노트</h1><div class="meta">저사양 판 안내</div><nav class="toc"><a href="#s1">포테이토 판이란</a><a href="#s2">빠진 것</a><a href="#s3">낮춘 기본 설정</a><a href="#s4">이럴 때 쓰세요</a></nav><div class="pn-body"><section><h2 id="s1">포테이토 판이란</h2><div class="sub"><ul><li>사양이 낮은 PC를 위한 가벼운 판입니다. 이름은 <b>SHARPSHARP RPG 2.0 BETA POTATO</b> 입니다.</li><li>일반 판과 같은 서버에 접속하는 것을 목표로 만들었습니다. 아이템·몬스터·퀘스트·스킬 같은 게임 내용은 같고, 눈과 귀로 즐기는 부가 효과만 덜어 냈습니다.</li><li>같은 서버에 들어가려면 양쪽 모드가 맞아야 하므로, 서버에 등록된 아이템·소리·입자를 가진 모드는 빼지 않았습니다.</li></ul></div></section>
-<section><h2 id="s2">빠진 것</h2><div class="sub"><ul><li>빛 연출: Luxium 빛 효과와, 손에 든 횃불·랜턴이 주변을 비추는 동적 조명이 없습니다.</li><li>몹 꾸미기: 몹의 움직이는 텍스처·모델 꾸미기(Entity Texture/Model Features)와 이를 쓰는 리소스팩이 빠져 몹이 기본 모습으로 보입니다.</li><li>떨어진 아이템: 아이템 빛기둥과 굴러가는 물리 연출이 없습니다.</li><li>타격·동작: 타격 흔들림(Impactful), 1인칭·3인칭 팔 동작(Punchy), 작업대·화로 1인칭 연출, 부활 연출이 없습니다.</li><li>소리: 환경음, 발소리, 소리 울림 계산(Sound Physics), 물방울·클릭 소리가 없습니다.</li><li>화면: UI 애니메이션, 꾸민 툴팁, 아이템 획득 알림, 바이옴 진입 제목, 꾸민 메인 메뉴, 머리 위 광환 장식이 없습니다.</li><li>구름과 문: 구름 모드와 문 여닫이 애니메이션이 없습니다.</li><li>리소스팩: 꾸미기용 리소스팩 36개를 뺐습니다. 한국어 번역과 모드 호환에 필요한 팩은 그대로 둡니다.</li></ul></div></section>
-<section><h2 id="s3">낮춘 기본 설정</h2><div class="sub"><ul><li>렌더 거리·시뮬레이션 거리·입자·최대 FPS·수직 동기화는 일반 판과 같습니다(렌더 8, 시뮬레이션 8, 입자 '줄임', 최대 FPS 260, 수직 동기화 끔).</li><li>대신 그래픽 '빠르게', 부드러운 조명 끔, 바이옴 색 혼합 끔, 구름 끔으로 시작하고, 나뭇잎·날씨 품질을 낮췄습니다. 먼 엔티티는 더 가까운 거리부터 그리지 않습니다.</li><li>그래도 무겁다면 게임 안 비디오 설정에서 렌더 거리를 낮춰 보세요.</li></ul></div></section>
-<section><h2 id="s4">이럴 때 쓰세요</h2><div class="sub"><ul><li>일반 판에서 프레임이 자주 끊기거나 게임이 무거울 때 써 보세요. 일반 판과 한 인스턴스에 섞어 설치하지는 마세요.</li></ul></div></section></div></div><script>
+.top .d3-lang{margin-left:auto;cursor:pointer;font-weight:600;position:sticky;right:0;flex:none;background:var(--panel)}
+@media(max-width:560px){.top{padding-left:4px;padding-right:4px}.top a,.top button{font-size:14px;padding:0 8px}}
+</style><!--pn-i18n--><script>(function(){var R=/^(en|ja)$/,l=null;try{l=localStorage.getItem('sharpsharp_wiki_lang')}catch(e){}try{var q=new URLSearchParams(location.search).get('lang');if(/^(ko|en|ja)$/.test(q||'')){l=q;localStorage.setItem('sharpsharp_wiki_lang',q);var u=new URL(location.href);u.searchParams.delete('lang');history.replaceState(null,'',u.href)}}catch(e){}
+addEventListener('pageshow',function(e){if(e.persisted)try{if((localStorage.getItem('sharpsharp_wiki_lang')||'ko')!==(l||'ko'))location.reload()}catch(x){}});
+if(R.test(l||'')){window.PN_L=l;var d=document.documentElement;d.lang=l;d.style.visibility='hidden';setTimeout(function(){d.style.visibility=''},4000)}})();</script><!--/pn-i18n--></head><body><!--ss-lang--><style id="ss-lang-css">
+/* 페이드: 위키끼리 넘어갈 때는 브라우저 화면 전환, 같은 위키 안은 .ss-fade. 위치가 움직이지 않는 투명도 변화뿐이라 '움직임 줄이기' 설정에서도 나옴(이 PC 가 그 설정) */
+@keyframes ss-in{from{opacity:0}}
+@view-transition{navigation:auto}::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}.ss-fade,#ss-lang{animation:ss-in .25s ease-out}
+#ss-lang{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:auto;background:var(--ink,#15170f);color:var(--paper,#ece7d6)}
+#ss-lang,#ss-lang *{box-sizing:border-box;font-family:'IBM Plex Sans KR','IBM Plex Sans','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif}
+#ss-lang .in{min-height:100%;max-width:1280px;margin:0 auto;padding:clamp(20px,4vh,40px) clamp(16px,2.4vw,28px);display:flex;flex-direction:column;gap:clamp(16px,3vh,28px)}
+#ss-lang h2{margin:0;font-size:clamp(26px,3.4vw,40px);font-weight:700;line-height:1.25;color:inherit;display:block}#ss-lang h2::after{display:none}
+#ss-lang .pick{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+#ss-lang button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;min-height:min(56vh,480px);padding:22px 24px;text-align:left;overflow:hidden;background:var(--line,#3a3f2c);color:inherit;border:0;border-bottom:6px solid var(--line,#3a3f2c);border-radius:0;cursor:pointer}
+#ss-lang button b{display:block;font-size:clamp(28px,3vw,42px);font-weight:700;line-height:1.2}
+#ss-lang button span{display:block;margin-top:4px;font-size:17px}
+#ss-lang button img{position:absolute;right:20px;bottom:18px;width:78%;height:62%;object-fit:contain;object-position:right bottom}
+#ss-lang button:hover,#ss-lang button.on{border-bottom-color:var(--brass,#c7a233)}
+#ss-lang button:focus-visible{outline:3px solid var(--brass,#c7a233);outline-offset:-3px}
+@media(max-width:820px){#ss-lang .pick{grid-template-columns:1fr}#ss-lang button{min-height:150px;padding:18px 20px}#ss-lang button span{max-width:55%}#ss-lang button img{width:42%;height:84%;bottom:10px}}
+/* 언어 단추: 언어 → Language → 言語 가 차례로 나타났다 사라짐(12-25 사용자: 외국인이 한글을 못 읽으므로). 칸 너비는 가장 긴 글자에 고정 */
+@keyframes ss-cyc{0%{opacity:0}6%,27%{opacity:1}33%,100%{opacity:0}}
+.ss-cyc{display:inline-grid;justify-items:center;align-items:center;white-space:nowrap}.ss-cyc>span{grid-area:1/1;opacity:0;animation:ss-cyc 9s linear infinite!important}.ss-cyc>span:first-child{opacity:1}
+</style><script id="ss-lang-js">(function(){
+/* 언어 선택 화면: 고른 적이 없으면 처음 한 번, 그 뒤엔 ssPickLang() 로 다시 연다. 저장 키는 번역 기능과 같음 */
+var K='sharpsharp_wiki_lang',R=/^(ko|en|ja)$/,cur=null,q=null;
+try{q=new URLSearchParams(location.search).get('lang')}catch(e){}
+try{cur=localStorage.getItem(K)}catch(e){}
+if(q&&R.test(q))cur=q;
+var known=R.test(cur||'');
+var L=[['ko','한국어','한국어로 보기','monst'],['en','English','Read in English','ignis'],['ja','日本語','日本語で見る','ender']];
+function open(first){
+  if(document.getElementById('ss-lang'))return;
+  var g=known?cur:((navigator.language||'ko').slice(0,2).toLowerCase());if(!R.test(g))g='en';
+  var d=document.createElement('dialog');d.id='ss-lang';d.className='i18n-skip';d.setAttribute('aria-labelledby','ss-lang-t');
+  var T={ko:'언어를 선택하세요',en:'Choose your language',ja:'言語を選んでください'};
+  d.innerHTML='<div class="in"><h2 id="ss-lang-t" lang="'+g+'">'+T[g]+'</h2><div class="pick">'+L.map(function(l){return'<button type="button" data-l="'+l[0]+'" lang="'+l[0]+'"'+(l[0]===g?' class="on" autofocus':'')+'><b>'+l[1]+'</b><span>'+l[2]+'</span><img src="/design/lang_'+l[3]+'.webp" alt=""></button>'}).join('')+'</div></div>';
+  function shut(){document.documentElement.style.overflow='';if(!d.isConnected)return;d.remove()}
+  function fade(){if(!d.animate)return shut();d.style.pointerEvents='none';d.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'}).finished.then(shut,shut)}
+  d.addEventListener('close',shut);
+  d.addEventListener('cancel',function(e){e.preventDefault();if(!first)shut()});
+  d.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-l]');if(!b)return;
+    var v=b.getAttribute('data-l'),was=known?cur:'ko',ok=false;
+    try{localStorage.setItem(K,v);ok=localStorage.getItem(K)===v}catch(x){}
+    known=true;cur=v;
+    if(v===was){fade();document.dispatchEvent(new Event('ss-lang'));return}
+    var u=new URL(location.href);if(ok)u.searchParams.delete('lang');else u.searchParams.set('lang',v);
+    if(u.href===location.href)location.reload();else location.replace(u.href);
+  });
+  if(first)d.style.animation='none';document.body.appendChild(d);document.documentElement.style.overflow='hidden';
+  if(d.showModal)d.showModal();else d.setAttribute('open','');
+}
+window.ssPickLang=function(){open(false)};
+function cyc(){
+  var W=[['ko','언어'],['en','Language'],['ja','言語']],c=known?cur:'ko';
+  W=W.filter(function(w){return w[0]===c}).concat(W.filter(function(w){return w[0]!==c}));   /* 지금 언어부터 */
+  document.querySelectorAll('.d3-lang,button[onclick*="ssPickLang"]').forEach(function(b){
+    if(b.querySelector('.ss-cyc'))return;
+    b.setAttribute('aria-label','언어 / Language / 言語');b.classList.add('i18n-skip');
+    b.innerHTML='<span class="ss-cyc" aria-hidden="true">'+W.map(function(w,i){return'<span lang="'+w[0]+'" style="animation-delay:'+(i*3-9.6)+'s!important">'+w[1]+'</span>'}).join('')+'</span>';
+  });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',cyc);else cyc();
+if(!known&&!/[?&]i18n=collect/.test(location.search)){if(document.body)open(true);else document.addEventListener('DOMContentLoaded',function(){open(true)})}   /* 증강 위키는 <body> 태그가 없어 이 시점에 body 가 아직 없음 */
+})();</script><!--/ss-lang--><div class="wrap"><div class="top"><a href="../" data-pi="1">← 패치노트 목록</a><a href="https://sharpsharprpg.github.io/hub/" data-pi="2">위키 모음</a><button type="button" class="d3-lang" onclick="ssPickLang()">언어</button></div><div class="pn-search"><input type="search" id="pnq" placeholder="패치노트 검색" autocomplete="off" aria-label="패치노트 검색"><span id="pnqn"></span></div><div id="pnres"></div><div id="pntoast" hidden></div><h1 data-pi="0">SHARPSHARP RPG 2.0 BETA POTATO 패치노트</h1><div class="meta" data-pi="3">저사양 판 안내</div><nav class="toc"><a href="#s1" data-pi="4">포테이토 판이란</a><a href="#s2" data-pi="5">빠진 것</a><a href="#s3" data-pi="6">낮춘 기본 설정</a><a href="#s4" data-pi="7">이럴 때 쓰세요</a></nav><div class="pn-body"><section><h2 id="s1" data-pi="4">포테이토 판이란</h2><div class="sub"><ul><li data-pi="8">사양이 낮은 PC를 위한 가벼운 판입니다. 이름은 <b>SHARPSHARP RPG 2.0 BETA POTATO</b> 입니다.</li><li data-pi="9">일반 판과 같은 서버에 접속하는 것을 목표로 만들었습니다. 아이템·몬스터·퀘스트·스킬 같은 게임 내용은 같고, 눈과 귀로 즐기는 부가 효과만 덜어 냈습니다.</li><li data-pi="10">같은 서버에 들어가려면 양쪽 모드가 맞아야 하므로, 서버에 등록된 아이템·소리·입자를 가진 모드는 빼지 않았습니다.</li></ul></div></section>
+<section><h2 id="s2" data-pi="5">빠진 것</h2><div class="sub"><ul><li data-pi="11">빛 연출: Luxium 빛 효과와, 손에 든 횃불·랜턴이 주변을 비추는 동적 조명이 없습니다.</li><li data-pi="12">몹 꾸미기: 몹의 움직이는 텍스처·모델 꾸미기(Entity Texture/Model Features)와 이를 쓰는 리소스팩이 빠져 몹이 기본 모습으로 보입니다.</li><li data-pi="13">떨어진 아이템: 아이템 빛기둥과 굴러가는 물리 연출이 없습니다.</li><li data-pi="14">타격·동작: 타격 흔들림(Impactful), 1인칭·3인칭 팔 동작(Punchy), 작업대·화로 1인칭 연출, 부활 연출이 없습니다.</li><li data-pi="15">소리: 환경음, 발소리, 소리 울림 계산(Sound Physics), 물방울·클릭 소리가 없습니다.</li><li data-pi="16">화면: UI 애니메이션, 꾸민 툴팁, 아이템 획득 알림, 바이옴 진입 제목, 꾸민 메인 메뉴, 머리 위 광환 장식이 없습니다.</li><li data-pi="17">구름과 문: 구름 모드와 문 여닫이 애니메이션이 없습니다.</li><li data-pi="18">리소스팩: 꾸미기용 리소스팩 36개를 뺐습니다. 한국어 번역과 모드 호환에 필요한 팩은 그대로 둡니다.</li></ul></div></section>
+<section><h2 id="s3" data-pi="6">낮춘 기본 설정</h2><div class="sub"><ul><li data-pi="19">렌더 거리·시뮬레이션 거리·입자·최대 FPS·수직 동기화는 일반 판과 같습니다(렌더 8, 시뮬레이션 8, 입자 '줄임', 최대 FPS 260, 수직 동기화 끔).</li><li data-pi="20">대신 그래픽 '빠르게', 부드러운 조명 끔, 바이옴 색 혼합 끔, 구름 끔으로 시작하고, 나뭇잎·날씨 품질을 낮췄습니다. 먼 엔티티는 더 가까운 거리부터 그리지 않습니다.</li><li data-pi="21">그래도 무겁다면 게임 안 비디오 설정에서 렌더 거리를 낮춰 보세요.</li></ul></div></section>
+<section><h2 id="s4" data-pi="7">이럴 때 쓰세요</h2><div class="sub"><ul><li data-pi="22">일반 판에서 프레임이 자주 끊기거나 게임이 무거울 때 써 보세요. 일반 판과 한 인스턴스에 섞어 설치하지는 마세요.</li></ul></div></section></div></div><script>
 (()=>{const H='f3c2010ea75a0e8f2cc50fedb6e51800c6b6f2574d1e87caf455d0fbbc5cbaca',SALT='jbQj3pliKm+NJyNHyQhajQ==',IT=250000,LS='pn_admin_key',TS='pn_toast';
 const q=document.getElementById('pnq'),qn=document.getElementById('pnqn'),res=document.getElementById('pnres'),toast=document.getElementById('pntoast');
 const enc=new TextEncoder(),b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -95,15 +160,20 @@ function norm(s){return (s||'').toLowerCase()}
 function filter(v){v=norm(v.trim());
  if(window.PN_INDEX){res.innerHTML='';qn.textContent='';if(!v)return;
   const rows=PN_INDEX.slice();const adm=document.body.classList.contains('pn-admin');if(adm)rows.splice(0,rows.length,...rows.filter(r=>!r[3]));document.querySelectorAll('.pn-xi[data-text]').forEach(e=>rows.push([e.dataset.r,e.dataset.l,e.dataset.text]));
-  const hit=rows.filter(r=>norm(r[2]).includes(v));qn.textContent=hit.length+'건';
+  const hit=rows.filter(r=>norm(r[2]).includes(v));qn.textContent=hit.length+(window.PN_U||'건');
   for(const r of hit.slice(0,80)){const a=document.createElement('a');a.href=r[0]+'/';const s=document.createElement('span');s.textContent=r[1];a.append(s,r[2]);res.append(a)}
   return}
  let n=0;document.querySelectorAll('main li, .pn-body li').forEach(li=>{const m=!v||norm(li.textContent).includes(v);li.classList.toggle('pn-hide',!m);if(m&&v)n++});
  document.querySelectorAll('.pn-body .sub, .pn-body section').forEach(b=>{const any=b.querySelector('li:not(.pn-hide)')||(!v&&!b.querySelector('li'));b.classList.toggle('pn-hide',!any)});
- qn.textContent=v?n+'건':''}
+ qn.textContent=v?n+(window.PN_U||'건'):''}
 q.addEventListener('input',async()=>{if(!(await check()))filter(q.value)});
 q.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
 const t0=sessionStorage.getItem(TS);if(t0){sessionStorage.removeItem(TS);say(t0)}
 const raw=localStorage.getItem(LS);if(raw)reveal(raw).then(ok=>{if(!ok)localStorage.removeItem(LS)});
 })();
-</script><style>body{padding-bottom:64px}#pn-ed{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;border:1px solid #8a6f22;background:#15170f;font:600 13px "IBM Plex Sans KR","IBM Plex Sans",sans-serif;box-shadow:0 2px 10px #0008}#pn-ed a{padding:8px 13px;color:#a29c81;text-decoration:none;white-space:nowrap}#pn-ed a.on{background:#c7a233;color:#15170f}#pn-ed a:not(.on):hover{color:#ece7d6}</style><nav id="pn-ed" aria-label="판 전환"><a id="pn-ed-main" href="../2026-12-22/">일반 판</a><a class="on" href="./">POTATO 판</a></nav><script>(function(){var f=new URLSearchParams(location.search).get("from");if(f&&/^\d{4}-\d{2}-\d{2}$/.test(f))document.getElementById("pn-ed-main").href="../"+f+"/";})()</script></body></html>
+</script><style>body{padding-bottom:64px}#pn-ed{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;border:1px solid #8a6f22;background:#15170f;font:600 13px "IBM Plex Sans KR","IBM Plex Sans",sans-serif;box-shadow:0 2px 10px #0008}#pn-ed a{padding:8px 13px;color:#a29c81;text-decoration:none;white-space:nowrap}#pn-ed a.on{background:#c7a233;color:#15170f}#pn-ed a:not(.on):hover{color:#ece7d6}</style><nav id="pn-ed" aria-label="판 전환"><a id="pn-ed-main" href="../2026-12-22/" data-pi="23">일반 판</a><a class="on" href="./" data-pi="24">POTATO 판</a></nav><script>(function(){var f=new URLSearchParams(location.search).get("from");if(f&&/^\d{4}-\d{2}-\d{2}$/.test(f))document.getElementById("pn-ed-main").href="../"+f+"/";})()</script><!--pn-i18n--><script id="pn-i18n-data" type="application/json">{"u":[["SHARPSHARP RPG 2.0 BETA POTATO Patch Notes","SHARPSHARP RPG 2.0 BETA POTATO パッチノート"],["← Patch notes list","← パッチノート一覧"],["Wiki Hub","Wiki一覧"],["About the low-spec edition","低スペック版のご案内"],["What is the POTATO edition?","POTATO版とは"],["What was removed","削除されたもの"],["Lowered default settings","引き下げた初期設定"],["When to use it","おすすめの利用場面"],["This is a lighter edition for low-spec PCs. Its name is \u003cb>SHARPSHARP RPG 2.0 BETA POTATO\u003c/b>.","低スペックPC向けの軽量版です。名前は\u003cb>SHARPSHARP RPG 2.0 BETA POTATO\u003c/b>です。"],["It was built with the goal of connecting to the same server as the Standard edition. Game content such as items, monsters, quests and skills is the same; only the extra effects for your eyes and ears were trimmed.","通常版と同じサーバーに接続できることを目標に作りました。アイテム・モンスター・クエスト・スキルなどのゲーム内容は同じで、目と耳で楽しむ追加演出だけを削っています。"],["Both sides need matching mods to join the same server, so mods with items, sounds or particles registered on the server were not removed.","同じサーバーに入るには双方のModが一致する必要があるため、サーバーに登録されるアイテム・サウンド・パーティクルを持つModは削除していません。"],["Lighting: no Luxium lighting effects, and no dynamic lights from held torches and lanterns lighting up the surroundings.","光の演出：Luxiumの光のエフェクトと、手に持った松明やランタンが周囲を照らす動的ライティングはありません。"],["Mob visuals: animated mob textures and model customizations (Entity Texture/Model Features) and the resource packs that use them are removed, so mobs appear with their default looks.","Mobの装飾：Mobの動くテクスチャ・モデルの装飾（Entity Texture/Model Features）と、それを使うリソースパックがないため、Mobは基本の見た目で表示されます。"],["Dropped items: no item light beams and no tumbling physics effects.","落ちているアイテム：アイテムの光の柱と、転がる物理演出はありません。"],["Impact and motion: no hit shake (Impactful), no first-person and third-person arm motions (Punchy), no first-person crafting table and furnace effects, and no revival effects.","打撃と動作：打撃の揺れ（Impactful）、一人称・三人称の腕の動き（Punchy）、作業台・かまどの一人称演出、蘇生演出はありません。"],["Sound: no ambient sounds, footsteps, sound reverberation calculation (Sound Physics), water droplet sounds or click sounds.","サウンド：環境音、足音、音の反響計算（Sound Physics）、水滴やクリックの音はありません。"],["Visuals: no UI animations, styled tooltips, item pickup notifications, biome entry titles, styled main menu, or halo decorations above heads.","画面：UIアニメーション、装飾ツールチップ、アイテム入手通知、バイオーム進入タイトル、装飾メインメニュー、頭上の光輪の装飾はありません。"],["Clouds and doors: no cloud mod and no door opening animations.","雲とドア：雲のModと、ドアの開閉アニメーションはありません。"],["Resource packs: removed 36 cosmetic resource packs. Packs needed for the Korean translation and mod compatibility remain.","リソースパック：装飾用のリソースパック36個を削除しました。韓国語翻訳とMod互換性に必要なパックはそのまま残しています。"],["Render distance, simulation distance, particles, max FPS and VSync are the same as in the Standard edition (render 8, simulation 8, particles \"Decreased\", max FPS 260, VSync off).","描画距離・演算距離・パーティクル・最大FPS・垂直同期は通常版と同じです（描画8、演算8、パーティクル「少し」、最大FPS 260、垂直同期オフ）。"],["Instead, it starts with Graphics on \"Fast\", smooth lighting off, biome color blending off and clouds off, with lower leaf and weather quality. Distant entities stop rendering at a closer range.","その代わり、グラフィック「処理優先」、スムースライティングオフ、バイオーム色の混合オフ、雲オフで始まり、葉と天候の品質を下げています。遠くのエンティティは、より近い距離から描画されなくなります。"],["If it still runs poorly, try lowering the render distance in the in-game Video Settings.","それでも重い場合は、ゲーム内のビデオ設定で描画距離を下げてみてください。"],["Try it if the Standard edition often stutters or the game runs poorly. Do not install it mixed with the Standard edition in one instance.","通常版でフレームが頻繁に途切れる場合や、ゲームが重い場合にお試しください。通常版と同じインスタンスに混ぜてインストールしないでください。"],["Standard edition","通常版"],["POTATO edition","POTATO版"]],"a":{"패치노트 검색":["Search patch notes","パッチノート検索"],"판 전환":["Switch edition","版の切り替え"]},"x":{}}</script><script>(function(){var l=window.PN_L;if(!l)return;try{var D=JSON.parse(document.getElementById('pn-i18n-data').textContent),k=l==='en'?0:1;
+window.PN_U=l==='en'?' found':'件';window.PN_C=l==='en'?'Close':'閉じる';window.PN_P=l==='en'?'Preview':'プレビュー';
+document.querySelectorAll('[data-pi]').forEach(function(e){var t=D.u[e.getAttribute('data-pi')];if(t)e.innerHTML=t[k]});
+document.querySelectorAll('[alt],[title],[placeholder],[aria-label]').forEach(function(e){['alt','title','placeholder','aria-label'].forEach(function(a){var t=D.a[e.getAttribute(a)];if(t)e.setAttribute(a,t[k])})});
+if(window.PN_INDEX)PN_INDEX.forEach(function(r){[1,2].forEach(function(i){var t=D.x[r[i]];if(t)r[i]=t[k]})});
+}finally{document.documentElement.style.visibility=''}})();</script><!--/pn-i18n--></body></html>
